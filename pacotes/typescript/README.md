@@ -1,6 +1,6 @@
 # @bertoluchi/reforma-tributaria
 
-Motor de cálculo da Reforma Tributária (CBS, IBS e Imposto Seletivo) em TypeScript, portado da calculadora oficial da Receita Federal. Sem dependências de produção, com decimal exato próprio e a base de dados embutida. Projeto independente, sem vínculo com a Receita Federal.
+Motor de cálculo da Reforma Tributária (CBS, IBS, Imposto Seletivo e Simples Nacional) em TypeScript, portado da calculadora oficial da Receita Federal. Sem dependências de produção, com decimal exato próprio e a base de dados embutida. Projeto independente, sem vínculo com a Receita Federal.
 
 Cobre regime geral, observabilidade, pedágio, base de cálculo, Simples Nacional e as consultas às tabelas.
 
@@ -9,10 +9,10 @@ Cobre regime geral, observabilidade, pedágio, base de cálculo, Simples Naciona
 O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-1.0.1.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.0/bertoluchi-reforma-tributaria-2.0.0.tgz
 ```
 
-Requer Node 20 ou mais novo. O pacote é ESM: use `"type": "module"` no `package.json` do projeto ou arquivos `.mjs`.
+Requer Node 22 ou mais novo. O pacote é ESM: use `"type": "module"` no `package.json` do projeto ou arquivos `.mjs`.
 
 ## Pontos de entrada
 
@@ -67,7 +67,9 @@ const saida = new Calculadora().observar({
   ],
 });
 
-console.log(JSON.stringify(saida.objetos.map((o) => ({ nObj: o.nObj, estado: o.estadoItem, erro: o.erros?.[0]?.detail }))));
+console.log(
+  JSON.stringify(saida.objetos.map((o) => ({ nObj: o.nObj, estado: o.estadoItem, erro: o.erros?.[0]?.detail }))),
+);
 ```
 
 ```json
@@ -107,8 +109,21 @@ O primeiro argumento escolhe a modalidade e o tipo da entrada e da saída: `base
 import { Calculadora } from "@bertoluchi/reforma-tributaria";
 
 const calculadora = new Calculadora();
-const nfe = calculadora.calcularBase("base-calculo-unificada", { anoFatoGerador: 2026, tipoDocumento: 55, natureza: "BEM", vProd: "1000.00", vDesc: "50.00", vICMS: "180.00" });
-const mercadoria = calculadora.calcularBase("cbs-ibs-mercadorias", { anoFatoGerador: 2026, valorBem: "1000.00", frete: "35.90", icms: "100.00", pis: "16.50" });
+const nfe = calculadora.calcularBase("base-calculo-unificada", {
+  anoFatoGerador: 2026,
+  tipoDocumento: 55,
+  natureza: "BEM",
+  vProd: "1000.00",
+  vDesc: "50.00",
+  vICMS: "180.00",
+});
+const mercadoria = calculadora.calcularBase("cbs-ibs-mercadorias", {
+  anoFatoGerador: 2026,
+  valorBem: "1000.00",
+  frete: "35.90",
+  icms: "100.00",
+  pis: "16.50",
+});
 
 console.log(JSON.stringify({ nfe, mercadoria }));
 ```
@@ -130,7 +145,18 @@ const saida = new Calculadora().calcularSimplesNacional({
   data: "2027-03-15",
   tpDoc: "55",
   CRT: "1",
-  itens: [{ numero: 1, cAtivSN: "01", cClassTrib: "000001", ncm: "00000000", baseCalculo: "500.00", valorImpostoSeletivo: "0.00", pIBSSN: "0.0129", pCBSSN: "1.1612" }],
+  itens: [
+    {
+      numero: 1,
+      cAtivSN: "01",
+      cClassTrib: "000001",
+      ncm: "00000000",
+      baseCalculo: "500.00",
+      valorImpostoSeletivo: "0.00",
+      pIBSSN: "0.0129",
+      pCBSSN: "1.1612",
+    },
+  ],
 });
 
 console.log(JSON.stringify(saida.total));
@@ -153,7 +179,16 @@ const saida = new Calculadora().calcularSimplesNacional(
     tpDoc: "55",
     CRT: "1",
     aliquotasEfetivas: { anexoI: { pCBSSN: "1.1612", pIBSSN: "0.0129" } },
-    itens: [{ numero: 1, cAtivSN: "01", cClassTrib: "000001", ncm: "00000000", baseCalculo: "1000.00", valorImpostoSeletivo: "0.00" }],
+    itens: [
+      {
+        numero: 1,
+        cAtivSN: "01",
+        cClassTrib: "000001",
+        ncm: "00000000",
+        baseCalculo: "1000.00",
+        valorImpostoSeletivo: "0.00",
+      },
+    ],
   },
   "naoAssistida",
 );
@@ -167,13 +202,20 @@ console.log(JSON.stringify(saida.resolucaoAliquotas?.itens[0]));
 
 ## Erros
 
-Os métodos lançam `ErroDeCalculo` (`codigo`, `message`, `status`). Quando o erro traz uma lista (422 da observabilidade e do Simples Nacional), a classe é `ErroDeItens`, com a lista em `erros`.
+Os métodos lançam `ErroDeCalculo` (`codigo`, `message`, `status`). Quando o erro traz uma lista (422 da observabilidade e do Simples Nacional), a classe é `ErroDeItens`, com a lista em `erros`. Entrada ilegível ou número não finito (`NaN`, `Infinity`) dá `codigo` `CampoInvalido`; falha não prevista, `ErroInterno`.
 
 ```ts
 import { Calculadora, ErroDeItens } from "@bertoluchi/reforma-tributaria/simples";
 
 try {
-  new Calculadora().calcularSimplesNacional({ id: "venda", versao: "1.0.0", data: "2027-03-15", tpDoc: "55", CRT: "1", itens: [] });
+  new Calculadora().calcularSimplesNacional({
+    id: "venda",
+    versao: "1.0.0",
+    data: "2027-03-15",
+    tpDoc: "55",
+    CRT: "1",
+    itens: [],
+  });
 } catch (e) {
   if (!(e instanceof ErroDeItens)) throw e;
   console.log(JSON.stringify({ status: e.status, message: e.message, erros: e.erros.map((x) => [x.code, x.pointer]) }));
@@ -219,26 +261,47 @@ console.log(JSON.stringify({ status: resposta.status }));
 
 - `municipios(uf)`, `classificacoes(data)`, `situacoes(data)`: tabelas vigentes.
 - `tratamentosDoItem(codigo, data)`: classificações que a base vincula a um NCM ou NBS.
-- `aliquotasVigentes(data, uf?, municipio?)`: cada alíquota com origem `oficial`, `complemento` (com fonte) ou `indefinida`. `uf` e `municipio` são conferidos quando informados e, se a base tiver alíquota própria do ente, ela entra no valor com origem `oficial`. O cálculo não usa complemento; informe `aliquotasNominais` no item.
+- `aliquotasVigentes(data, uf?, municipio?, complementos?)`: cada alíquota com origem `oficial`, `complemento` (com fonte) ou `indefinida`. `uf` e `municipio` são conferidos quando informados e, se a base tiver alíquota própria do ente, ela entra no valor com origem `oficial`. O cálculo não usa complemento; informe `aliquotasNominais` no item. `complementos` substitui os embutidos, com `inicio` e `fim` em AAAA-MM-DD e `fim` `null` quando não há.
 - `localMudaValor(data)`: diz se as tabelas têm alíquota própria de UF ou município na data.
-- `aliquotaDoSeletivo(codigo, data)`: alíquota do Imposto Seletivo de um NCM ou NBS, com variantes, condição e fonte; `{ origem: "semPercentualFixo" }` quando a lei não fixa um percentual, `null` quando não há Seletivo para o código na data.
+- `aliquotaDoSeletivo(codigo, data)`: alíquota do Imposto Seletivo de um NCM ou NBS, com variantes, condição e fonte; `{ origem: "semPercentualFixo" }` quando a lei não fixa um percentual, `null` quando não há Seletivo para o código na data ou quando o código não tem de 2 a 9 dígitos (pontos e espaços não contam).
 - `cobranca()`: data em que a cobrança começa, se ainda é provisória, e a fonte.
-- `versao()`: versão do motor oficial portado, da base, a data dela e a versão do motor do Simples Nacional (`motorSimples`).
+- `Calculadora.versaoEmbutida()`: versão do motor oficial portado, da base embutida, a data dela e a versão do motor do Simples Nacional (`motorSimples`).
 
 ```ts
 import { Calculadora } from "@bertoluchi/reforma-tributaria";
 
 const calculadora = new Calculadora();
 
-console.log(JSON.stringify({
-  municipio: calculadora.municipios("SE").find((m) => m.codigo === 2804102),
-  aliquotas: calculadora.aliquotasVigentes("2026-06-01").map((a) => [a.tributo, a.origem, a.origem === "indefinida" ? null : a.valor]),
-  localMudaValor: calculadora.localMudaValor("2026-06-01"),
-}));
+console.log(
+  JSON.stringify({
+    municipio: calculadora.municipios("SE").find((m) => m.codigo === 2804102),
+    aliquotas: calculadora
+      .aliquotasVigentes("2026-06-01")
+      .map((a) => [a.tributo, a.origem, a.origem === "indefinida" ? null : a.valor]),
+    localMudaValor: calculadora.localMudaValor("2026-06-01"),
+  }),
+);
 ```
 
 ```json
 {"municipio":{"codigo":2804102,"nome":"Moita Bonita"},"aliquotas":[["CBS","oficial","0.90"],["IBSUF","oficial","0.10"],["IBSMun","oficial","0.00"]],"localMudaValor":false}
+```
+
+Com um complemento próprio no lugar dos embutidos:
+
+```ts
+import { Calculadora } from "@bertoluchi/reforma-tributaria";
+
+const fonte = { titulo: "Minha fonte", data: "2026-12-01", url: "https://exemplo.com.br" };
+const aliquotas = new Calculadora().aliquotasVigentes("2027-06-01", undefined, undefined, [
+  { tributo: "CBS", valor: "8.8", inicio: "2027-01-01", fim: null, fonte },
+]);
+
+console.log(JSON.stringify(aliquotas.map((a) => [a.tributo, a.origem, a.origem === "indefinida" ? null : a.valor])));
+```
+
+```json
+[["CBS","complemento","8.80"],["IBSUF","indefinida",null],["IBSMun","indefinida",null]]
 ```
 
 `aliquotaDoSeletivo` e `cobranca` também saem como funções soltas do ponto de entrada principal.
@@ -249,10 +312,12 @@ import { aliquotaDoSeletivo, cobranca } from "@bertoluchi/reforma-tributaria";
 const dia = "2027-12-15";
 const cerveja = aliquotaDoSeletivo("2203.00.00", dia);
 
-console.log(JSON.stringify({
-  cobrancaJaComecou: cobranca().inicio <= dia,
-  cerveja: cerveja && "adValorem" in cerveja ? cerveja.adValorem : null,
-}));
+console.log(
+  JSON.stringify({
+    cobrancaJaComecou: cobranca().inicio <= dia,
+    cerveja: cerveja && "adValorem" in cerveja ? cerveja.adValorem : null,
+  }),
+);
 ```
 
 ```json
@@ -270,6 +335,29 @@ console.log(JSON.stringify(new Calculadora().buscarNcm("0101.21.00")));
 ```json
 [{"codigo":"01012100","descricao":"-- Reprodutores de raça pura","caminho":["Animais vivos.","Cavalos, asininos e muares, vivos.","- Cavalos:","-- Reprodutores de raça pura"]}]
 ```
+
+## Usar outra base
+
+Sem argumento, o construtor usa a base embutida. Para calcular com outra, baixe `dados/nucleo.json` do repositório na mesma etiqueta da versão instalada, altere o que precisar e passe o conteúdo ao construtor.
+
+```sh
+curl -LO https://raw.githubusercontent.com/PedroBertoluchi/reforma-tributaria/v2.0.0/dados/nucleo.json
+```
+
+```ts
+import { Calculadora } from "@bertoluchi/reforma-tributaria";
+import nucleo from "./nucleo.json" with { type: "json" };
+
+const calculadora = new Calculadora(nucleo);
+
+console.log(JSON.stringify(calculadora.municipios("SE").find((m) => m.codigo === 2804102)));
+```
+
+```json
+{"codigo":2804102,"nome":"Moita Bonita"}
+```
+
+O construtor recusa com `TypeError` a base sem uma tabela, coluna, exceção, mensagem ou problema que a embutida tem. Os nomes e as descrições não fazem parte do arquivo: município, classificação ou situação que o pacote não conhece sai sem `nome` ou `descricao`. A busca por NCM e NBS só encontra os códigos do pacote. O Imposto Seletivo de `aliquotaDoSeletivo`, os complementos e a base do Simples Nacional continuam os embutidos, e `Calculadora.versaoEmbutida()` informa a versão da base embutida.
 
 ## Licença
 

@@ -2,7 +2,7 @@
 
 Motor de cálculo da CBS, do IBS e do Imposto Seletivo da Reforma Tributária do consumo, em Rust, sem nenhuma dependência e sem `unsafe`.
 
-É o porte da calculadora oficial da Receita Federal: todos os casos de conformidade do repositório, gerados pelo motor oficial, saem com o mesmo status e o mesmo corpo. Os dados da base oficial vão embutidos, então não há rede, arquivo nem relógio: a mesma entrada dá sempre a mesma saída. Projeto independente, sem vínculo com a Receita Federal.
+É o porte da calculadora oficial da Receita Federal: os casos de conformidade do repositório, gerados pelo motor oficial, saem com o mesmo status e o mesmo corpo. Os dados da base oficial vão embutidos e o cálculo não acessa rede, arquivo nem relógio. Projeto independente, sem vínculo com a Receita Federal.
 
 Rotas: regime geral, observabilidade, pedágio, as quatro de base de cálculo e Simples Nacional (assistido e não assistido).
 
@@ -11,14 +11,14 @@ Rotas: regime geral, observabilidade, pedágio, as quatro de base de cálculo e 
 O crate ainda não está no crates.io: instale pelo git, na etiqueta de uma versão da página de [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases):
 
 ```sh
-cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v1.0.1
+cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v2.0.0
 ```
 
-Requer a edição 2024.
+Requer Rust 1.88 ou mais novo (edição 2024).
 
 ## Calcular uma operação
 
-Os campos têm os nomes do JSON oficial em `snake_case`. Valores de entrada são [`decimal::Decimal`], exatos, sem ponto flutuante; valores de saída vêm como o texto que o serviço oficial devolve.
+Os campos têm os nomes do JSON oficial em `snake_case`. Valores de entrada são `decimal::Decimal`, exatos, sem ponto flutuante. Nas saídas, as bases devolvidas por `calcular_base` e os valores do pedágio fora de `total` também são `Decimal`; os demais valores vêm como o texto que o serviço oficial devolve. `None` marca o que a resposta não traz.
 
 ```rust
 use reforma_tributaria::decimal::Decimal;
@@ -54,7 +54,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 }
 ```
 
-Uma `Calculadora` pode ser única e compartilhada: ela é `Send + Sync`, então crie uma no início do programa e entregue a mesma às threads (em um `Arc`, por exemplo). No ASP.NET, o equivalente no pacote .NET é `builder.Services.AddSingleton(new Calculadora());`.
+Uma `Calculadora` pode ser única e compartilhada: ela é `Send + Sync`, então crie uma no início do programa e entregue a mesma às threads (em um `Arc`, por exemplo).
 
 ## Do JSON e para o JSON
 
@@ -78,7 +78,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 
 ## Erros
 
-[`ErroDeCalculo`] traz o status, o título e a mensagem do serviço oficial, e implementa `std::error::Error`. As recusas da observabilidade e do Simples Nacional trazem também a lista `erros`.
+`ErroDeCalculo` traz o status, o título e a mensagem do serviço oficial, e implementa `std::error::Error`. As recusas da observabilidade e do Simples Nacional trazem também a lista `erros`.
 
 ```rust
 use reforma_tributaria::{Calculadora, ErroDeCalculo, Operacao};
@@ -155,7 +155,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 
 ## Base de cálculo
 
-O tipo da entrada escolhe a rota: [`BaseUnificada`], [`BaseNfse`], [`BaseCbsIbsMercadorias`] ou [`BaseSeletivoMercadorias`].
+O tipo da entrada escolhe a rota: `BaseUnificada`, `BaseNfse`, `BaseCbsIbsMercadorias` ou `BaseSeletivoMercadorias`.
 
 ```rust
 use reforma_tributaria::decimal::Decimal;
@@ -180,7 +180,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 
 ## Simples Nacional
 
-[`Apuracao::Assistida`] deixa o motor resolver as alíquotas; [`Apuracao::NaoAssistida`] usa as que você informa em `aliquotas_efetivas` ou no item.
+`Apuracao::Assistida` usa as alíquotas que você informa em cada item (`p_ibs_sn` e `p_cbs_sn`); em `Apuracao::NaoAssistida`, o motor tira a alíquota de cada item das `aliquotas_efetivas` do contribuinte, pelo anexo da atividade.
 
 ```rust
 use reforma_tributaria::{Apuracao, Calculadora, ErroDeCalculo, ItemSimples, OperacaoSimples};
@@ -247,7 +247,7 @@ Rota desconhecida devolve 404. O prefixo `/api/calculadora/` pode ser omitido.
 ## Consultas
 
 ```rust
-use reforma_tributaria::consultas::Origem;
+use reforma_tributaria::consultas::{Nomenclatura, Origem};
 use reforma_tributaria::{Calculadora, ErroDeCalculo};
 
 fn main() -> Result<(), ErroDeCalculo> {
@@ -257,7 +257,7 @@ fn main() -> Result<(), ErroDeCalculo> {
     assert!(calculadora.classificacoes("2027-03-15")?.iter().any(|c| c.codigo == "000001"));
     assert!(calculadora.situacoes("2027-03-15")?.iter().any(|s| s.cst == "000"));
     assert!(!calculadora.local_muda_valor("2026-06-01")?);
-    assert!(!calculadora.versao().base.is_empty());
+    assert!(!Calculadora::versao_embutida().base.is_empty());
 
     let aliquotas = calculadora.aliquotas_vigentes("2026-06-01", None, None)?;
     assert_eq!(aliquotas.first().map(|a| &a.origem), Some(&Origem::Oficial { valor: "0.90".into() }));
@@ -265,16 +265,16 @@ fn main() -> Result<(), ErroDeCalculo> {
     assert!(calculadora.aliquotas_vigentes("2026-06-01", "SP", None).is_ok());
 
     let tratamentos = calculadora.tratamentos_do_item("1006.30.21", "2027-03-15")?;
-    assert!(tratamentos.iter().any(|t| t.nomenclatura == "ncm" && t.cst == "200"));
+    assert!(tratamentos.iter().any(|t| t.nomenclatura == Nomenclatura::Ncm && t.cst == "200"));
     Ok(())
 }
 ```
 
 As alíquotas trazem a origem: base oficial, complemento publicado fora dela (com título, data e endereço da fonte) ou ainda indefinida. Quando a base traz alíquota própria para o ente informado, o valor devolvido é o já aplicado sobre a referência.
 
-`versao()` devolve o motor oficial portado, a versão e a data da base embutida.
+`Calculadora::versao_embutida()` devolve o motor oficial portado, a versão e a data da base embutida.
 
-`cobranca()` diz quando a cobrança começa, se a data ainda é provisória e a fonte. `aliquota_do_seletivo(codigo, data)` devolve a alíquota do Imposto Seletivo de um NCM ou NBS, com variantes, condição e fonte; avisa quando a lei não fixa um percentual e devolve `None` quando não há Seletivo para o código na data.
+`cobranca()` diz quando a cobrança começa, se a data ainda é provisória e a fonte. `aliquota_do_seletivo(codigo, data)` devolve a alíquota do Imposto Seletivo de um NCM ou NBS, com variantes, condição e fonte; avisa quando a lei não fixa um percentual e devolve `None` quando não há Seletivo para o código na data. Código fora da tabela do Seletivo ou malformado também devolve `None`.
 
 ```rust
 use reforma_tributaria::consultas::SeletivoDoItem;
@@ -299,7 +299,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 Nomes de municípios, descrições de NCM e NBS e busca por texto, sem acento nem caixa. Fica fora do binário enquanto a feature não é ligada.
 
 ```toml
-reforma-tributaria = { git = "https://github.com/PedroBertoluchi/reforma-tributaria", tag = "v1.0.1", features = ["catalogo"] }
+reforma-tributaria = { git = "https://github.com/PedroBertoluchi/reforma-tributaria", tag = "v2.0.0", features = ["catalogo"] }
 ```
 
 O exemplo abaixo é o arquivo `examples/catalogo.rs` (`cargo run --release --features catalogo --example catalogo`).
@@ -311,10 +311,12 @@ fn main() -> Result<(), ErroDeCalculo> {
     let calculadora = Calculadora::new();
 
     assert_eq!(calculadora.nome_municipio(2804102).as_deref(), Some("Moita Bonita"));
-    assert!(calculadora.municipios_com_nome("SE")?.iter().any(|m| m.nome == "Aracaju"));
+    assert!(calculadora.municipios_com_nome("SE")?.iter().any(|m| m.nome.as_deref() == Some("Aracaju")));
     assert_eq!(calculadora.descricao_ncm("01").as_deref(), Some("Animais vivos."));
     assert!(calculadora.buscar_ncm("cavalos vivos", None)?.iter().any(|i| i.codigo == "0101"));
-    assert!(calculadora.buscar_nbs("construcao de edificacoes", Some("2027-03-15"))?.iter().any(|i| i.codigo == "10101"));
+    assert!(
+        calculadora.buscar_nbs("construcao de edificacoes", Some("2027-03-15"))?.iter().any(|i| i.codigo == "10101")
+    );
     Ok(())
 }
 ```

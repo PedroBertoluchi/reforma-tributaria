@@ -18,7 +18,7 @@ Funciona com `Content-Security-Policy: default-src 'self'; style-src 'self'`. A 
 O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-componente-1.0.1.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.0/bertoluchi-reforma-tributaria-componente-2.0.0.tgz
 ```
 
 ```js
@@ -58,25 +58,28 @@ document.addEventListener("calculo", ({ detail }) => {
 
 ## Estado
 
-`estado()` devolve `{ codigo, tratamento, valor, data, uf, municipio, seletivo, quantidade, cbs, ibsEstadual, ibsMunicipal }` (`seletivo`, `cbs`, `ibsEstadual` e `ibsMunicipal` são as alíquotas digitadas por quem usa, ou vazio) e `definirEstado(estado)` restaura, para o site montar um link do cálculo.
+`estado()` devolve `{ produto, codigo, tratamento, valor, data, uf, municipio, seletivo, quantidade, cbs, ibsEstadual, ibsMunicipal }` (`produto` é o nome popular escolhido na busca, ou vazio; `seletivo`, `cbs`, `ibsEstadual` e `ibsMunicipal` são as alíquotas digitadas por quem usa, ou vazio) e `definirEstado(estado)` restaura, para o site montar um link do cálculo.
+
+`cabeNoLink()` devolve `false` quando a tela tem itens ou opcionais que `estado()` não carrega, para o site não oferecer um link com a conta incompleta.
 
 `ultimoCalculo()` devolve o mesmo `detail` do último evento, para quem começa a ouvir depois do primeiro cálculo.
 
-## Cor
+## Aparência
+
+A fonte é a da página: a calculadora herda `font-family` do elemento onde está.
 
 ```html
 <calculadora-reforma-tributaria cor-destaque="#7a1f5c"></calculadora-reforma-tributaria>
 ```
 
-O texto sobre a cor vira branco ou preto conforme o contraste. Quando a cor não tem contraste suficiente para ser lida como texto, os links usam a cor do texto.
+`cor-destaque` colore o que a pessoa preenche, os links e o fundo do cupom do resultado. Quando a cor não tem contraste suficiente para leitura, o texto volta à cor padrão.
 
-## Desenvolvimento
+Elementos com `slot="acoes"` aparecem ao lado do botão de copiar:
 
-```sh
-node scripts/montar.mjs
-node --test testes/*.test.js
-node testes/tela.e2e.mjs
-node testes/servidor.mjs 4173
+```html
+<calculadora-reforma-tributaria>
+  <button slot="acoes" type="button">Pedir orçamento</button>
+</calculadora-reforma-tributaria>
 ```
 
-A variável `TELAS` diz onde o roteiro de tela grava as fotos.
+Navegadores: Chrome e Edge 123, Safari 17.5, Firefox 120 ou mais novos.

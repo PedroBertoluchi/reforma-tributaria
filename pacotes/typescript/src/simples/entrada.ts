@@ -1,10 +1,19 @@
 import { paraInteiro } from "../nucleo/entrada.js";
-import { ErroDeLeitura, LIMITE_DE_LISTA, Numero, quantidadeNaChave, repetidos, type Json } from "../nucleo/json.js";
+import {
+  ErroDeLeitura,
+  LIMITE_DE_LISTA,
+  Numero,
+  quantidadeNaChave,
+  repetidos,
+  type Json,
+  type ObjetoJson,
+} from "../nucleo/json.js";
 
 export const ANEXOS = ["I", "II", "III", "IV", "V"] as const;
+export type Anexo = (typeof ANEXOS)[number];
+export const ANEXOS_COM_ISS: ReadonlySet<string> = new Set(["III", "IV", "V"]);
 
 export interface Item {
-  nulo?: boolean;
   numero?: number | undefined;
   atividade?: string | undefined;
   classificacao?: string | undefined;
@@ -19,20 +28,20 @@ export interface Item {
   tpBm?: string | undefined;
 }
 
-export interface Par {
+export interface ParLido {
   pCbs: string | undefined;
   pIbs: string | undefined;
 }
 
 export interface AnexoLido {
-  par: Par;
-  semRedistribuicao: Par | undefined;
+  par: ParLido;
+  semRedistribuicao: ParLido | undefined;
 }
 
 export interface Efetivas {
   fatorR: boolean | undefined;
   impedimento: boolean;
-  anexos: (AnexoLido | undefined)[];
+  anexos: Partial<Record<Anexo, AnexoLido>>;
 }
 
 export interface Operacao {
@@ -47,134 +56,159 @@ export interface Operacao {
   regApTrib: string | undefined;
   tpEnteGov: string | undefined;
   efetivas: Efetivas | undefined;
-  itens: Item[] | undefined;
+  itens: (Item | null)[] | undefined;
 }
 
-type Objeto = { [campo: string]: Json };
+const ehObjeto = (valor: Json): valor is ObjetoJson =>
+  typeof valor === "object" && valor !== null && !Array.isArray(valor) && !(valor instanceof Numero);
 
-const ehObjeto = (v: Json): v is Objeto => typeof v === "object" && v !== null && !Array.isArray(v) && !(v instanceof Numero);
+const invalido = (tipo: string, nome: string): ErroDeLeitura =>
+  new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` (${nome})`);
 
-const invalido = (tipo: string, nome: string): ErroDeLeitura => new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` (${nome})`);
+const lerCampo = (objeto: ObjetoJson, nome: string): Json | undefined =>
+  Object.hasOwn(objeto, nome) ? (objeto[nome] ?? undefined) : undefined;
 
-const campo = (o: Objeto, nome: string): Json | undefined => (Object.hasOwn(o, nome) ? (o[nome] ?? undefined) : undefined);
-
-function texto(o: Objeto, nome: string): string | undefined {
-  const v = campo(o, nome);
-  if (v === undefined) return undefined;
-  if (typeof v === "string") return v;
-  if (v instanceof Numero) return v.texto;
-  if (typeof v === "boolean") return String(v);
+function lerTexto(objeto: ObjetoJson, nome: string): string | undefined {
+  const valor = lerCampo(objeto, nome);
+  if (valor === undefined) return undefined;
+  if (typeof valor === "string") return valor;
+  if (valor instanceof Numero) return valor.texto;
+  if (typeof valor === "boolean") return String(valor);
   throw invalido("java.lang.String", nome);
 }
 
-function objeto(o: Objeto, nome: string): Objeto | undefined {
-  const v = campo(o, nome);
-  if (v === undefined) return undefined;
-  if (ehObjeto(v)) return v;
+function lerObjeto(objeto: ObjetoJson, nome: string): ObjetoJson | undefined {
+  const valor = lerCampo(objeto, nome);
+  if (valor === undefined) return undefined;
+  if (ehObjeto(valor)) return valor;
   throw invalido("java.lang.Object", nome);
 }
 
-function logico(o: Objeto, nome: string): boolean | undefined {
-  const v = campo(o, nome);
-  if (v === undefined || typeof v === "boolean") return v;
-  if (v instanceof Numero && !/[.eE]/.test(v.texto)) return /[1-9]/.test(v.texto);
-  if (typeof v === "string") {
-    const t = v.trim();
-    if (t === "" || t === "null") return undefined;
-    if (t === "true" || t === "True" || t === "TRUE") return true;
-    if (t === "false" || t === "False" || t === "FALSE") return false;
+function lerLogico(objeto: ObjetoJson, nome: string): boolean | undefined {
+  const valor = lerCampo(objeto, nome);
+  if (valor === undefined || typeof valor === "boolean") return valor;
+  if (valor instanceof Numero && !/[.eE]/.test(valor.texto)) return /[1-9]/.test(valor.texto);
+  if (typeof valor === "string") {
+    const texto = valor.trim();
+    if (texto === "" || texto === "null") return undefined;
+    if (texto === "true" || texto === "True" || texto === "TRUE") return true;
+    if (texto === "false" || texto === "False" || texto === "FALSE") return false;
   }
   throw invalido("java.lang.Boolean", nome);
 }
 
-function conferirRepetidos(o: Objeto, ler: (um: Objeto) => unknown): void {
-  for (const [nome, anterior] of repetidos.get(o) ?? []) ler({ [nome]: anterior });
+function conferirRepetidos(objeto: ObjetoJson, ler: (repetido: ObjetoJson) => unknown): void {
+  for (const [nome, anterior] of repetidos.get(objeto) ?? []) ler({ [nome]: anterior });
 }
 
-function apelido(o: Objeto, nomes: string[]): string | undefined {
-  const nome = Object.keys(o).reverse().find((c) => nomes.includes(c));
-  return nome === undefined ? undefined : texto(o, nome);
+function lerApelido(objeto: ObjetoJson, apelidos: string[]): string | undefined {
+  const nome = Object.keys(objeto)
+    .reverse()
+    .find((campo) => apelidos.includes(campo));
+  return nome === undefined ? undefined : lerTexto(objeto, nome);
 }
 
-function numeroDoItem(o: Objeto): number | undefined {
-  const v = campo(o, "numero");
-  if (v === undefined || (typeof v === "string" && ["", "null"].includes(v.trim()))) return undefined;
-  return paraInteiro(v, "java.lang.Integer", 31);
+function lerNumeroDoItem(objeto: ObjetoJson): number | undefined {
+  const valor = lerCampo(objeto, "numero");
+  if (valor === undefined || (typeof valor === "string" && ["", "null"].includes(valor.trim()))) return undefined;
+  return paraInteiro(valor, "java.lang.Integer", 31);
 }
 
-function item(o: Objeto): Item {
-  conferirRepetidos(o, item);
+function lerItem(objeto: ObjetoJson): Item {
+  conferirRepetidos(objeto, lerItem);
   return {
-    numero: numeroDoItem(o),
-    atividade: texto(o, "cAtivSN"),
-    classificacao: texto(o, "cClassTrib"),
-    baseCalculo: texto(o, "baseCalculo"),
-    seletivo: texto(o, "valorImpostoSeletivo"),
-    ncm: apelido(o, ["ncm", "NCM"]),
-    nbs: apelido(o, ["nbs", "NBS"]),
-    pIbs: texto(o, "pIBSSN"),
-    pCbs: texto(o, "pCBSSN"),
-    tribIssqn: texto(o, "tribISSQN"),
-    tpRetIssqn: texto(o, "tpRetISSQN"),
-    tpBm: texto(o, "tpBM"),
+    numero: lerNumeroDoItem(objeto),
+    atividade: lerTexto(objeto, "cAtivSN"),
+    classificacao: lerTexto(objeto, "cClassTrib"),
+    baseCalculo: lerTexto(objeto, "baseCalculo"),
+    seletivo: lerTexto(objeto, "valorImpostoSeletivo"),
+    ncm: lerApelido(objeto, ["ncm", "NCM"]),
+    nbs: lerApelido(objeto, ["nbs", "NBS"]),
+    pIbs: lerTexto(objeto, "pIBSSN"),
+    pCbs: lerTexto(objeto, "pCBSSN"),
+    tribIssqn: lerTexto(objeto, "tribISSQN"),
+    tpRetIssqn: lerTexto(objeto, "tpRetISSQN"),
+    tpBm: lerTexto(objeto, "tpBM"),
   };
 }
 
-const par = (o: Objeto): Par => ({ pCbs: texto(o, "pCBSSN"), pIbs: texto(o, "pIBSSN") });
+const lerPar = (objeto: ObjetoJson): ParLido => ({
+  pCbs: lerTexto(objeto, "pCBSSN"),
+  pIbs: lerTexto(objeto, "pIBSSN"),
+});
 
-function efetivas(o: Objeto): Efetivas {
+function lerAnexo(efetivas: ObjetoJson, sigla: string): AnexoLido | undefined {
+  const anexo = lerObjeto(efetivas, `anexo${sigla}`);
+  if (!anexo) return undefined;
+  const semIss = ANEXOS_COM_ISS.has(sigla) ? lerObjeto(anexo, "semRedistribuicaoISS") : undefined;
+  const semRedistribuicao = semIss && lerPar(semIss);
+  return { par: lerPar(anexo), semRedistribuicao };
+}
+
+function lerAnexos(efetivas: ObjetoJson): Efetivas["anexos"] {
+  const anexos: Efetivas["anexos"] = {};
+  for (const sigla of ANEXOS) {
+    const anexo = lerAnexo(efetivas, sigla);
+    if (anexo) anexos[sigla] = anexo;
+  }
+  return anexos;
+}
+
+function lerEfetivas(objeto: ObjetoJson): Efetivas {
   return {
-    fatorR: logico(o, "fatorR"),
-    impedimento: logico(o, "impedimentoSublimite") === true,
-    anexos: ANEXOS.map((sigla) => {
-      const a = objeto(o, `anexo${sigla}`);
-      if (!a) return undefined;
-      const sem = sigla === "I" || sigla === "II" ? undefined : objeto(a, "semRedistribuicaoISS");
-      const semRedistribuicao = sem && par(sem);
-      return { par: par(a), semRedistribuicao };
-    }),
+    fatorR: lerLogico(objeto, "fatorR"),
+    impedimento: lerLogico(objeto, "impedimentoSublimite") === true,
+    anexos: lerAnexos(objeto),
   };
 }
 
-function raiz(json: Json, tipo: string): Objeto {
+function lerRaiz(json: Json, tipo: string): ObjetoJson {
   if (ehObjeto(json)) return json;
-  if (Array.isArray(json)) throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` from Array value (token \`JsonToken.START_ARRAY\`)`);
+  if (Array.isArray(json)) {
+    const origem = "from Array value (token `JsonToken.START_ARRAY`)";
+    throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` ${origem}`);
+  }
   if (typeof json === "string") {
-    throw new ErroDeLeitura(`Cannot construct instance of \`${tipo}\` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('${json}')`);
+    throw new ErroDeLeitura(
+      `Cannot construct instance of \`${tipo}\` (although at least one Creator exists): ` +
+        `no String-argument constructor/factory method to deserialize from String value ('${json}')`,
+    );
   }
   throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\``);
 }
 
-function itens(o: Objeto): Item[] | undefined {
-  const lista = campo(o, "itens");
+function lerItens(objeto: ObjetoJson): (Item | null)[] | undefined {
+  const lista = lerCampo(objeto, "itens");
   if (lista === undefined) return undefined;
   if (!Array.isArray(lista)) throw invalido("java.util.ArrayList", "itens");
-  return lista.map((i) => {
-    if (i === null) return { nulo: true };
-    if (ehObjeto(i)) return item(i);
+  return lista.map((elemento) => {
+    if (elemento === null) return null;
+    if (ehObjeto(elemento)) return lerItem(elemento);
     throw invalido("java.lang.Object", "itens");
   });
 }
 
 export function lerOperacao(json: Json, tipo: string, assistido: boolean): Operacao {
-  const o = raiz(json, tipo);
-  if (quantidadeNaChave(o, "itens") > LIMITE_DE_LISTA) throw new ErroDeLeitura("Quantidade de itens acima do limite");
-  conferirRepetidos(o, (um) => lerOperacao(um, tipo, assistido));
-  const lidos = itens(o);
-  const linha = assistido ? undefined : objeto(o, "aliquotasEfetivas");
-  const lidas = linha && efetivas(linha);
+  const raiz = lerRaiz(json, tipo);
+  if (quantidadeNaChave(raiz, "itens") > LIMITE_DE_LISTA) {
+    throw new ErroDeLeitura("Quantidade de itens acima do limite");
+  }
+  conferirRepetidos(raiz, (repetido) => lerOperacao(repetido, tipo, assistido));
+  const itens = lerItens(raiz);
+  const aliquotas = assistido ? undefined : lerObjeto(raiz, "aliquotasEfetivas");
+  const efetivas = aliquotas && lerEfetivas(aliquotas);
   return {
-    id: texto(o, "id"),
-    versao: texto(o, "versao"),
-    data: texto(o, "data"),
-    tpDoc: texto(o, "tpDoc"),
-    crt: texto(o, "CRT"),
-    tpRegime: texto(o, "tpRegimeIBSCBS"),
-    opSimpNac: texto(o, "opSimpNac"),
-    regApIbsCbs: texto(o, "regApIBSCBSSN"),
-    regApTrib: texto(o, "regApTribSN"),
-    tpEnteGov: texto(o, "tpEnteGov"),
-    efetivas: lidas,
-    itens: lidos,
+    id: lerTexto(raiz, "id"),
+    versao: lerTexto(raiz, "versao"),
+    data: lerTexto(raiz, "data"),
+    tpDoc: lerTexto(raiz, "tpDoc"),
+    crt: lerTexto(raiz, "CRT"),
+    tpRegime: lerTexto(raiz, "tpRegimeIBSCBS"),
+    opSimpNac: lerTexto(raiz, "opSimpNac"),
+    regApIbsCbs: lerTexto(raiz, "regApIBSCBSSN"),
+    regApTrib: lerTexto(raiz, "regApTribSN"),
+    tpEnteGov: lerTexto(raiz, "tpEnteGov"),
+    efetivas,
+    itens,
   };
 }

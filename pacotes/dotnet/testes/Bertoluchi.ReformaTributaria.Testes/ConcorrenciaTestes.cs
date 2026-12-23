@@ -31,7 +31,9 @@ public class ConcorrenciaTestes
             largada.SignalAndWait();
             try
             {
-                for (var i = Interlocked.Increment(ref proximo); i < ordem.Length; i = Interlocked.Increment(ref proximo))
+                for (var i = Interlocked.Increment(ref proximo);
+                    i < ordem.Length;
+                    i = Interlocked.Increment(ref proximo))
                 {
                     obtidas[i] = trabalhos[ordem[i]](compartilhada);
                 }
@@ -65,16 +67,20 @@ public class ConcorrenciaTestes
         var trabalhos = new List<Func<Calculadora, string>>();
         var rotas = new HashSet<string>(StringComparer.Ordinal);
         var tipados = 0;
-        foreach (var familia in (string[])["base-calculo", "observabilidade", "pedagio", "regime-geral", "regressao", "simples-nacional"])
+        string[] familias =
+            ["base-calculo", "observabilidade", "pedagio", "regime-geral", "regressao", "simples-nacional"];
+        foreach (var familia in familias)
         {
-            foreach (var arquivo in Directory.GetFiles(Path.Combine(Conformidade.Pasta, familia), "*.json").Order(StringComparer.Ordinal))
+            var pasta = Path.Combine(Conformidade.Pasta, familia);
+            foreach (var arquivo in Directory.GetFiles(pasta, "*.json").Order(StringComparer.Ordinal))
             {
                 using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
                 var posicao = 0;
                 foreach (var caso in documento.RootElement.EnumerateArray())
                 {
-                    var rota = caso.TryGetProperty("caminho", out var c) || caso.TryGetProperty("rota", out c)
-                        ? c.GetString()!
+                    var rota = caso.TryGetProperty("caminho", out var caminho)
+                        || caso.TryGetProperty("rota", out caminho)
+                        ? caminho.GetString()!
                         : "/api/calculadora/" + familia;
                     var entrada = Conformidade.Corpo(caso.GetProperty("entrada"));
                     rotas.Add(rota);
@@ -99,7 +105,8 @@ public class ConcorrenciaTestes
         "/api/calculadora/regime-geral" => Com<Operacao>(entrada, (c, o) => c.Calcular(o)),
         "/api/calculadora/observabilidade/regime-geral" => Com<Operacao>(entrada, (c, o) => c.Observar(o)),
         "/api/calculadora/pedagio" => Com<OperacaoDePedagio>(entrada, (c, o) => c.CalcularPedagio(o)),
-        "/api/calculadora/observabilidade/simples-nacional" => Com<OperacaoDoSimples>(entrada, (c, o) => c.CalcularSimplesNacional(o)),
+        "/api/calculadora/observabilidade/simples-nacional" =>
+            Com<OperacaoDoSimples>(entrada, (c, o) => c.CalcularSimplesNacional(o)),
         _ => null,
     };
 
@@ -127,7 +134,7 @@ public class ConcorrenciaTestes
         }
         catch (ErroDeCalculo erro)
         {
-            return $"{erro.Status} {erro.Codigo} {erro.Mensagem}";
+            return $"{erro.Status} {erro.Codigo} {erro.Message}";
         }
     }
 
@@ -139,7 +146,8 @@ public class ConcorrenciaTestes
             trabalhos.Add(c => Texto(() => c.AliquotasVigentes(new DateOnly(2027, 3, 1), uf)));
         }
 
-        foreach (var data in (DateOnly[])[new(2000, 1, 1), new(2026, 3, 1), new(2027, 1, 1), new(2029, 6, 30), new(2033, 1, 1)])
+        DateOnly[] datas = [new(2000, 1, 1), new(2026, 3, 1), new(2027, 1, 1), new(2029, 6, 30), new(2033, 1, 1)];
+        foreach (var data in datas)
         {
             trabalhos.Add(c => Texto(() => c.Classificacoes(data)));
             trabalhos.Add(c => Texto(() => c.Situacoes(data)));
@@ -148,18 +156,19 @@ public class ConcorrenciaTestes
             foreach (var codigo in (string[])["24021000", "22030000", "87032100", "115021000", "00000000"])
             {
                 trabalhos.Add(c => Texto(() => c.TratamentosDoItem(codigo, data)));
-                trabalhos.Add(c => Texto(() => c.AliquotaDoSeletivo(codigo, data)));
+                trabalhos.Add(c => Texto(() => c.Seletivo(codigo, data)));
             }
         }
 
-        foreach (var busca in (string[])["cerveja", "CAFÉ", "iogurte", "2203", "serviço de transporte", "1.0101", "inexistente"])
+        string[] buscas = ["cerveja", "CAFÉ", "iogurte", "2203", "serviço de transporte", "1.0101", "inexistente"];
+        foreach (var busca in buscas)
         {
             trabalhos.Add(c => Texto(() => c.BuscarNcm(busca)));
             trabalhos.Add(c => Texto(() => c.BuscarNbs(busca)));
             trabalhos.Add(c => Texto(() => c.BuscarNcm(busca, new DateOnly(2027, 1, 1))));
         }
 
-        trabalhos.Add(c => Texto(c.Versao));
-        trabalhos.Add(c => Texto(c.Cobranca));
+        trabalhos.Add(_ => Texto(() => Calculadora.VersaoEmbutida));
+        trabalhos.Add(c => Texto(() => c.Cobranca));
     }
 }

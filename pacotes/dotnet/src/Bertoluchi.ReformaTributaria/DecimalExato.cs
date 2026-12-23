@@ -6,18 +6,32 @@ namespace Bertoluchi.ReformaTributaria;
 
 /// <summary>Decimal exato de precisão arbitrária: Valor dividido por 10 elevado a Escala.</summary>
 /// <param name="Valor">Inteiro sem a vírgula.</param>
-/// <param name="Escala">Casas decimais.</param>
+/// <param name="Escala">Casas decimais, de -10000 a 10000.</param>
+/// <remarks>A igualdade é pelo valor, e 1.0 é igual a 1.00; ToString preserva as casas.</remarks>
 [JsonConverter(typeof(ConversorDeDecimal))]
 public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComparable<DecimalExato>
 {
     private const int Precisao = 34;
     private const int LimiteDeEscala = 1000;
     private const int LimiteDeTexto = 1000;
+    private const int LimiteDeEscalaDeConta = 10 * LimiteDeEscala;
     private const int CasasDoDecimal = 28;
     private static readonly BigInteger MaiorDecimal = new(decimal.MaxValue);
 
+    private readonly int _escala = Conferida(Escala);
+
+    /// <summary>Casas decimais.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Abaixo de -10000 ou acima de 10000.</exception>
+    public int Escala
+    {
+        get => _escala;
+        init => _escala = Conferida(value);
+    }
+
     /// <summary>Zero.</summary>
     public static DecimalExato Zero => default;
+
+    internal static DecimalExato Um => new(BigInteger.One, 0);
 
     /// <summary>Converte de decimal, mantendo as casas.</summary>
     /// <param name="valor">Valor.</param>
@@ -32,7 +46,9 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
     public static explicit operator decimal(DecimalExato valor) => valor.ParaDecimal();
 
     /// <summary>Converte para decimal sem arredondar, mantendo as casas que couberem.</summary>
-    /// <exception cref="OverflowException">Mais de 28 casas significativas ou valor além do limite do decimal.</exception>
+    /// <exception cref="OverflowException">
+    /// Mais de 28 casas significativas ou valor além do limite do decimal.
+    /// </exception>
     public decimal ParaDecimal()
     {
         if (Valor.IsZero)
@@ -57,7 +73,8 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
         if (escala is < 0 or > CasasDoDecimal || modulo > MaiorDecimal)
         {
             throw new OverflowException(
-                "O número não cabe em decimal sem perder casas: o limite é de 28 casas e de 79228162514264337593543950335 sem a vírgula");
+                "O número não cabe em decimal sem perder casas: o limite é de 28 casas e de "
+                + "79228162514264337593543950335 sem a vírgula");
         }
 
         return new decimal(
@@ -74,11 +91,16 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
     /// <summary>Quantidade de dígitos antes da vírgula.</summary>
     public int DigitosInteiros => Digitos(Valor) - Escala;
 
-    private static BigInteger Dez(int n) => BigInteger.Pow(10, n);
+    private static int Conferida(long escala) =>
+        escala is >= -LimiteDeEscalaDeConta and <= LimiteDeEscalaDeConta
+            ? (int)escala
+            : throw new ArgumentOutOfRangeException(nameof(escala), escala, "Escala fora do limite");
 
-    private static string Modulo(BigInteger v) => BigInteger.Abs(v).ToString(CultureInfo.InvariantCulture);
+    private static BigInteger Dez(int expoente) => BigInteger.Pow(10, expoente);
 
-    private static int Digitos(BigInteger v) => Modulo(v).Length;
+    private static string Modulo(BigInteger inteiro) => BigInteger.Abs(inteiro).ToString(CultureInfo.InvariantCulture);
+
+    private static int Digitos(BigInteger inteiro) => Modulo(inteiro).Length;
 
     /// <summary>Tenta ler um número em texto.</summary>
     /// <param name="texto">Número com ponto decimal.</param>
@@ -93,16 +115,17 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
 
         var mantissa = texto;
         var expoente = 0;
-        var e = texto.AsSpan().IndexOfAny('e', 'E');
-        if (e >= 0)
+        var marcaDoExpoente = texto.AsSpan().IndexOfAny('e', 'E');
+        if (marcaDoExpoente >= 0)
         {
-            if (!int.TryParse(texto.AsSpan(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out expoente)
+            var escrito = texto.AsSpan(marcaDoExpoente + 1);
+            if (!int.TryParse(escrito, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out expoente)
                 || expoente is > LimiteDeEscala or < -LimiteDeEscala)
             {
                 return false;
             }
 
-            mantissa = texto[..e];
+            mantissa = texto[..marcaDoExpoente];
         }
 
         var ponto = mantissa.IndexOf('.', StringComparison.Ordinal);
@@ -119,24 +142,42 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
             return false;
         }
 
-        resultado = new DecimalExato(BigInteger.Parse(digitos, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture), escala);
+        var inteiro = BigInteger.Parse(digitos, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        resultado = new DecimalExato(inteiro, escala);
         return true;
     }
 
     /// <summary>Lê um número em texto.</summary>
     /// <param name="texto">Número com ponto decimal.</param>
     public static DecimalExato Ler(string texto) =>
-        TentarLer(texto, out var v) ? v : throw new FormatException("Número decimal inválido");
+        TentarLer(texto, out var numero) ? numero : throw new FormatException("Número decimal inválido");
 
     private BigInteger NaEscala(int escala) => Valor * Dez(escala - Escala);
+
+    /// <summary>Compara pelo valor.</summary>
+    /// <param name="other">Outro número.</param>
+    public bool Equals(DecimalExato other) => CompareTo(other) == 0;
+
+    /// <summary>Código de espalhamento do valor, igual para números iguais.</summary>
+    public override int GetHashCode()
+    {
+        var (valor, escala) = (Valor, Escala);
+        while (!valor.IsZero && (valor % 10).IsZero)
+        {
+            valor /= 10;
+            escala--;
+        }
+
+        return valor.IsZero ? 0 : HashCode.Combine(valor, escala);
+    }
 
     /// <summary>Soma exata.</summary>
     /// <param name="a">Primeiro.</param>
     /// <param name="b">Segundo.</param>
     public static DecimalExato operator +(DecimalExato a, DecimalExato b)
     {
-        var s = Math.Max(a.Escala, b.Escala);
-        return new DecimalExato(a.NaEscala(s) + b.NaEscala(s), s);
+        var escala = Math.Max(a.Escala, b.Escala);
+        return new DecimalExato(a.NaEscala(escala) + b.NaEscala(escala), escala);
     }
 
     /// <summary>Subtração exata.</summary>
@@ -144,18 +185,22 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
     /// <param name="b">Segundo.</param>
     public static DecimalExato operator -(DecimalExato a, DecimalExato b)
     {
-        var s = Math.Max(a.Escala, b.Escala);
-        return new DecimalExato(a.NaEscala(s) - b.NaEscala(s), s);
+        var escala = Math.Max(a.Escala, b.Escala);
+        return new DecimalExato(a.NaEscala(escala) - b.NaEscala(escala), escala);
     }
 
     /// <summary>Multiplicação exata.</summary>
     /// <param name="a">Primeiro.</param>
     /// <param name="b">Segundo.</param>
-    public static DecimalExato operator *(DecimalExato a, DecimalExato b) => new(a.Valor * b.Valor, a.Escala + b.Escala);
+    /// <exception cref="ArgumentOutOfRangeException">Escala resultante fora do limite.</exception>
+    public static DecimalExato operator *(DecimalExato a, DecimalExato b) =>
+        new(a.Valor * b.Valor, a.Escala + b.Escala);
 
     /// <summary>Divisão como a do oficial, com 34 dígitos quando não é exata.</summary>
     /// <param name="a">Primeiro.</param>
     /// <param name="b">Segundo.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Escala resultante fora do limite.</exception>
+    /// <exception cref="DivideByZeroException">Divisor zero.</exception>
     public static DecimalExato operator /(DecimalExato a, DecimalExato b)
     {
         if (b.Valor.IsZero)
@@ -204,9 +249,10 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
 
     /// <summary>Ajusta as casas com arredondamento HALF_EVEN.</summary>
     /// <param name="escala">Casas.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Escala fora do limite.</exception>
     public DecimalExato ComEscala(int escala)
     {
-        if (escala >= Escala)
+        if (Conferida(escala) >= Escala)
         {
             return new DecimalExato(NaEscala(escala), escala);
         }
@@ -224,27 +270,33 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
 
     /// <summary>Corta as casas a mais.</summary>
     /// <param name="escala">Casas.</param>
-    public DecimalExato Truncar(int escala) =>
-        escala >= Escala ? ComEscala(escala) : new DecimalExato(Valor / Dez(Escala - escala), escala);
+    /// <exception cref="ArgumentOutOfRangeException">Escala fora do limite.</exception>
+    public DecimalExato Truncar(int escala) => Conferida(escala) >= Escala
+        ? ComEscala(escala)
+        : new DecimalExato(Valor / Dez(Escala - escala), escala);
 
     /// <summary>Divide por 10 elevado a casas.</summary>
     /// <param name="casas">Casas.</param>
-    public DecimalExato MoverPontoEsquerda(int casas)
-    {
-        var escala = Escala + casas;
-        return escala >= 0 ? new DecimalExato(Valor, escala) : new DecimalExato(Valor * Dez(-escala), 0);
-    }
+    /// <exception cref="ArgumentOutOfRangeException">Escala resultante fora do limite.</exception>
+    public DecimalExato MoverPontoEsquerda(int casas) => NaNovaEscala((long)Escala + casas);
 
     /// <summary>Multiplica por 10 elevado a casas.</summary>
     /// <param name="casas">Casas.</param>
-    public DecimalExato MoverPontoDireita(int casas) => MoverPontoEsquerda(-casas);
+    /// <exception cref="ArgumentOutOfRangeException">Escala resultante fora do limite.</exception>
+    public DecimalExato MoverPontoDireita(int casas) => NaNovaEscala((long)Escala - casas);
+
+    private DecimalExato NaNovaEscala(long escala)
+    {
+        var conferida = Conferida(escala);
+        return conferida >= 0 ? new DecimalExato(Valor, conferida) : new DecimalExato(Valor * Dez(-conferida), 0);
+    }
 
     /// <summary>Compara pelo valor.</summary>
     /// <param name="other">Outro número.</param>
     public int CompareTo(DecimalExato other)
     {
-        var s = Math.Max(Escala, other.Escala);
-        return NaEscala(s).CompareTo(other.NaEscala(s));
+        var escala = Math.Max(Escala, other.Escala);
+        return NaEscala(escala).CompareTo(other.NaEscala(escala));
     }
 
     /// <summary>Menor que.</summary>

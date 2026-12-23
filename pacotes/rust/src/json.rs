@@ -4,6 +4,24 @@ use std::str::Chars;
 const TAMANHO_MAXIMO: usize = 4 * 1024 * 1024;
 const PROFUNDIDADE_MAXIMA: usize = 64;
 
+/// Documento que [`Json::ler`] recusa.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ErroDeJson(String);
+
+impl ErroDeJson {
+    fn novo(mensagem: &str) -> Self {
+        Self(mensagem.into())
+    }
+}
+
+impl std::fmt::Display for ErroDeJson {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ErroDeJson {}
+
 /// Documento JSON que preserva a ordem dos campos e o texto dos números.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Json {
@@ -23,37 +41,56 @@ pub enum Json {
 
 impl Json {
     /// Cria um texto.
-    pub fn texto(t: &str) -> Json {
-        Json::Texto(t.into())
+    pub fn texto(texto: &str) -> Json {
+        Json::Texto(texto.into())
     }
 
     /// Campo de um objeto; `null` conta como ausente.
     pub fn campo(&self, nome: &str) -> Option<&Json> {
+        self.ultimo_campo(&[nome])
+    }
+
+    pub(crate) fn ultimo_campo(&self, nomes: &[&str]) -> Option<&Json> {
+        self.ultimo_campo_ou_nulo(nomes).filter(|valor| **valor != Json::Nulo)
+    }
+
+    pub(crate) fn ultimo_campo_ou_nulo(&self, nomes: &[&str]) -> Option<&Json> {
         match self {
-            Json::Obj(campos) => campos.iter().rev().find(|(c, _)| c == nome).map(|(_, v)| v).filter(|v| **v != Json::Nulo),
+            Json::Obj(campos) => {
+                let ultimo = campos.iter().rev().find(|(campo, _)| nomes.contains(&campo.as_str()));
+                ultimo.map(|(_, valor)| valor)
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn campo_texto(&self, nome: &str) -> Option<&str> {
+        match self.campo(nome) {
+            Some(Json::Texto(texto)) => Some(texto),
             _ => None,
         }
     }
 
     /// Lê um documento, com limite de tamanho e de profundidade.
-    pub fn ler(texto: &str) -> Result<Json, String> {
-        if texto.len() > TAMANHO_MAXIMO {
-            return Err("Corpo da requisição grande demais".into());
-        }
-        let mut leitor = Leitor(texto.strip_prefix('\u{feff}').unwrap_or(texto).chars().peekable());
+    pub fn ler(texto: &str) -> Result<Json, ErroDeJson> {
+        Self::documento(Leitor::abrir(texto)?)
+    }
+
+    pub(crate) fn ler_sem_teto_de_tamanho(texto: &str) -> Result<Json, ErroDeJson> {
+        Self::documento(Leitor::novo(texto))
+    }
+
+    fn documento(mut leitor: Leitor) -> Result<Json, ErroDeJson> {
         let valor = leitor.valor(0)?;
         leitor.espacos();
         match leitor.0.next() {
             None => Ok(valor),
-            Some(_) => Err("Conteudo apos o documento".into()),
+            Some(_) => Err(ErroDeJson::novo("Conteúdo após o documento")),
         }
     }
 
-    pub(crate) fn ler_inicio(texto: &str) -> Result<Json, String> {
-        if texto.len() > TAMANHO_MAXIMO {
-            return Err("Corpo da requisição grande demais".into());
-        }
-        Leitor(texto.strip_prefix('\u{feff}').unwrap_or(texto).chars().peekable()).valor(0)
+    pub(crate) fn ler_inicio(texto: &str) -> Result<Json, ErroDeJson> {
+        Leitor::abrir(texto)?.valor(0)
     }
 
     /// Escreve o documento sem espaços.
@@ -63,181 +100,213 @@ impl Json {
         saida
     }
 
-    fn escrever(&self, s: &mut String) {
+    fn escrever(&self, saida: &mut String) {
         match self {
-            Json::Nulo => s.push_str("null"),
-            Json::Bool(b) => s.push_str(if *b { "true" } else { "false" }),
-            Json::Num(n) => s.push_str(n),
-            Json::Texto(t) => escrever_texto(t, s),
+            Json::Nulo => saida.push_str("null"),
+            Json::Bool(logico) => saida.push_str(if *logico { "true" } else { "false" }),
+            Json::Num(numero) => saida.push_str(numero),
+            Json::Texto(texto) => escrever_texto(texto, saida),
             Json::Lista(itens) => {
-                s.push('[');
-                for (i, item) in itens.iter().enumerate() {
-                    if i > 0 {
-                        s.push(',');
+                saida.push('[');
+                for (posicao, item) in itens.iter().enumerate() {
+                    if posicao > 0 {
+                        saida.push(',');
                     }
-                    item.escrever(s);
+                    item.escrever(saida);
                 }
-                s.push(']');
+                saida.push(']');
             }
             Json::Obj(campos) => {
-                s.push('{');
-                for (i, (nome, valor)) in campos.iter().enumerate() {
-                    if i > 0 {
-                        s.push(',');
+                saida.push('{');
+                for (posicao, (nome, valor)) in campos.iter().enumerate() {
+                    if posicao > 0 {
+                        saida.push(',');
                     }
-                    escrever_texto(nome, s);
-                    s.push(':');
-                    valor.escrever(s);
+                    escrever_texto(nome, saida);
+                    saida.push(':');
+                    valor.escrever(saida);
                 }
-                s.push('}');
+                saida.push('}');
             }
         }
     }
 }
 
-fn escrever_texto(t: &str, s: &mut String) {
-    s.push('"');
-    for c in t.chars() {
-        match c {
-            '"' => s.push_str("\\\""),
-            '\\' => s.push_str("\\\\"),
-            '\n' => s.push_str("\\n"),
-            '\r' => s.push_str("\\r"),
-            '\t' => s.push_str("\\t"),
-            c if (c as u32) < 32 => s.push_str(&format!("\\u{:04x}", c as u32)),
-            c => s.push(c),
+fn escrever_texto(texto: &str, saida: &mut String) {
+    saida.push('"');
+    for caractere in texto.chars() {
+        match caractere {
+            '"' => saida.push_str("\\\""),
+            '\\' => saida.push_str("\\\\"),
+            '\n' => saida.push_str("\\n"),
+            '\r' => saida.push_str("\\r"),
+            '\t' => saida.push_str("\\t"),
+            controle if (controle as u32) < 32 => saida.push_str(&format!("\\u{:04x}", controle as u32)),
+            comum => saida.push(comum),
         }
     }
-    s.push('"');
+    saida.push('"');
 }
 
 struct Leitor<'a>(Peekable<Chars<'a>>);
 
 const FIM: &str = "Unexpected end-of-input";
+const FIM_NO_OBJETO: &str = "Unexpected end-of-input within/between Object entries";
+const FIM_NA_LISTA: &str = "Unexpected end-of-input within/between Array entries";
 
-impl Leitor<'_> {
+impl<'a> Leitor<'a> {
+    fn abrir(texto: &'a str) -> Result<Self, ErroDeJson> {
+        if texto.len() > TAMANHO_MAXIMO {
+            return Err(ErroDeJson::novo("Corpo da requisição grande demais"));
+        }
+        Ok(Self::novo(texto))
+    }
+
+    fn novo(texto: &'a str) -> Self {
+        Self(texto.strip_prefix('\u{feff}').unwrap_or(texto).chars().peekable())
+    }
+
     fn espacos(&mut self) {
         while self.0.next_if(|c| matches!(c, ' ' | '\t' | '\r' | '\n')).is_some() {}
     }
 
-    fn valor(&mut self, nivel: usize) -> Result<Json, String> {
+    fn valor(&mut self, nivel: usize) -> Result<Json, ErroDeJson> {
         if nivel > PROFUNDIDADE_MAXIMA {
-            return Err("Profundidade acima do limite".into());
+            return Err(ErroDeJson::novo("Profundidade acima do limite"));
         }
         self.espacos();
         match self.0.peek().copied() {
-            None => Err(FIM.into()),
+            None => Err(ErroDeJson::novo(FIM)),
             Some('{') => {
                 self.0.next();
-                let mut campos = Vec::new();
-                loop {
-                    self.espacos();
-                    if campos.is_empty() && self.0.next_if_eq(&'}').is_some() {
-                        return Ok(Json::Obj(campos));
-                    }
-                    if self.0.next_if_eq(&'"').is_none() {
-                        return Err(format!("{FIM} within/between Object entries"));
-                    }
-                    let nome = self.cadeia()?;
-                    self.espacos();
-                    if self.0.next() != Some(':') {
-                        return Err("Esperado ':'".into());
-                    }
-                    self.espacos();
-                    if self.0.peek().is_none() {
-                        return Err(format!("{FIM} within/between Object entries"));
-                    }
-                    let valor = self.valor(nivel.saturating_add(1))?;
-                    campos.push((nome, valor));
-                    self.espacos();
-                    match self.0.next() {
-                        Some(',') => {}
-                        Some('}') => return Ok(Json::Obj(campos)),
-                        _ => return Err(format!("{FIM} within/between Object entries")),
-                    }
-                }
+                self.objeto(nivel)
             }
             Some('[') => {
                 self.0.next();
-                let mut itens = Vec::new();
-                self.espacos();
-                if self.0.next_if_eq(&']').is_some() {
-                    return Ok(Json::Lista(itens));
-                }
-                loop {
-                    self.espacos();
-                    if self.0.peek().is_none() {
-                        return Err(format!("{FIM} within/between Array entries"));
-                    }
-                    itens.push(self.valor(nivel.saturating_add(1))?);
-                    self.espacos();
-                    match self.0.next() {
-                        Some(',') => {}
-                        Some(']') => return Ok(Json::Lista(itens)),
-                        _ => return Err(format!("{FIM} within/between Array entries")),
-                    }
-                }
+                self.lista(nivel)
             }
             Some('"') => {
                 self.0.next();
                 self.cadeia().map(Json::Texto)
             }
-            Some(_) => {
-                let mut palavra = String::new();
-                while let Some(c) = self.0.next_if(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | '.')) {
-                    palavra.push(c);
-                }
-                match palavra.as_str() {
-                    "null" => Ok(Json::Nulo),
-                    "true" => Ok(Json::Bool(true)),
-                    "false" => Ok(Json::Bool(false)),
-                    p if numero_escrito(p) => Ok(Json::Num(palavra)),
-                    "" => Err("Valor invalido".into()),
-                    p => Err(format!(
-                        "Unrecognized token '{p}': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')"
-                    )),
-                }
-            }
+            Some(_) => self.literal(),
         }
     }
 
-    fn cadeia(&mut self) -> Result<String, String> {
-        let mut s = String::new();
+    fn objeto(&mut self, nivel: usize) -> Result<Json, ErroDeJson> {
+        let mut campos = Vec::new();
         loop {
-            match self.0.next().ok_or(FIM)? {
-                '"' => return Ok(s),
-                '\\' => match self.0.next().ok_or(FIM)? {
-                    'n' => s.push('\n'),
-                    't' => s.push('\t'),
-                    'r' => s.push('\r'),
-                    'b' => s.push('\u{8}'),
-                    'f' => s.push('\u{c}'),
-                    c @ ('"' | '\\' | '/') => s.push(c),
-                    'u' => {
-                        let mut codigo = self.hexa()?;
-                        if (0xd800..0xdc00).contains(&codigo) && self.0.next() == Some('\\') && self.0.next() == Some('u') {
-                            let baixo = self.hexa()?;
-                            codigo = 0x10000_u32
-                                .saturating_add(codigo.saturating_sub(0xd800) << 10)
-                                .saturating_add(baixo.saturating_sub(0xdc00));
-                        }
-                        s.push(char::from_u32(codigo).unwrap_or('\u{fffd}'));
-                    }
-                    _ => return Err("Escape invalido".into()),
-                },
-                c if c < ' ' => return Err("Caractere de controle dentro de texto".into()),
-                c => s.push(c),
+            self.espacos();
+            if campos.is_empty() && self.0.next_if_eq(&'}').is_some() {
+                return Ok(Json::Obj(campos));
+            }
+            if self.0.next_if_eq(&'"').is_none() {
+                return Err(ErroDeJson::novo(FIM_NO_OBJETO));
+            }
+            let nome = self.cadeia()?;
+            self.espacos();
+            if self.0.next() != Some(':') {
+                return Err(ErroDeJson::novo("Esperado ':'"));
+            }
+            self.espacos();
+            if self.0.peek().is_none() {
+                return Err(ErroDeJson::novo(FIM_NO_OBJETO));
+            }
+            let valor = self.valor(nivel.saturating_add(1))?;
+            campos.push((nome, valor));
+            self.espacos();
+            match self.0.next() {
+                Some(',') => {}
+                Some('}') => return Ok(Json::Obj(campos)),
+                _ => return Err(ErroDeJson::novo(FIM_NO_OBJETO)),
             }
         }
     }
 
-    fn hexa(&mut self) -> Result<u32, String> {
-        let mut n = 0_u32;
-        for _ in 0..4 {
-            let d = self.0.next().and_then(|c| c.to_digit(16)).ok_or("Escape invalido")?;
-            n = n.saturating_mul(16).saturating_add(d);
+    fn lista(&mut self, nivel: usize) -> Result<Json, ErroDeJson> {
+        let mut itens = Vec::new();
+        self.espacos();
+        if self.0.next_if_eq(&']').is_some() {
+            return Ok(Json::Lista(itens));
         }
-        Ok(n)
+        loop {
+            self.espacos();
+            if self.0.peek().is_none() {
+                return Err(ErroDeJson::novo(FIM_NA_LISTA));
+            }
+            itens.push(self.valor(nivel.saturating_add(1))?);
+            self.espacos();
+            match self.0.next() {
+                Some(',') => {}
+                Some(']') => return Ok(Json::Lista(itens)),
+                _ => return Err(ErroDeJson::novo(FIM_NA_LISTA)),
+            }
+        }
+    }
+
+    fn literal(&mut self) -> Result<Json, ErroDeJson> {
+        let mut palavra = String::new();
+        while let Some(caractere) = self.0.next_if(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | '.')) {
+            palavra.push(caractere);
+        }
+        match palavra.as_str() {
+            "null" => Ok(Json::Nulo),
+            "true" => Ok(Json::Bool(true)),
+            "false" => Ok(Json::Bool(false)),
+            escrito if numero_escrito(escrito) => Ok(Json::Num(palavra)),
+            "" => Err(ErroDeJson::novo("Valor inválido")),
+            escrito => Err(ErroDeJson(format!(
+                "Unrecognized token '{escrito}': was expecting \
+                 (JSON String, Number, Array, Object or token 'null', 'true' or 'false')"
+            ))),
+        }
+    }
+
+    fn cadeia(&mut self) -> Result<String, ErroDeJson> {
+        let mut lido = String::new();
+        loop {
+            match self.0.next().ok_or_else(|| ErroDeJson::novo(FIM))? {
+                '"' => return Ok(lido),
+                '\\' => match self.0.next().ok_or_else(|| ErroDeJson::novo(FIM))? {
+                    'n' => lido.push('\n'),
+                    't' => lido.push('\t'),
+                    'r' => lido.push('\r'),
+                    'b' => lido.push('\u{8}'),
+                    'f' => lido.push('\u{c}'),
+                    literal @ ('"' | '\\' | '/') => lido.push(literal),
+                    'u' => lido.push(self.unicode()?),
+                    _ => return Err(ErroDeJson::novo("Escape inválido")),
+                },
+                controle if controle < ' ' => return Err(ErroDeJson::novo("Caractere de controle dentro de texto")),
+                comum => lido.push(comum),
+            }
+        }
+    }
+
+    fn unicode(&mut self) -> Result<char, ErroDeJson> {
+        let mut codigo = self.hexa()?;
+        let mut adiante = Leitor(self.0.clone());
+        if (0xd800..0xdc00).contains(&codigo)
+            && adiante.0.next() == Some('\\')
+            && adiante.0.next() == Some('u')
+            && let Ok(baixo @ 0xdc00..0xe000) = adiante.hexa()
+        {
+            codigo = 0x10000_u32
+                .saturating_add(codigo.saturating_sub(0xd800) << 10)
+                .saturating_add(baixo.saturating_sub(0xdc00));
+            *self = adiante;
+        }
+        Ok(char::from_u32(codigo).unwrap_or('\u{fffd}'))
+    }
+
+    fn hexa(&mut self) -> Result<u32, ErroDeJson> {
+        let mut codigo = 0_u32;
+        for _ in 0..4 {
+            let digito =
+                self.0.next().and_then(|c| c.to_digit(16)).ok_or_else(|| ErroDeJson::novo("Escape inválido"))?;
+            codigo = codigo.saturating_mul(16).saturating_add(digito);
+        }
+        Ok(codigo)
     }
 }
 

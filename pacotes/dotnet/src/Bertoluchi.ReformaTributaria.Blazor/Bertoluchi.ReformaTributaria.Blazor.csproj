@@ -1,28 +1,38 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <Description>Calculadora da Reforma Tributária (CBS, IBS e Imposto Seletivo) como componente Blazor. Os cálculos acontecem no navegador de quem usa.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsTrimmable>true</IsTrimmable>
     <PastaDoComponente>$(MSBuildThisFileDirectory)../../../componente/dist/</PastaDoComponente>
   </PropertyGroup>
   <ItemGroup>
     <SupportedPlatform Include="browser" />
     <Content Remove="wwwroot/componente/**" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1"
+      Condition="'$(TargetFramework)' == 'net11.0'" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16"
+      Condition="'$(TargetFramework)' == 'net10.0'" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="Bertoluchi.ReformaTributaria.Blazor.Testes" />
   </ItemGroup>
-  <Target Name="CopiarComponente" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets;ResolveStaticWebAssetsInputs">
-    <ItemGroup>
-      <_ArquivoDoComponente Include="$(PastaDoComponente)**/*.js" />
-    </ItemGroup>
-    <Error Condition="'@(_ArquivoDoComponente)' == '' And !Exists('$(MSBuildThisFileDirectory)wwwroot/componente/index.js')" Text="Construa o componente antes: npm run build" />
-    <RemoveDir Condition="'@(_ArquivoDoComponente)' != ''" Directories="$(MSBuildThisFileDirectory)wwwroot/componente" />
-    <Copy SourceFiles="@(_ArquivoDoComponente)" DestinationFiles="@(_ArquivoDoComponente->'$(MSBuildThisFileDirectory)wwwroot/componente/%(RecursiveDir)%(Filename)%(Extension)')" />
+  <Target Name="CopiarComponenteUmaVez"
+    BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets;ResolveStaticWebAssetsInputs">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="CopiarComponente" RemoveProperties="TargetFramework" />
     <ItemGroup>
       <Content Remove="wwwroot/componente/**" />
       <Content Include="wwwroot/componente/**/*.js" />
     </ItemGroup>
+  </Target>
+  <Target Name="CopiarComponente">
+    <ItemGroup>
+      <_ArquivoDoComponente Include="$(PastaDoComponente)**/*.js" />
+    </ItemGroup>
+    <Error Text="Construa o componente antes: npm run build"
+      Condition="'@(_ArquivoDoComponente)' == '' And !Exists('$(MSBuildThisFileDirectory)wwwroot/componente/index.js')" />
+    <RemoveDir Condition="'@(_ArquivoDoComponente)' != ''" Directories="$(MSBuildThisFileDirectory)wwwroot/componente" />
+    <Copy SourceFiles="@(_ArquivoDoComponente)"
+      DestinationFiles="@(_ArquivoDoComponente->'$(MSBuildThisFileDirectory)wwwroot/componente/%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>

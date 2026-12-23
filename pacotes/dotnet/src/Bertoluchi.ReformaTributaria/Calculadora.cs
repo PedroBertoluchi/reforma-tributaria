@@ -1,7 +1,11 @@
-using System.Buffers;
-using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using Bertoluchi.ReformaTributaria.Motor;
+using Bertoluchi.ReformaTributaria.Motor.BaseDeCalculo;
+using Bertoluchi.ReformaTributaria.Motor.Observabilidade;
+using Bertoluchi.ReformaTributaria.Motor.Pedagio;
+using Bertoluchi.ReformaTributaria.Motor.RegimeGeral;
+using Bertoluchi.ReformaTributaria.Motor.SimplesNacional;
 
 namespace Bertoluchi.ReformaTributaria;
 
@@ -13,17 +17,19 @@ public sealed record RespostaDeServico(int Status, string Corpo);
 /// <summary>Calculadora da Reforma Tributária; segura para uso por várias threads.</summary>
 public sealed partial class Calculadora
 {
-    internal const int LimiteDeCorpo = 4 * 1024 * 1024;
-    internal const int LimiteDeProfundidade = 32;
-
-    private static readonly Dictionary<string, Action<Nucleo, Objeto, Utf8JsonWriter>> Atendidas = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<Nucleo, ObjetoDeEntrada, string>> Atendidas =
+        new(StringComparer.Ordinal)
     {
-        ["/api/calculadora/pedagio"] = Pedagio.Calcular,
-        ["/api/calculadora/base-calculo/base-calculo-unificada"] = BaseCalculoUnificada.Calcular,
-        ["/api/calculadora/base-calculo/base-calculo-unificada-nfse"] = BaseCalculoNfse.Calcular,
-        ["/api/calculadora/base-calculo/cbs-ibs-mercadorias"] = BaseCalculoMercadorias.Cibs,
-        ["/api/calculadora/base-calculo/is-mercadorias"] = BaseCalculoMercadorias.Is,
-        [Motor.RegimeGeral.Rota] = Motor.RegimeGeral.Calcular,
+        [CalculoDoPedagio.Rota] = Serializado(CalculoDoPedagio.Calcular, ContextoTipado.Oficial.PedagioCalculado),
+        [BaseUnificada.Rota] = Serializado(BaseUnificada.Calcular, ContextoTipado.Oficial.BaseUnificadaCalculada),
+        [BaseDaNfse.Rota] = Serializado(BaseDaNfse.Calcular, ContextoTipado.Oficial.BaseNfseCalculada),
+        [BaseDeMercadorias.RotaCbsIbs] =
+            Serializado(BaseDeMercadorias.CalcularCbsIbs, ContextoTipado.Oficial.BaseMercadoriaCalculada),
+        [BaseDeMercadorias.RotaSeletivo] =
+            Serializado(BaseDeMercadorias.CalcularSeletivo, ContextoTipado.Oficial.BaseMercadoriaCalculada),
+        [CalculoGeral.Rota] = Serializado(CalculoGeral.Calcular, ContextoTipado.Oficial.Roc),
+        [ObservacaoDoRegimeGeral.Rota] =
+            Serializado(ObservacaoDoRegimeGeral.Calcular, ContextoTipado.Oficial.Observacao),
     };
 
     private readonly Nucleo _nucleo;
@@ -33,10 +39,14 @@ public sealed partial class Calculadora
 
     /// <summary>Usa outro nucleo.json, para atualizar a base sem trocar de versão.</summary>
     /// <param name="nucleoJson">Conteúdo do nucleo.json.</param>
-    public Calculadora(string nucleoJson) => _nucleo = new Nucleo(nucleoJson);
+    /// <exception cref="ErroDeCalculo">
+    /// Base sem tabela ou coluna exigida, com linha incompleta, com valor de tipo errado ou sem as exceções e os
+    /// problemas da base embutida.
+    /// </exception>
+    public Calculadora(string nucleoJson) => _nucleo = Nucleo.Proprio(nucleoJson);
 
     /// <summary>Rotas aceitas por Executar.</summary>
-    public static IReadOnlyCollection<string> Rotas => [.. Atendidas.Keys, Motor.Observabilidade.Rota, .. Motor.SimplesServico.Rotas];
+    public static IReadOnlyCollection<string> Rotas => [.. Atendidas.Keys, .. CalculoDaOperacao.Rotas];
 
     /// <summary>Modo compatível: rota e corpo JSON do serviço oficial, com o mesmo status e corpo.</summary>
     /// <param name="rota">Caminho da rota oficial.</param>
@@ -46,136 +56,89 @@ public sealed partial class Calculadora
         ArgumentNullException.ThrowIfNull(rota);
         ArgumentNullException.ThrowIfNull(corpoJson);
         var nome = NomeDaRota(rota);
-        rota = "/api/calculadora/" + nome;
-        if (!Atendidas.ContainsKey(rota) && rota != Motor.Observabilidade.Rota && !Motor.SimplesServico.Atende(rota))
+        var caminho = "/api/calculadora/" + nome;
+        if (!Atende(caminho))
         {
-            return Falha(rota, ErroDeCalculo.NaoPrevisto("Rota não encontrada: " + nome, 404, "Rota não encontrada"));
+            var naoEncontrada = ErroDeCalculo.NaoPrevisto("Rota não encontrada: " + nome, 404, "Rota não encontrada");
+            return ProblemaDeServico.Responder(caminho, naoEncontrada);
         }
 
         try
         {
-            return Tratar(rota, corpoJson.StartsWith('\uFEFF') ? corpoJson[1..] : corpoJson);
+            var corpo = corpoJson.StartsWith('\uFEFF') ? corpoJson[1..] : corpoJson;
+            var json = CalcularEmJson(caminho, LeituraDoCorpo.SemSurrogateSolto(corpo));
+            return new RespostaDeServico(200, json);
         }
         catch (ErroDeCalculo erro)
         {
-            return Falha(rota, erro);
+            return ProblemaDeServico.Responder(caminho, erro);
         }
     }
 
-    internal static bool AcimaDoLimite(string corpo, int limite) =>
-        corpo.Length > limite || Encoding.UTF8.GetByteCount(corpo) > limite;
+    private static Func<Nucleo, ObjetoDeEntrada, string> Serializado<TSaida>(
+        Func<Nucleo, ObjetoDeEntrada, TSaida> calculo, JsonTypeInfo<TSaida> tipo) =>
+        (nucleo, entrada) => JsonSerializer.Serialize(calculo(nucleo, entrada), tipo);
+
+    private static bool Atende(string caminho) =>
+        Atendidas.ContainsKey(caminho) || CalculoDaOperacao.Atende(caminho);
 
     private static string NomeDaRota(string rota)
     {
+        var nome = rota;
         foreach (var prefixo in (string[])["/", "api/", "calculadora/"])
         {
-            if (rota.StartsWith(prefixo, StringComparison.Ordinal))
+            if (nome.StartsWith(prefixo, StringComparison.Ordinal))
             {
-                rota = rota[prefixo.Length..];
+                nome = nome[prefixo.Length..];
             }
         }
 
-        return rota;
+        return nome;
     }
 
-    private RespostaDeServico Tratar(string rota, string corpoJson)
+    private string CalcularEmJson(string rota, string corpo)
+    {
+        if (!CalculoDaOperacao.Atende(rota))
+        {
+            return CalcularObjeto(rota, corpo, Atendidas[rota]);
+        }
+
+        return JsonSerializer.Serialize(CalcularSimples(rota, corpo), ContextoTipado.Oficial.SimplesCalculado);
+    }
+
+    private SimplesCalculado CalcularSimples(string rota, string corpo)
     {
         try
         {
-            if (Motor.SimplesServico.Atende(rota))
+            return TraducaoDeFalhas.Traduzir(corpo, () => CalculoDaOperacao.Calcular(_nucleo, rota, corpo));
+        }
+        catch (ErroDeCalculo erro) when (erro.Status == 400)
+        {
+            throw erro.ComoMensagemIncompreensivel();
+        }
+    }
+
+    private TSaida CalcularObjeto<TSaida>(
+        string rota, string corpo, Func<Nucleo, ObjetoDeEntrada, TSaida> calculo) =>
+        TraducaoDeFalhas.Traduzir(corpo, () =>
+        {
+            if (LeituraDoCorpo.AcimaDoLimite(corpo))
             {
-                return Motor.SimplesServico.Executar(_nucleo, rota, corpoJson, LimiteDeCorpo, LimiteDeProfundidade);
+                throw ErroDeCalculo.DeLeitura("Corpo da requisição grande demais");
             }
 
-            if (AcimaDoLimite(corpoJson, LimiteDeCorpo))
+            if (rota is CalculoGeral.Rota or ObservacaoDoRegimeGeral.Rota)
             {
-                throw ErroDeCalculo.NaoPrevisto("JSON parse error: Corpo da requisição grande demais");
+                ConferenciaDoCorpo.Conferir(rota, corpo);
             }
 
-            if (rota is Motor.RegimeGeral.Rota or Motor.Observabilidade.Rota)
-            {
-                Motor.Corpo.Conferir(rota, corpoJson, LimiteDeProfundidade);
-            }
-
-            using var documento = JsonDocument.Parse(corpoJson, new JsonDocumentOptions { MaxDepth = LimiteDeProfundidade });
+            var opcoes = new JsonDocumentOptions { MaxDepth = LeituraDoCorpo.LimiteDeProfundidade };
+            using var documento = JsonDocument.Parse(corpo, opcoes);
             if (documento.RootElement.ValueKind != JsonValueKind.Object)
             {
-                throw ErroDeCalculo.NaoPrevisto("JSON parse error: o corpo deve ser um objeto");
+                throw ErroDeCalculo.DeLeitura("o corpo deve ser um objeto");
             }
 
-            var entrada = new Objeto(documento.RootElement, "", new Validacao());
-            return Atendidas.TryGetValue(rota, out var tratar)
-                ? new RespostaDeServico(200, Json.Escrever(s => tratar(_nucleo, entrada, s)))
-                : Motor.Observabilidade.Executar(_nucleo, entrada);
-        }
-        catch (JsonException)
-        {
-            throw ErroDeCalculo.NaoPrevisto("JSON parse error: documento malformado");
-        }
-        catch (DivideByZeroException erro)
-        {
-            throw ErroDeCalculo.NaoPrevisto(erro.Message, 500);
-        }
-        catch (InvalidOperationException)
-        {
-            throw ErroDeCalculo.NaoPrevisto("JSON parse error: texto inválido");
-        }
-    }
-
-    internal static RespostaDeServico Falha(string rota, ErroDeCalculo erro) => new(erro.Status, Json.Escrever(s =>
-    {
-        s.WriteStartObject();
-        if (Motor.SimplesServico.Atende(rota))
-        {
-            var leitura = erro.Status == 400;
-            s.WriteString("type", "http://localhost/errors/" + (leitura ? "mensagem-incompreensivel" : erro.Caminho));
-            s.WriteString("title", leitura ? "Mensagem incompreensível" : erro.Titulo);
-            s.WriteNumber("status", erro.Status);
-            s.WriteString("detail", erro.Mensagem);
-            s.WriteString("instance", rota);
-        }
-        else
-        {
-            if (erro.Mensagem.Length > 0)
-            {
-                s.WriteString("detail", erro.Mensagem);
-            }
-
-            s.WriteString("instance", rota);
-            s.WriteNumber("status", erro.Status);
-            s.WriteString("title", erro.Titulo);
-            s.WriteString("type", "http://localhost/errors/" + erro.Caminho);
-        }
-
-        s.WriteEndObject();
-    }));
-}
-
-internal static class Json
-{
-    private static readonly JsonWriterOptions Opcoes = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    public static string Escrever(Action<Utf8JsonWriter> conteudo)
-    {
-        var saida = new ArrayBufferWriter<byte>();
-        using (var escritor = new Utf8JsonWriter(saida, Opcoes))
-        {
-            conteudo(escritor);
-        }
-
-        return Encoding.UTF8.GetString(saida.WrittenSpan);
-    }
-
-    public static void Numero(this Utf8JsonWriter s, string nome, DecimalExato? valor)
-    {
-        s.WritePropertyName(nome);
-        if (valor is { } v)
-        {
-            s.WriteRawValue(v.ToString());
-        }
-        else
-        {
-            s.WriteNullValue();
-        }
-    }
+            return calculo(_nucleo, new ObjetoDeEntrada(documento.RootElement, "", new Validacao()));
+        });
 }

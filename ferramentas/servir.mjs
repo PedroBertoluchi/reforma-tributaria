@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const PREFIXO = "/reforma-tributaria/";
 const tipos = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -14,23 +15,35 @@ const tipos = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-export function servir(pasta, porta, prefixo = "/reforma-tributaria/") {
+function arquivoPedido(raiz, url) {
+  let caminho = decodeURIComponent(new URL(url, "http://local").pathname);
+  if (caminho.startsWith(PREFIXO)) caminho = caminho.slice(PREFIXO.length - 1);
+  const arquivo = join(raiz, caminho.endsWith("/") ? caminho + "index.html" : caminho);
+  if (!arquivo.startsWith(raiz + sep)) throw new Error("fora da pasta");
+  return arquivo;
+}
+
+async function localizar(raiz, url) {
+  try {
+    const arquivo = arquivoPedido(raiz, url);
+    const tipo = tipos[extname(arquivo)] ?? "application/octet-stream";
+    return { status: 200, tipo, corpo: await readFile(arquivo) };
+  } catch {
+    const corpo = await readFile(join(raiz, "404.html")).catch(() => "Não encontrado");
+    return { status: 404, tipo: tipos[".html"], corpo };
+  }
+}
+
+export function servir(pasta, porta) {
   const raiz = resolve(pasta);
   const servidor = createServer(async (pedido, resposta) => {
-    const responder = (status, tipo, corpo) => {
-      resposta.writeHead(status, { "content-type": tipo, "cache-control": "no-store", "x-content-type-options": "nosniff" });
-      resposta.end(pedido.method === "HEAD" ? undefined : corpo);
-    };
-    try {
-      let caminho = decodeURIComponent(new URL(pedido.url, "http://local").pathname);
-      if (caminho.startsWith(prefixo)) caminho = caminho.slice(prefixo.length - 1);
-      const arquivo = join(raiz, caminho.endsWith("/") ? caminho + "index.html" : caminho);
-      if (!arquivo.startsWith(raiz + sep)) throw new Error("fora da pasta");
-      responder(200, tipos[extname(arquivo)] ?? "application/octet-stream", await readFile(arquivo));
-    } catch {
-      const perdida = await readFile(join(raiz, "404.html")).catch(() => "Não encontrado");
-      responder(404, tipos[".html"], perdida);
-    }
+    const { status, tipo, corpo } = await localizar(raiz, pedido.url);
+    resposta.writeHead(status, {
+      "content-type": tipo,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    });
+    resposta.end(pedido.method === "HEAD" ? undefined : corpo);
   });
   return new Promise((pronto, falhou) => {
     servidor.once("error", falhou);

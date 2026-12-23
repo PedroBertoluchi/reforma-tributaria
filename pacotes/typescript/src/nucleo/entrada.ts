@@ -1,170 +1,298 @@
+import { dataValida } from "./calendario.js";
 import { Decimal } from "./decimal.js";
 import { ErroDeCalculo } from "./erros.js";
-import { ErroDeLeitura, Numero, quantidadeNaChave, repetidos, type Json } from "./json.js";
+import { ErroDeLeitura, Numero, quantidadeNaChave, repetidos, type Json, type ObjetoJson } from "./json.js";
+import { ordinal } from "./ordem.js";
 
-export type Campo =
-  | { t: "texto"; obrigatorio?: boolean; digitos?: boolean; tamanho?: [number, number]; emBranco?: boolean; normalizar?: (v: string) => string | undefined }
-  | { t: "decimal"; obrigatorio?: boolean; positivo?: boolean; casas?: [number, number]; maximo?: string; minimo?: string; em?: string }
-  | { t: "inteiro"; obrigatorio?: boolean; min?: number; max?: number; positivo?: boolean; longo?: boolean }
-  | { t: "data" | "dataHora" | "booleano"; obrigatorio?: boolean }
-  | { t: "enum"; obrigatorio?: boolean; tipo: string; valores: (string | number)[]; porPosicao?: boolean; mensagem?: (v: string) => string }
-  | { t: "objeto"; obrigatorio?: boolean; forma: Forma }
-  | { t: "lista"; obrigatorio?: boolean; naoVazia?: boolean; maximo?: number; excesso?: string; forma: Forma };
+interface CampoBase {
+  obrigatorio?: boolean;
+}
+interface CampoTexto extends CampoBase {
+  especie: "texto";
+  digitos?: boolean;
+  tamanho?: { minimo: number; maximo: number };
+  naoEmBranco?: boolean;
+  normalizar?: (texto: string) => string | undefined;
+}
+interface CampoDecimal extends CampoBase {
+  especie: "decimal";
+  naoNegativo?: boolean;
+  casas?: { inteiras: number; decimais: number };
+  maximo?: string;
+  minimo?: string;
+  em?: string;
+}
+interface CampoInteiro extends CampoBase {
+  especie: "inteiro";
+  min?: number;
+  max?: number;
+  positivo?: boolean;
+  longo?: boolean;
+}
+interface CampoData extends CampoBase {
+  especie: "data" | "dataHora";
+}
+interface CampoBooleano extends CampoBase {
+  especie: "booleano";
+}
+interface CampoEnum extends CampoBase {
+  especie: "enum";
+  tipo: string;
+  valores: (string | number)[];
+  porPosicao?: boolean;
+  mensagem?: (valor: string) => string;
+}
+interface CampoObjeto extends CampoBase {
+  especie: "objeto";
+  forma: Forma;
+}
+interface CampoLista extends CampoBase {
+  especie: "lista";
+  naoVazia?: boolean;
+  maximo?: number;
+  excesso?: string;
+  forma: Forma;
+}
+type CampoSimples = CampoTexto | CampoDecimal | CampoInteiro | CampoData | CampoBooleano;
+
+export type Campo = CampoSimples | CampoEnum | CampoObjeto | CampoLista;
 
 export type Forma = { nome: string; campos: Record<string, Campo> };
 
 export type Violacao = { caminho: string; anotacao: string; mensagem: string; valor: unknown };
 
+interface Destino {
+  nome: string;
+  caminho: string;
+  violacoes: Violacao[];
+}
+
+type Falhar = (anotacao: string, mensagem: string) => void;
+
 export class ErroDeCampos extends ErroDeCalculo {
   constructor(violacoes: string[]) {
-    super("CamposInvalidos", `Um ou mais campos são inválidos - ${violacoes.map((v) => `[${v}] `).join("")}`, 400);
+    const lista = violacoes.map((violacao) => `[${violacao}] `).join("");
+    super("CamposInvalidos", `Um ou mais campos são inválidos - ${lista}`, 400);
   }
 }
 
-const FORMATOS = {
-  data: { re: /^\d{4}-\d{2}-\d{2}$/, formato: "yyyy-MM-dd", exemplo: "2026-01-05" },
-  dataHora: { re: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/, formato: "yyyy-MM-dd'T'HH:mm:ssXXX", exemplo: "2026-01-05T13:45:00-03:00 ou 2026-05-22T10:57:23Z" },
+const FORMATO_DE_DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/;
+const FORMATOS_DE_DATA = {
+  data: { aceita: dataValida, formato: "yyyy-MM-dd", exemplo: "2026-01-05" },
+  dataHora: {
+    aceita: (texto: string): boolean =>
+      FORMATO_DE_DATA_HORA.test(texto) && dataValida(texto.slice(0, 10)) && horaExiste(texto),
+    formato: "yyyy-MM-dd'T'HH:mm:ssXXX",
+    exemplo: "2026-01-05T13:45:00-03:00 ou 2026-05-22T10:57:23Z",
+  },
 };
+const INTEIRO = /^[+-]?\d+$/;
+const POSICAO_EM_NUMERO = /^(-0|0|[1-9]\d*)$/;
+const POSICAO_EM_TEXTO = /^(0|[1-9]\d*)$/;
 
-export function dataExiste(iso: string): boolean {
-  const [a, m, d] = [Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), Number(iso.slice(8, 10))];
-  const bissexto = (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0;
-  return m >= 1 && m <= 12 && d >= 1 && d <= [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]!;
+function horaExiste(dataHora: string): boolean {
+  const parte = (inicio: number): number => Number(dataHora.slice(inicio, inicio + 2));
+  const zona = dataHora.slice(19);
+  const zonaExiste = zona === "Z" || (Number(zona.slice(1, 3)) <= 18 && Number(zona.slice(4)) < 60);
+  return parte(11) < 24 && parte(14) < 60 && parte(17) < 60 && zonaExiste;
 }
 
-function horaExiste(v: string): boolean {
-  const zona = v.slice(19);
-  return Number(v.slice(11, 13)) < 24 && Number(v.slice(14, 16)) < 60 && Number(v.slice(17, 19)) < 60 && (zona === "Z" || (Number(zona.slice(1, 3)) <= 18 && Number(zona.slice(4)) < 60));
+function textoDe(valorJson: Json): string | undefined {
+  if (typeof valorJson === "string") return valorJson;
+  if (valorJson instanceof Numero) return valorJson.texto;
+  return typeof valorJson === "boolean" ? String(valorJson) : undefined;
 }
-
-const textoDe = (v: Json): string | undefined =>
-  typeof v === "string" ? v : v instanceof Numero ? v.texto : typeof v === "boolean" ? String(v) : undefined;
 
 const incompativel = (tipo: string): ErroDeLeitura => new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\``);
 
-const INTEIRO = /^[+-]?\d+$/;
-
-export function paraInteiro(v: Json, tipo: string, bits: number): number {
+export function paraInteiro(valorJson: Json, tipo: string, bits: number): number {
   let texto: string;
-  if (v instanceof Numero) texto = Decimal.de(v.texto).comEscala(0, "baixo").simples();
-  else if (typeof v === "string" && INTEIRO.test(v.trim())) texto = v.trim();
-  else if (typeof v === "string") throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` from String "${v}": not a valid \`${tipo}\` value`);
-  else throw incompativel(tipo);
-  const n = BigInt(texto);
+  if (valorJson instanceof Numero) texto = Decimal.de(valorJson.texto).comEscala(0, "baixo").textoPlano();
+  else if (typeof valorJson !== "string") throw incompativel(tipo);
+  else if (INTEIRO.test(valorJson.trim())) texto = valorJson.trim();
+  else {
+    const recebido = `from String "${valorJson}": not a valid \`${tipo}\` value`;
+    throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` ${recebido}`);
+  }
+  const inteiro = BigInt(texto);
   const limite = 1n << BigInt(bits);
-  if (n < -limite || n >= limite) throw new ErroDeLeitura(`Numeric value (${texto}) out of range of \`${tipo}\``);
-  return Number(n);
+  if (inteiro < -limite || inteiro >= limite) {
+    throw new ErroDeLeitura(`Numeric value (${texto}) out of range of \`${tipo}\``);
+  }
+  return Number(inteiro);
 }
 
-function escolher(campo: Campo & { t: "enum" }, v: Json): string | number {
-  if (campo.mensagem) {
-    const n = paraInteiro(v, "int", 31);
-    if (campo.valores.includes(n)) return n;
-    throw new ErroDeLeitura(campo.mensagem(String(n)));
-  }
-  const cru = textoDe(v);
-  if (cru === undefined || typeof v === "boolean" || (v instanceof Numero && /[.eE]/.test(cru))) throw incompativel(campo.tipo);
+function escolherPorCodigo(campo: CampoEnum, mensagem: (valor: string) => string, valorJson: Json): number {
+  const codigo = paraInteiro(valorJson, "int", 31);
+  if (campo.valores.includes(codigo)) return codigo;
+  throw new ErroDeLeitura(mensagem(String(codigo)));
+}
+
+function escolher(campo: CampoEnum, valorJson: Json): string | number {
+  if (campo.mensagem) return escolherPorCodigo(campo, campo.mensagem, valorJson);
+  const cru = textoDe(valorJson);
+  const fracionario = valorJson instanceof Numero && /[.eE]/.test(valorJson.texto);
+  if (cru === undefined || typeof valorJson === "boolean" || fracionario) throw incompativel(campo.tipo);
   const texto = cru.trim();
-  const posicao = campo.porPosicao && (v instanceof Numero ? /^(-0|0|[1-9]\d*)$/ : /^(0|[1-9]\d*)$/).test(texto);
-  const achado = posicao ? campo.valores[Number(texto)] : campo.valores.find((x) => String(x) === texto);
+  const formaDePosicao = valorJson instanceof Numero ? POSICAO_EM_NUMERO : POSICAO_EM_TEXTO;
+  const porPosicao = campo.porPosicao && formaDePosicao.test(texto);
+  const achado = porPosicao ? campo.valores[Number(texto)] : campo.valores.find((valor) => String(valor) === texto);
   if (achado !== undefined) return achado;
-  throw new ErroDeLeitura(`Cannot deserialize value of type \`${campo.tipo}\` from String "${texto}": not one of the values accepted for Enum class: [${campo.valores.join(", ")}]`);
+  const aceitos = `not one of the values accepted for Enum class: [${campo.valores.join(", ")}]`;
+  throw new ErroDeLeitura(`Cannot deserialize value of type \`${campo.tipo}\` from String "${texto}": ${aceitos}`);
 }
 
-function converter(campo: Campo, nome: string, v: Json, violacoes: Violacao[], caminho: string): unknown {
-  if (v === null || v === undefined) return undefined;
-  if (campo.t === "objeto") return converterObjeto(campo.forma, v, violacoes, caminho);
-  if (campo.t === "lista") {
-    if (!Array.isArray(v)) throw incompativel("java.util.ArrayList");
-    return v.map((item, i) => (item === null ? undefined : converterObjeto(campo.forma, item, violacoes, `${caminho}[${i}]`)));
-  }
-  if (campo.t === "enum") return escolher(campo, v);
-  const texto = textoDe(v);
-  if (campo.t === "texto") {
-    if (texto === undefined) throw incompativel("java.lang.String");
-    return campo.normalizar ? campo.normalizar(texto) : texto;
-  }
-  if (texto === undefined) throw incompativel(campo.t);
-  if (campo.t === "booleano") {
-    if (texto === "true" || texto === "false") return texto === "true";
-    throw incompativel("java.lang.Boolean");
-  }
-  if (campo.t === "data" || campo.t === "dataHora") {
-    const f = FORMATOS[campo.t];
-    if (!f.re.test(texto) || !dataExiste(texto) || (campo.t === "dataHora" && !horaExiste(texto))) {
-      throw new ErroDeLeitura(`Campo '${nome}' [${texto}] inválido. Formato esperado: '${f.formato}'. Exemplo de valor: '${f.exemplo}'`);
-    }
-    return texto;
-  }
-  if (typeof v === "string" && ["", "null"].includes(v.trim())) return undefined;
-  if (campo.t === "inteiro") return paraInteiro(v, campo.longo ? "java.lang.Long" : "java.lang.Integer", campo.longo ? 63 : 31);
+function converterData(especie: CampoData["especie"], texto: string, nome: string): string {
+  const { aceita, formato, exemplo } = FORMATOS_DE_DATA[especie];
+  if (aceita(texto)) return texto;
+  const esperado = `Formato esperado: '${formato}'. Exemplo de valor: '${exemplo}'`;
+  throw new ErroDeLeitura(`Campo '${nome}' [${texto}] inválido. ${esperado}`);
+}
+
+function converterBooleano(texto: string): boolean {
+  if (texto === "true" || texto === "false") return texto === "true";
+  throw incompativel("java.lang.Boolean");
+}
+
+function converterDecimal(texto: string): Decimal {
   try {
     return Decimal.de(texto.trim());
   } catch {
-    throw new ErroDeLeitura(`Cannot deserialize value of type \`java.math.BigDecimal\` from String "${texto}": not a valid representation`);
+    const recebido = `from String "${texto}": not a valid representation`;
+    throw new ErroDeLeitura(`Cannot deserialize value of type \`java.math.BigDecimal\` ${recebido}`);
   }
 }
 
-function validar(campo: Campo, v: unknown, caminho: string, violacoes: Violacao[]): void {
-  const falha = (anotacao: string, mensagem: string): void => void violacoes.push({ caminho, anotacao, mensagem, valor: v });
-  if (campo.t === "texto" && campo.emBranco && (v === undefined || (v as string).trim() === "")) return falha("NotBlank", "não deve estar em branco");
-  if (v === undefined) {
-    if (campo.t === "lista" && campo.naoVazia) falha("NotEmpty", "não deve estar vazio");
-    else if (campo.obrigatorio) falha("NotNull", "não deve ser nulo");
-    return;
-  }
-  if (campo.t === "texto") {
-    const s = v as string;
-    if (campo.digitos && !/^\d+$/.test(s)) falha("Pattern", "Informar somente dígitos");
-    if (campo.tamanho && (s.length < campo.tamanho[0] || s.length > campo.tamanho[1])) falha("Size", `tamanho deve ser entre ${campo.tamanho[0]} e ${campo.tamanho[1]}`);
-  } else if (campo.t === "decimal") {
-    const d = v as Decimal;
-    if (campo.positivo && d.sinal() < 0) falha("PositiveOrZero", "deve ser maior ou igual a 0");
-    if (campo.casas) {
-      const [i, f] = campo.casas;
-      const s = d.semZeros();
-      if (d.inteiros() > i || Math.max(s.escala, 0) > f) falha("Digits", `valor númerico fora do limite (<${i} dígito>.<${f} dígitos> esperar)`);
-    }
-    if (campo.maximo && d.comparar(Decimal.de(campo.maximo)) > 0) falha("DecimalMax", `deve ser menor que ou igual a ${campo.maximo}`);
-    if (campo.minimo && d.comparar(Decimal.de(campo.minimo)) < 0) falha("DecimalMin", `deve ser maior que ou igual a ${campo.minimo}`);
-  } else if (campo.t === "inteiro") {
-    const n = v as number;
-    if (campo.min !== undefined && n < campo.min) falha("Min", `deve ser maior que ou igual à ${campo.min}`);
-    if (campo.max !== undefined && n > campo.max) falha("Max", `deve ser menor que ou igual à ${campo.max}`);
-    if (campo.positivo && n <= 0) falha("Positive", "deve ser maior que 0");
-  } else if (campo.t === "lista" && campo.naoVazia && (v as unknown[]).length === 0) falha("NotEmpty", "não deve estar vazio");
+function converterSimples(campo: CampoSimples, valorJson: Json, nome: string): unknown {
+  const texto = textoDe(valorJson);
+  if (texto === undefined) throw incompativel(campo.especie === "texto" ? "java.lang.String" : campo.especie);
+  if (campo.especie === "texto") return campo.normalizar ? campo.normalizar(texto) : texto;
+  if (campo.especie === "booleano") return converterBooleano(texto);
+  if (campo.especie === "data" || campo.especie === "dataHora") return converterData(campo.especie, texto, nome);
+  if (typeof valorJson === "string" && ["", "null"].includes(valorJson.trim())) return undefined;
+  if (campo.especie !== "inteiro") return converterDecimal(texto);
+  return paraInteiro(valorJson, campo.longo ? "java.lang.Long" : "java.lang.Integer", campo.longo ? 63 : 31);
 }
 
-function converterObjeto(forma: Forma, v: Json, violacoes: Violacao[], caminho: string): Record<string, unknown> {
-  if (typeof v !== "object" || v === null || Array.isArray(v) || v instanceof Numero) {
-    const origem = Array.isArray(v) ? "Array value (token `JsonToken.START_ARRAY`)" : `${typeof v === "string" ? "String" : "Number"} value`;
-    if (typeof v === "string") {
-      throw new ErroDeLeitura(`Cannot construct instance of \`${forma.nome}\` (although at least one Creator exists): no String-argument constructor/factory method to deserialize from String value ('${v}')`);
-    }
-    throw new ErroDeLeitura(`Cannot deserialize value of type \`${forma.nome}\` from ${origem}`);
+function converterLista(campo: CampoLista, valorJson: Json, { caminho, violacoes }: Destino): unknown[] {
+  if (!Array.isArray(valorJson)) throw incompativel("java.util.ArrayList");
+  return valorJson.map((item, i) =>
+    item === null ? undefined : converterObjeto(campo.forma, item, violacoes, `${caminho}[${i}]`),
+  );
+}
+
+function converterCampo(campo: Campo, valorJson: Json, destino: Destino): unknown {
+  if (valorJson === null) return undefined;
+  switch (campo.especie) {
+    case "objeto":
+      return converterObjeto(campo.forma, valorJson, destino.violacoes, destino.caminho);
+    case "lista":
+      return converterLista(campo, valorJson, destino);
+    case "enum":
+      return escolher(campo, valorJson);
+    default:
+      return converterSimples(campo, valorJson, destino.nome);
   }
+}
+
+function validarTexto({ digitos, tamanho }: CampoTexto, texto: string, falhar: Falhar): void {
+  if (digitos && !/^\d+$/.test(texto)) falhar("Pattern", "Informar somente dígitos");
+  if (tamanho && (texto.length < tamanho.minimo || texto.length > tamanho.maximo)) {
+    falhar("Size", `tamanho deve ser entre ${tamanho.minimo} e ${tamanho.maximo}`);
+  }
+}
+
+function validarDecimal({ naoNegativo, casas, maximo, minimo }: CampoDecimal, valor: Decimal, falhar: Falhar): void {
+  if (naoNegativo && valor.sinal() < 0) falhar("PositiveOrZero", "deve ser maior ou igual a 0");
+  if (casas) {
+    const { inteiras, decimais } = casas;
+    if (valor.inteiros() > inteiras || Math.max(valor.semZeros().escala, 0) > decimais) {
+      falhar("Digits", `valor númerico fora do limite (<${inteiras} dígito>.<${decimais} dígitos> esperar)`);
+    }
+  }
+  if (maximo && valor.comparar(Decimal.de(maximo)) > 0) falhar("DecimalMax", `deve ser menor que ou igual a ${maximo}`);
+  if (minimo && valor.comparar(Decimal.de(minimo)) < 0) falhar("DecimalMin", `deve ser maior que ou igual a ${minimo}`);
+}
+
+function validarInteiro({ min, max, positivo }: CampoInteiro, inteiro: number, falhar: Falhar): void {
+  if (min !== undefined && inteiro < min) falhar("Min", `deve ser maior que ou igual à ${min}`);
+  if (max !== undefined && inteiro > max) falhar("Max", `deve ser menor que ou igual à ${max}`);
+  if (positivo && inteiro <= 0) falhar("Positive", "deve ser maior que 0");
+}
+
+function validar(campo: Campo, valor: unknown, falhar: Falhar): void {
+  if (campo.especie === "texto" && campo.naoEmBranco && !(valor as string | undefined)?.trim()) {
+    falhar("NotBlank", "não deve estar em branco");
+  } else if (valor === undefined) {
+    if (campo.especie === "lista" && campo.naoVazia) falhar("NotEmpty", "não deve estar vazio");
+    else if (campo.obrigatorio) falhar("NotNull", "não deve ser nulo");
+  } else if (campo.especie === "texto") validarTexto(campo, valor as string, falhar);
+  else if (campo.especie === "decimal") validarDecimal(campo, valor as Decimal, falhar);
+  else if (campo.especie === "inteiro") validarInteiro(campo, valor as number, falhar);
+  else if (campo.especie === "lista" && campo.naoVazia && (valor as unknown[]).length === 0) {
+    falhar("NotEmpty", "não deve estar vazio");
+  }
+}
+
+function exigirObjeto(nomeDaForma: string, valorJson: Json): ObjetoJson {
+  if (typeof valorJson === "string") {
+    const falha = `Cannot construct instance of \`${nomeDaForma}\` (although at least one Creator exists)`;
+    const motivo = `no String-argument constructor/factory method to deserialize from String value ('${valorJson}')`;
+    throw new ErroDeLeitura(`${falha}: ${motivo}`);
+  }
+  if (Array.isArray(valorJson)) {
+    const origem = "Array value (token `JsonToken.START_ARRAY`)";
+    throw new ErroDeLeitura(`Cannot deserialize value of type \`${nomeDaForma}\` from ${origem}`);
+  }
+  if (typeof valorJson !== "object" || valorJson === null || valorJson instanceof Numero) {
+    throw new ErroDeLeitura(`Cannot deserialize value of type \`${nomeDaForma}\` from Number value`);
+  }
+  return valorJson;
+}
+
+function conferirLimitesDeLista(forma: Forma, objeto: ObjetoJson): void {
   for (const [nome, campo] of Object.entries(forma.campos)) {
-    if (campo.t === "lista" && campo.maximo !== undefined && quantidadeNaChave(v, nome) > campo.maximo) {
+    if (campo.especie !== "lista" || campo.maximo === undefined) continue;
+    if (quantidadeNaChave(objeto, nome) > campo.maximo) {
       throw new ErroDeLeitura(campo.excesso ?? "Quantidade de itens acima do limite");
     }
   }
-  const saida: Record<string, unknown> = {};
-  for (const [nome, valorJson] of Object.entries(v)) {
-    if (!Object.hasOwn(forma.campos, nome)) continue;
-    const campo = forma.campos[nome]!;
-    saida[nome] = converter(campo, nome, valorJson, violacoes, caminho ? `${caminho}.${nome}` : nome);
-  }
-  for (const [nome, anterior] of repetidos.get(v) ?? []) {
-    if (Object.hasOwn(forma.campos, nome)) converter(forma.campos[nome]!, nome, anterior, [], nome);
-  }
-  for (const [nome, campo] of Object.entries(forma.campos)) {
-    const prefixo = campo.t === "decimal" && campo.em ? (caminho ? `${caminho}.${campo.em}` : campo.em) : caminho;
-    validar(campo, saida[nome], prefixo ? `${prefixo}.${nome}` : nome, violacoes);
-  }
-  return saida;
 }
 
-const ordinal = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+function conferirRepetidos(forma: Forma, objeto: ObjetoJson): void {
+  for (const [nome, anterior] of repetidos.get(objeto) ?? []) {
+    if (!Object.hasOwn(forma.campos, nome)) continue;
+    converterCampo(forma.campos[nome]!, anterior, { nome, caminho: nome, violacoes: [] });
+  }
+}
+
+function validarCampos(forma: Forma, saida: Record<string, unknown>, violacoes: Violacao[], caminho: string): void {
+  for (const [nome, campo] of Object.entries(forma.campos)) {
+    const grupo = campo.especie === "decimal" ? campo.em : undefined;
+    const local = [caminho, grupo, nome].filter(Boolean).join(".");
+    const valor = saida[nome];
+    validar(campo, valor, (anotacao, mensagem) => violacoes.push({ caminho: local, anotacao, mensagem, valor }));
+  }
+}
+
+function converterObjeto(
+  forma: Forma,
+  valorJson: Json,
+  violacoes: Violacao[],
+  caminho: string,
+): Record<string, unknown> {
+  const objeto = exigirObjeto(forma.nome, valorJson);
+  conferirLimitesDeLista(forma, objeto);
+  const saida: Record<string, unknown> = {};
+  for (const [nome, valor] of Object.entries(objeto)) {
+    if (!Object.hasOwn(forma.campos, nome)) continue;
+    const destino = { nome, caminho: caminho ? `${caminho}.${nome}` : nome, violacoes };
+    saida[nome] = converterCampo(forma.campos[nome]!, valor, destino);
+  }
+  conferirRepetidos(forma, objeto);
+  validarCampos(forma, saida, violacoes, caminho);
+  return saida;
+}
 
 export function conferir<T>(forma: Forma, corpo: Json): { valor: T; violacoes: Violacao[] } {
   const violacoes: Violacao[] = [];
@@ -172,11 +300,14 @@ export function conferir<T>(forma: Forma, corpo: Json): { valor: T; violacoes: V
   return { valor: valor as T, violacoes };
 }
 
+const porCaminhoEMensagem = (primeira: Violacao, segunda: Violacao): number =>
+  ordinal(primeira.caminho, segunda.caminho) || ordinal(primeira.mensagem, segunda.mensagem);
+
 export function receber<T>(forma: Forma, corpo: Json): T {
   const { valor, violacoes } = conferir<T>(forma, corpo);
   if (violacoes.length) {
-    violacoes.sort((a, b) => ordinal(a.caminho, b.caminho) || ordinal(a.mensagem, b.mensagem));
-    throw new ErroDeCampos(violacoes.map((v) => `${v.caminho}: ${v.mensagem}`));
+    violacoes.sort(porCaminhoEMensagem);
+    throw new ErroDeCampos(violacoes.map((violacao) => `${violacao.caminho}: ${violacao.mensagem}`));
   }
   return valor;
 }

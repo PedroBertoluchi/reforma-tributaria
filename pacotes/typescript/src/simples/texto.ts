@@ -1,33 +1,34 @@
 const BRANCO = /^\p{White_Space}*$/u;
 
-export const branco = (t: string): boolean => BRANCO.test(t);
+export const branco = (texto: string): boolean => BRANCO.test(texto);
 
-export function aparado(t: string): string {
+export function aparado(texto: string): string {
   let inicio = 0;
-  let fim = t.length;
-  while (inicio < fim && t.charCodeAt(inicio) <= 32) inicio++;
-  while (fim > inicio && t.charCodeAt(fim - 1) <= 32) fim--;
-  return t.slice(inicio, fim);
+  let fim = texto.length;
+  while (inicio < fim && texto.charCodeAt(inicio) <= 32) inicio++;
+  while (fim > inicio && texto.charCodeAt(fim - 1) <= 32) fim--;
+  return texto.slice(inicio, fim);
 }
 
-export function inteiro(t: string): number | undefined {
-  const s = aparado(t);
-  if (!/^[+-]?\d+$/.test(s)) return undefined;
-  const n = Number(s);
-  return n >= -2147483648 && n <= 2147483647 ? n : undefined;
+export function inteiro(texto: string): number | undefined {
+  const limpo = aparado(texto);
+  if (!/^[+-]?\d+$/.test(limpo)) return undefined;
+  const lido = Number(limpo);
+  return lido >= -2147483648 && lido <= 2147483647 ? lido : undefined;
 }
 
-export const informado = (v: string | undefined): string | undefined => (v === undefined || branco(v) ? undefined : v);
+export const informado = (texto: string | undefined): string | undefined =>
+  texto === undefined || branco(texto) ? undefined : texto;
 
-export function numero(v: string | undefined): number | undefined {
-  const t = informado(v);
-  return t === undefined ? undefined : inteiro(t);
+export function numero(texto: string | undefined): number | undefined {
+  const lido = informado(texto);
+  return lido === undefined ? undefined : inteiro(lido);
 }
 
-export const cru = (v: string | undefined): string => v ?? "null";
+export const cru = (texto: string | undefined): string => texto ?? "null";
 
-export const ouNulo = (v: number | undefined): string => (v === undefined ? "null" : String(v));
+export const ouNulo = (valor: number | undefined): string => (valor === undefined ? "null" : String(valor));
 
-export function semAusentes<T extends object>(o: { [K in keyof T]: T[K] | undefined }): T {
-  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+export function semAusentes<T extends object>(objeto: { [K in keyof T]: T[K] | undefined }): T {
+  return Object.fromEntries(Object.entries(objeto).filter(([, valor]) => valor !== undefined)) as T;
 }

@@ -13,13 +13,10 @@ pub struct Versao {
 }
 
 impl Calculadora {
-    /// Versão do motor e da base embutidos.
-    pub fn versao(&self) -> Versao {
+    /// Versão do motor e da base embutidos; a base de [`Calculadora::com_nucleo`] não muda a resposta.
+    pub fn versao_embutida() -> Versao {
         let lido = Json::ler(include_str!("../dados/versao.json")).unwrap_or(Json::Nulo);
-        let texto = |nome: &str| match lido.campo(nome) {
-            Some(Json::Texto(t)) => t.clone(),
-            _ => String::new(),
-        };
+        let texto = |nome: &str| lido.campo_texto(nome).unwrap_or_default().to_string();
         Versao { motor: texto("motor"), base: texto("base"), data: texto("dataBase") }
     }
 }

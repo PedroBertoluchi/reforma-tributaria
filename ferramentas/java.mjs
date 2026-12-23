@@ -1,238 +1,366 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { comparar, pastaFonte } from './comum.mjs'
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pastaFonte } from "./motor-oficial.mjs";
+import { comparar } from "./ordem.mjs";
 
-const simbolo = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|[A-Za-z_$][\w$]*|\d[\d_]*(?:\.\d+)?[LlDdFf]?|->|::|\S/g
+const formasDeSimbolo = [
+  /\/\*[\s\S]*?\*\//,
+  /\/\/[^\n]*/,
+  /"""[\s\S]*?"""/,
+  /"(?:\\.|[^"\\\n])*"/,
+  /'(?:\\.|[^'\\\n])+'/,
+  /[A-Za-z_$][\w$]*/,
+  /\d[\d_]*(?:\.\d+)?[LlDdFf]?/,
+  /->/,
+  /::/,
+  /\S/,
+];
+const padraoDeSimbolo = new RegExp(formasDeSimbolo.map((forma) => forma.source).join("|"), "g");
 
-function ler(projeto, caminho) {
-  return readFileSync(join(pastaFonte, projeto, 'src/main/java/br/gov/serpro/rtc', caminho), 'utf8')
-}
+const excecoesDeValidacao = new Set([
+  "ErroGenericoValidacaoException",
+  "CampoInvalidoException",
+  "ErroBaseCalculoNfse",
+  "NomenclaturaException",
+  "RuntimeException",
+]);
+const anotacoesDeRestricao = new Set([
+  "NotNull",
+  "NotBlank",
+  "NotEmpty",
+  "Size",
+  "Min",
+  "Max",
+  "DecimalMin",
+  "DecimalMax",
+  "Pattern",
+  "Digits",
+  "Positive",
+  "PositiveOrZero",
+  "Valid",
+]);
+
+const literaisDeJava = { true: true, false: false, null: null };
+
+const ehTexto = (lexema) => lexema?.startsWith('"');
+const ehNumero = (lexema) => /^\d/.test(lexema);
+const ehConjunto = (lexemas) => lexemas[0] === "Set" && lexemas[2] === "of";
+const ehConcatenacao = (lexemas) => lexemas.every((lexema, i) => (i % 2 ? lexema === "+" : ehTexto(lexema)));
+
+const caminhoDoFonte = (projeto, caminho) => join(pastaFonte, projeto, "src/main/java/br/gov/serpro/rtc", caminho);
+const nomeDaClasse = (caminho) => caminho.split("/").at(-1).replace(".java", "");
 
 export function simbolos(projeto, caminho) {
-  return (ler(projeto, caminho).match(simbolo) ?? []).filter(s => !s.startsWith('//') && !s.startsWith('/*'))
+  const fonte = readFileSync(caminhoDoFonte(projeto, caminho), "utf8");
+  return (fonte.match(padraoDeSimbolo) ?? []).filter((lexema) => !lexema.startsWith("//") && !lexema.startsWith("/*"));
 }
 
 export function arquivos(projeto, pasta) {
-  return readdirSync(join(pastaFonte, projeto, 'src/main/java/br/gov/serpro/rtc', pasta), { recursive: true })
-    .map(f => f.replaceAll('\\', '/'))
-    .filter(f => f.endsWith('.java'))
+  return readdirSync(caminhoDoFonte(projeto, pasta), { recursive: true })
+    .map((arquivo) => arquivo.replaceAll("\\", "/"))
+    .filter((arquivo) => arquivo.endsWith(".java"))
     .sort(comparar)
-    .map(f => `${pasta}/${f}`)
+    .map((arquivo) => `${pasta}/${arquivo}`);
 }
 
-export function texto(s) {
-  return JSON.parse(s.replace(/\\'/g, "'"))
+export function texto(literal) {
+  return JSON.parse(literal.replace(/\\'/g, "'"));
 }
 
-function fim(t, i) {
-  let nivel = 0
-  for (; i < t.length; i++) {
-    if ('([{'.includes(t[i])) nivel++
-    else if (')]}'.includes(t[i]) && --nivel === 0) return i
+function fimDoBloco(lexemas, abre) {
+  let nivel = 0;
+  for (let i = abre; i < lexemas.length; i++) {
+    if ("([{".includes(lexemas[i])) nivel++;
+    else if (")]}".includes(lexemas[i]) && --nivel === 0) return i;
   }
-  throw new Error('bloco sem fechamento')
+  throw new Error("bloco sem fechamento");
 }
 
-function partes(t) {
-  const saida = [[]]
-  let nivel = 0
-  for (const s of t) {
-    if ('([{<'.includes(s)) nivel++
-    else if (')]}>'.includes(s)) nivel--
-    if (s === ',' && nivel === 0) saida.push([])
-    else saida.at(-1).push(s)
+function separarPorVirgula(lexemas) {
+  const trechos = [[]];
+  let nivel = 0;
+  for (const lexema of lexemas) {
+    if ("([{<".includes(lexema)) nivel++;
+    else if (")]}>".includes(lexema)) nivel--;
+    if (lexema === "," && nivel === 0) trechos.push([]);
+    else trechos.at(-1).push(lexema);
   }
-  return saida.filter(p => p.length)
+  return trechos.filter((trecho) => trecho.length);
 }
 
-function valor(t) {
-  if (t.every((s, i) => i % 2 ? s === '+' : s.startsWith('"'))) return t.filter((_, i) => i % 2 === 0).map(texto).join('')
-  if (t.length === 1) {
-    if (t[0] === 'true') return true
-    if (t[0] === 'false') return false
-    if (t[0] === 'null') return null
-    if (/^\d/.test(t[0])) return Number(t[0].replace(/[_LlDdFf]/g, ''))
-    return t[0]
-  }
-  if (t[0] === 'Set' && t[2] === 'of') return partes(t.slice(4, -1)).map(valor)
-  if (t[0] === 'new') {
-    const abre = t.indexOf('(')
-    if (t[abre - 1] === 'BigDecimal') return texto(t[abre + 1])
-    return partes(t.slice(abre + 1, -1)).map(valor)
-  }
-  return t.join('')
+function valorSimples(lexema) {
+  if (Object.hasOwn(literaisDeJava, lexema)) return literaisDeJava[lexema];
+  if (ehNumero(lexema)) return Number(lexema.replace(/[_LlDdFf]/g, ""));
+  return lexema;
 }
 
-export function enumeracao(projeto, caminho, nome = caminho.split('/').at(-1).replace('.java', '')) {
-  const t = simbolos(projeto, caminho)
-  let i = t.findIndex((s, p) => s === 'enum' && t[p + 1] === nome)
-  if (i < 0) throw new Error(`enum ${nome} não encontrado em ${caminho}`)
-  i = t.indexOf('{', i) + 1
-  const constantes = []
-  while (i < t.length && t[i] !== ';' && t[i] !== '}') {
-    while (t[i] === '@') {
-      const anotacao = t[i + 1]
-      i += 2
-      if (t[i] === '(') {
-        const f = fim(t, i)
-        if (anotacao === 'JsonProperty') constantes.json = texto(t[i + 1])
-        i = f + 1
-      }
-    }
-    const constante = { nome: t[i++], argumentos: [] }
-    if (constantes.json !== undefined) {
-      constante.json = constantes.json
-      delete constantes.json
-    }
-    if (t[i] === '(') {
-      const f = fim(t, i)
-      constante.argumentos = partes(t.slice(i + 1, f)).map(valor)
-      i = f + 1
-    }
-    if (t[i] === '{') {
-      const f = fim(t, i)
-      const retorno = t.indexOf('return', i)
-      if (retorno > 0 && retorno < f) constante.equivalente = t[retorno + 1]
-      i = f + 1
-    }
-    if (t[i] === ',') i++
-    constantes.push(constante)
-  }
-  if (!constantes.length) throw new Error(`enum ${nome} vazio em ${caminho}`)
-  const construtores = []
-  for (let p = 0; p < t.length; p++) {
-    if (t[p] !== nome || t[p + 1] !== '(' || t[p - 1] === 'new') continue
-    const f = fim(t, p + 1)
-    if (t[f + 1] === '{') construtores.push(partes(t.slice(p + 2, f)).map(a => a.at(-1)))
-  }
-  const finais = []
-  for (let p = 0; p < t.length; p++) {
-    if (t[p] === 'private' && t[p + 1] === 'final' && t[p + 4] === ';') finais.push(t[p + 3])
-  }
-  construtores.push(finais)
-  const marcas = metodos(t)
-  return constantes.map(c => {
-    const parametros = construtores.find(a => a.length === c.argumentos.length)
-    const campos = parametros
-      ? Object.fromEntries(parametros.map((n, p) => [n, c.argumentos[p]]))
-      : c.argumentos.length ? { argumentos: c.argumentos } : {}
-    for (const [marca, decide] of Object.entries(marcas)) campos[marca] = decide(c.nome)
-    if (c.json !== undefined) campos.json = c.json
-    if (c.equivalente !== undefined && c.equivalente !== 'this') campos.equivalente = c.equivalente
-    return { nome: c.nome, ...campos }
-  })
+function valorDaConstrucao(lexemas) {
+  const abre = lexemas.indexOf("(");
+  if (lexemas[abre - 1] === "BigDecimal") return texto(lexemas[abre + 1]);
+  return separarPorVirgula(lexemas.slice(abre + 1, -1)).map(valorLiteral);
 }
 
-function metodos(t) {
-  const corpos = {}
-  for (let p = 0; p < t.length; p++) {
-    if (t[p] !== 'boolean' || t[p + 2] !== '(' || t[p + 3] !== ')' || t[p + 4] !== '{' || t[p + 5] !== 'return') continue
-    corpos[t[p + 1]] = t.slice(p + 6, t.indexOf(';', p + 6))
+function valorLiteral(lexemas) {
+  if (ehConcatenacao(lexemas)) {
+    const parcelas = lexemas.filter((_, i) => i % 2 === 0);
+    return parcelas.map(texto).join("");
   }
-  const saida = {}
-  const resolver = corpo => {
-    const termos = corpo.join(' ').split(' | | ').map(x => x.split(' '))
-    const testes = termos.map(x => {
-      if (x.length === 4 && x[0] === 'this' && x[2] === '=') return c => (x[1] === '=') === (c === x[3])
-      if (x.length === 3 && corpos[x[0]] && x[1] === '(') return resolver(corpos[x[0]])
-      return null
-    })
-    return testes.includes(null) ? null : c => testes.some(f => f(c))
+  if (lexemas.length === 1) return valorSimples(lexemas[0]);
+  if (ehConjunto(lexemas)) return separarPorVirgula(lexemas.slice(4, -1)).map(valorLiteral);
+  if (lexemas[0] === "new") return valorDaConstrucao(lexemas);
+  return lexemas.join("");
+}
+
+function lerAnotacao(lexemas, arroba) {
+  const nome = lexemas[arroba + 1];
+  const abre = arroba + 2;
+  if (lexemas[abre] !== "(") return { nome, argumentos: [], ultimo: arroba + 1 };
+  const fecha = fimDoBloco(lexemas, abre);
+  return { nome, argumentos: separarPorVirgula(lexemas.slice(abre + 1, fecha)), ultimo: fecha };
+}
+
+function lerNomeJson(lexemas, inicio) {
+  let i = inicio;
+  let nomeJson;
+  while (lexemas[i] === "@") {
+    const { nome, argumentos, ultimo } = lerAnotacao(lexemas, i);
+    if (nome === "JsonProperty" && argumentos.length) nomeJson = texto(argumentos[0][0]);
+    i = ultimo + 1;
   }
+  return { nomeJson, posicaoDoNome: i };
+}
+
+function primeiroRetorno(lexemas, abre, fecha) {
+  const retorno = lexemas.indexOf("return", abre);
+  return retorno > 0 && retorno < fecha ? lexemas[retorno + 1] : undefined;
+}
+
+function lerConstante(lexemas, inicio) {
+  const { nomeJson, posicaoDoNome } = lerNomeJson(lexemas, inicio);
+  const constante = { nome: lexemas[posicaoDoNome], argumentos: [], nomeJson };
+  let i = posicaoDoNome + 1;
+  if (lexemas[i] === "(") {
+    const fecha = fimDoBloco(lexemas, i);
+    constante.argumentos = separarPorVirgula(lexemas.slice(i + 1, fecha)).map(valorLiteral);
+    i = fecha + 1;
+  }
+  if (lexemas[i] === "{") {
+    const fecha = fimDoBloco(lexemas, i);
+    constante.equivalente = primeiroRetorno(lexemas, i, fecha);
+    i = fecha + 1;
+  }
+  if (lexemas[i] === ",") i++;
+  return { constante, proximo: i };
+}
+
+function lerConstantes(lexemas, inicio) {
+  const declaradas = [];
+  let i = inicio;
+  while (i < lexemas.length && lexemas[i] !== ";" && lexemas[i] !== "}") {
+    const { constante, proximo } = lerConstante(lexemas, i);
+    declaradas.push(constante);
+    i = proximo;
+  }
+  return declaradas;
+}
+
+function parametrosDosConstrutores(lexemas, nome) {
+  const listas = [];
+  for (let i = 0; i < lexemas.length; i++) {
+    if (lexemas[i] !== nome || lexemas[i + 1] !== "(" || lexemas[i - 1] === "new") continue;
+    const fecha = fimDoBloco(lexemas, i + 1);
+    if (lexemas[fecha + 1] !== "{") continue;
+    listas.push(separarPorVirgula(lexemas.slice(i + 2, fecha)).map((parametro) => parametro.at(-1)));
+  }
+  return listas;
+}
+
+function camposFinais(lexemas) {
+  return lexemas.flatMap((lexema, i) => {
+    const declaraCampo = lexema === "private" && lexemas[i + 1] === "final" && lexemas[i + 4] === ";";
+    return declaraCampo ? [lexemas[i + 3]] : [];
+  });
+}
+
+function listasDeParametros(lexemas, nome) {
+  return [...parametrosDosConstrutores(lexemas, nome), camposFinais(lexemas)];
+}
+
+function corposDosPredicados(lexemas) {
+  const semParametros = ["(", ")", "{", "return"];
+  const corpos = {};
+  for (let i = 0; i < lexemas.length; i++) {
+    if (lexemas[i] !== "boolean" || !semParametros.every((esperado, j) => lexemas[i + 2 + j] === esperado)) continue;
+    corpos[lexemas[i + 1]] = lexemas.slice(i + 6, lexemas.indexOf(";", i + 6));
+  }
+  return corpos;
+}
+
+function interpretarTermo(termo, corpos) {
+  const [primeiro, operador, igual, comparada] = termo;
+  if (termo.length === 4 && primeiro === "this" && igual === "=") {
+    return (constante) => (operador === "=") === (constante === comparada);
+  }
+  if (termo.length === 3 && corpos[primeiro] && operador === "(") return interpretarPredicado(corpos[primeiro], corpos);
+  return null;
+}
+
+function interpretarPredicado(corpo, corpos) {
+  const termos = corpo.join(" ").split(" | | ");
+  const testes = termos.map((termo) => interpretarTermo(termo.split(" "), corpos));
+  return testes.includes(null) ? null : (constante) => testes.some((teste) => teste(constante));
+}
+
+function predicadosDoEnum(lexemas) {
+  const corpos = corposDosPredicados(lexemas);
+  const predicados = {};
   for (const [nome, corpo] of Object.entries(corpos)) {
-    const decide = resolver(corpo)
-    if (decide) saida[nome] = decide
+    const predicado = interpretarPredicado(corpo, corpos);
+    if (predicado) predicados[nome] = predicado;
   }
-  return saida
+  return predicados;
+}
+
+function nomearArgumentos(argumentos, listas) {
+  const parametros = listas.find((lista) => lista.length === argumentos.length);
+  if (parametros) return Object.fromEntries(parametros.map((parametro, i) => [parametro, argumentos[i]]));
+  return argumentos.length ? { argumentos } : {};
+}
+
+function montarConstante({ nome, argumentos, nomeJson, equivalente }, listas, predicados) {
+  const campos = nomearArgumentos(argumentos, listas);
+  for (const [predicado, vale] of Object.entries(predicados)) campos[predicado] = vale(nome);
+  if (nomeJson !== undefined) campos.json = nomeJson;
+  if (equivalente !== undefined && equivalente !== "this") campos.equivalente = equivalente;
+  return { nome, ...campos };
+}
+
+export function enumeracao(projeto, caminho, nome = nomeDaClasse(caminho)) {
+  const lexemas = simbolos(projeto, caminho);
+  const declaracao = lexemas.findIndex((lexema, i) => lexema === "enum" && lexemas[i + 1] === nome);
+  if (declaracao < 0) throw new Error(`enum ${nome} não encontrado em ${caminho}`);
+  const declaradas = lerConstantes(lexemas, lexemas.indexOf("{", declaracao) + 1);
+  if (!declaradas.length) throw new Error(`enum ${nome} vazio em ${caminho}`);
+  const listas = listasDeParametros(lexemas, nome);
+  const predicados = predicadosDoEnum(lexemas);
+  return declaradas.map((constante) => montarConstante(constante, listas, predicados));
+}
+
+function valorDaConstante(corpo, anteriores) {
+  const formato = corpo.indexOf("formatted");
+  if (formato <= 0) return valorLiteral(corpo);
+  const modelo = valorLiteral(corpo.slice(0, formato - 1));
+  return corpo
+    .slice(formato + 2, -1)
+    .filter((lexema) => lexema !== ",")
+    .reduce((mensagem, argumento) => mensagem.replace(/%[sd]/, anteriores[argumento] ?? argumento), modelo);
+}
+
+function ehValorConstante(corpo) {
+  const ehDecimal = corpo[0] === "new" && corpo[1] === "BigDecimal";
+  return ehTexto(corpo[0]) || ehNumero(corpo[0]) || ehConjunto(corpo) || ehDecimal;
 }
 
 export function constantes(projeto, caminho) {
-  const t = simbolos(projeto, caminho)
-  const saida = {}
-  for (let i = 0; i < t.length; i++) {
-    if (t[i] !== 'static' || t[i + 1] !== 'final') continue
-    const f = t.indexOf(';', i)
-    const igual = t.indexOf('=', i)
-    if (igual < 0 || igual > f) continue
-    const corpo = t.slice(igual + 1, f)
-    if (corpo[0].startsWith('"') || /^\d/.test(corpo[0]) || (corpo[0] === 'Set' && corpo[2] === 'of') || (corpo[0] === 'new' && corpo[1] === 'BigDecimal')) {
-      const formato = corpo.indexOf('formatted')
-      saida[t[igual - 1]] = formato > 0
-        ? corpo.slice(formato + 2, -1).filter(s => s !== ',').reduce((m, v) => m.replace(/%[sd]/, saida[v] ?? v), valor(corpo.slice(0, formato - 1)))
-        : valor(corpo)
-    }
+  const lexemas = simbolos(projeto, caminho);
+  const valores = {};
+  for (let i = 0; i < lexemas.length; i++) {
+    if (lexemas[i] !== "static" || lexemas[i + 1] !== "final") continue;
+    const fim = lexemas.indexOf(";", i);
+    const igual = lexemas.indexOf("=", i);
+    if (igual < 0 || igual > fim) continue;
+    const corpo = lexemas.slice(igual + 1, fim);
+    if (ehValorConstante(corpo)) valores[lexemas[igual - 1]] = valorDaConstante(corpo, valores);
   }
-  return saida
+  return valores;
+}
+
+function mensagemPadrao(lexemas) {
+  let mensagem;
+  for (let i = 0; i < lexemas.length; i++) {
+    if (lexemas[i] !== "super" || lexemas[i + 1] !== "(" || !ehTexto(lexemas[i + 2])) continue;
+    mensagem = valorLiteral(separarPorVirgula(lexemas.slice(i + 2, fimDoBloco(lexemas, i + 1)))[0]);
+  }
+  return mensagem;
 }
 
 export function excecao(projeto, caminho) {
-  const t = simbolos(projeto, caminho)
-  const classe = caminho.split('/').at(-1).replace('.java', '')
-  const i = t.indexOf('extends')
-  const mensagens = Object.fromEntries(Object.entries(constantes(projeto, caminho))
-    .filter(([nome, v]) => typeof v === 'string' && /MESSAGE|MENSAGEM/.test(nome)))
-  for (let p = 0; p < t.length; p++) {
-    if (t[p] === 'super' && t[p + 1] === '(' && t[p + 2]?.startsWith('"')) {
-      mensagens.padrao = valor(partes(t.slice(p + 2, fim(t, p + 1)))[0])
-    }
-  }
-  return { classe, pai: i < 0 ? null : t[i + 1], mensagens }
+  const lexemas = simbolos(projeto, caminho);
+  const mensagens = Object.fromEntries(
+    Object.entries(constantes(projeto, caminho)).filter(
+      ([nome, valor]) => typeof valor === "string" && /MESSAGE|MENSAGEM/.test(nome),
+    ),
+  );
+  const padrao = mensagemPadrao(lexemas);
+  if (padrao !== undefined) mensagens.padrao = padrao;
+  const heranca = lexemas.indexOf("extends");
+  return { classe: nomeDaClasse(caminho), pai: heranca < 0 ? null : lexemas[heranca + 1], mensagens };
 }
 
-function literais(t) {
-  const saida = []
-  for (let i = 0; i < t.length; i++) {
-    if (!t[i].startsWith('"')) continue
-    let junto = texto(t[i])
-    while (t[i + 1] === '+' && t[i + 2]?.startsWith('"')) junto += texto(t[i += 2])
-    saida.push(junto)
+function textosLiterais(lexemas) {
+  const textos = [];
+  for (let i = 0; i < lexemas.length; i++) {
+    if (!ehTexto(lexemas[i])) continue;
+    let unido = texto(lexemas[i]);
+    while (lexemas[i + 1] === "+" && ehTexto(lexemas[i + 2])) {
+      i += 2;
+      unido += texto(lexemas[i]);
+    }
+    textos.push(unido);
   }
-  return saida
+  return textos;
+}
+
+function lancamentoEm(lexemas, i) {
+  if (lexemas[i] === "new" && excecoesDeValidacao.has(lexemas[i + 1])) {
+    return { excecao: lexemas[i + 1], abre: i + 2 };
+  }
+  const coletado =
+    /^addErroValidacao/.test(lexemas[i]) || (lexemas[i] === "de" && lexemas[i - 2] === "ErroGlobalSimples");
+  return coletado ? { excecao: lexemas[i], abre: i + 1 } : null;
 }
 
 export function literaisLancados(projeto, caminho) {
-  const t = simbolos(projeto, caminho)
-  const saida = []
-  for (let i = 0; i < t.length; i++) {
-    const lancada = t[i] === 'new' && /^(ErroGenericoValidacaoException|CampoInvalidoException|ErroBaseCalculoNfse|NomenclaturaException|RuntimeException)$/.test(t[i + 1])
-    const coletada = /^addErroValidacao/.test(t[i]) || (t[i] === 'de' && t[i - 2] === 'ErroGlobalSimples')
-    const abre = lancada ? i + 2 : i + 1
-    if (!(lancada || coletada) || t[abre] !== '(') continue
-    const textos = literais(t.slice(abre + 1, fim(t, abre)))
-    if (textos.length) saida.push({ excecao: lancada ? t[i + 1] : t[i], textos })
+  const lexemas = simbolos(projeto, caminho);
+  const lancados = [];
+  for (let i = 0; i < lexemas.length; i++) {
+    const lancamento = lancamentoEm(lexemas, i);
+    if (!lancamento || lexemas[lancamento.abre] !== "(") continue;
+    const fecha = fimDoBloco(lexemas, lancamento.abre);
+    const textos = textosLiterais(lexemas.slice(lancamento.abre + 1, fecha));
+    if (textos.length) lancados.push({ excecao: lancamento.excecao, textos });
   }
-  return saida
+  return lancados;
+}
+
+function regraDaAnotacao({ nome, argumentos }) {
+  const opcoes = {};
+  for (const argumento of argumentos) {
+    if (argumento[1] === "=") opcoes[argumento[0]] = valorLiteral(argumento.slice(2));
+    else opcoes.value = valorLiteral(argumento);
+  }
+  return { regra: nome, ...opcoes };
 }
 
 export function restricoes(projeto, caminho) {
-  const t = simbolos(projeto, caminho)
-  const campos = {}
-  let anotacoes = []
-  for (let i = t.indexOf('class'); i < t.length; i++) {
-    if (t[i] === '@') {
-      const nome = t[i + 1]
-      let argumentos = []
-      i++
-      if (t[i + 1] === '(') {
-        const f = fim(t, i + 1)
-        argumentos = partes(t.slice(i + 2, f))
-        i = f
-      }
-      if (/^(NotNull|NotBlank|NotEmpty|Size|Min|Max|DecimalMin|DecimalMax|Pattern|Digits|Positive|PositiveOrZero|Valid)$/.test(nome)) {
-        const opcoes = {}
-        for (const a of argumentos) {
-          if (a[1] === '=') opcoes[a[0]] = valor(a.slice(2))
-          else opcoes.value = valor(a)
-        }
-        anotacoes.push({ regra: nome, ...opcoes })
-      }
-      continue
+  const lexemas = simbolos(projeto, caminho);
+  const campos = {};
+  let pendentes = [];
+  for (let i = lexemas.indexOf("class"); i < lexemas.length; i++) {
+    if (lexemas[i] === "@") {
+      const anotacao = lerAnotacao(lexemas, i);
+      if (anotacoesDeRestricao.has(anotacao.nome)) pendentes.push(regraDaAnotacao(anotacao));
+      i = anotacao.ultimo;
+      continue;
     }
-    if (t[i] !== 'private' || t[i + 1] === 'static') continue
-    let f = i
-    while (t[f] !== ';' && t[f] !== '=' && t[f] !== '(') f++
-    if (t[f] !== '(') campos[t[f - 1]] = { tipo: t.slice(i + 1, f - 1).filter(s => s !== 'final').join(''), restricoes: anotacoes }
-    anotacoes = []
+    if (lexemas[i] !== "private" || lexemas[i + 1] === "static") continue;
+    let fim = i;
+    while (![";", "=", "("].includes(lexemas[fim])) fim++;
+    if (lexemas[fim] !== "(") {
+      const tipo = lexemas.slice(i + 1, fim - 1).filter((lexema) => lexema !== "final");
+      campos[lexemas[fim - 1]] = { tipo: tipo.join(""), restricoes: pendentes };
+    }
+    pendentes = [];
   }
-  return campos
+  return campos;
 }

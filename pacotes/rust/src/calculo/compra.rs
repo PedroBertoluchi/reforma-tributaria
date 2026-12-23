@@ -1,50 +1,86 @@
-use super::*;
+use super::INICIO_DA_COBRANCA;
+use super::arredondamento::{de_percentual, em_centavos, sem_negativo};
+use super::parcela::{AliquotaValor, Parcela, Reducao};
+use super::sessao::Contexto;
+use crate::decimal::Decimal;
+use crate::erro::{ErroDeCalculo, Resultado};
+use crate::localidade::UNIAO;
+use crate::tabelas::Vigente;
+use crate::tributo::PorTributo;
 
-pub(super) fn compra_efetiva(x: &Contexto, parcelas: &mut [Option<Parcela>; 3], vbc: &Decimal) -> R<Option<[(Decimal, Decimal); 3]>> {
-    let [Some(cbs), Some(uf), Some(mun)] = parcelas else { return Ok(None) };
-    let (Some(a), Some(b), Some(c)) = (cbs.compra.clone(), uf.compra.clone(), mun.compra.clone()) else { return Ok(None) };
-    let Some(ente) = x.ente else { return Ok(None) };
-    if x.data < "2027-01-01" {
-        return Ok(Some([a, b, c]));
-    }
-    let transferencia = x
-        .base
-        .todas("transferenciasCbs")
-        .find(|t| t.vigente(x.data))
-        .and_then(|t| t.d("valor"))
-        .ok_or_else(|| ErroDeCalculo::interno("Percentual de transferência de CBS para ente federativo não encontrada."))?;
-    let soma = a.0.mais(&b.0).mais(&c.0);
-    let valor = |p: Decimal| {
-        let v = fiscal(&vbc.vezes(&fracao(&p)));
-        (p, v)
+const ESTADO: u8 = 2;
+const DISTRITO_FEDERAL: u8 = 3;
+
+pub(super) fn compra_efetiva(
+    contexto: &Contexto,
+    parcelas: &PorTributo<Parcela>,
+    base: &Decimal,
+) -> Resultado<Option<PorTributo<AliquotaValor>>> {
+    let [Some(cbs), Some(ibs_uf), Some(ibs_mun)] = parcelas.todos().map(|parcela| parcela.compra.as_ref()) else {
+        return Ok(None);
     };
-    if ente == 1 {
-        return Ok(Some([valor(soma), valor(zero()), valor(zero())]));
+    let Some(ente) = contexto.ente else { return Ok(None) };
+    if contexto.data < INICIO_DA_COBRANCA {
+        return Ok(Some(PorTributo { cbs: cbs.clone(), ibs_uf: ibs_uf.clone(), ibs_mun: ibs_mun.clone() }));
     }
-    let da_uniao = a.0.menos(&a.0.vezes(&fracao(&transferencia))).com_escala(4);
-    let recebedor = soma.menos(&da_uniao);
-    let (estado, municipio) = match ente {
-        2 | 3 => (recebedor, zero()),
-        _ => (zero(), recebedor),
+    let transferencia = transferencia_de_cbs(contexto)?;
+    let soma = cbs.aliquota.mais(&ibs_uf.aliquota).mais(&ibs_mun.aliquota);
+    let sobre_a_base =
+        |aliquota: Decimal| AliquotaValor { valor: em_centavos(&base.vezes(&de_percentual(&aliquota))), aliquota };
+    let zero = Decimal::default;
+    if ente == UNIAO {
+        let efetiva =
+            PorTributo { cbs: sobre_a_base(soma), ibs_uf: sobre_a_base(zero()), ibs_mun: sobre_a_base(zero()) };
+        return Ok(Some(efetiva));
+    }
+    let transferida = cbs.aliquota.vezes(&de_percentual(&transferencia));
+    let da_uniao = cbs.aliquota.menos(&transferida).com_escala(4);
+    let recebida = soma.menos(&da_uniao);
+    let (do_estado, do_municipio) = match ente {
+        ESTADO | DISTRITO_FEDERAL => (recebida, zero()),
+        _ => (zero(), recebida),
     };
-    Ok(Some([valor(da_uniao), valor(estado), valor(municipio)]))
+    Ok(Some(PorTributo {
+        cbs: sobre_a_base(da_uniao),
+        ibs_uf: sobre_a_base(do_estado),
+        ibs_mun: sobre_a_base(do_municipio),
+    }))
 }
 
-pub(super) fn aplicar_compra(p: &mut Parcela, efetivo: &(Decimal, Decimal), vbc: &Decimal) {
-    let grupo = p.reducao.get_or_insert((zero(), None));
-    if let Some(r) = &mut p.regular {
-        *grupo = (zero(), Some(zero()));
-        p.devido = zero();
-        *r = efetivo.clone();
+fn transferencia_de_cbs(contexto: &Contexto) -> Resultado<Decimal> {
+    contexto
+        .base
+        .tabelas
+        .transferencias_cbs
+        .todas()
+        .find(|transferencia| transferencia.vigente(contexto.data))
+        .map(|transferencia| transferencia.valor.clone())
+        .ok_or_else(|| {
+            ErroDeCalculo::interno("Percentual de transferência de CBS para ente federativo não encontrada.")
+        })
+}
+
+pub(super) fn aplicar_compra(parcelas: &mut PorTributo<Parcela>, efetiva: &PorTributo<AliquotaValor>, base: &Decimal) {
+    aplicar_na_parcela(&mut parcelas.cbs, &efetiva.cbs, base);
+    aplicar_na_parcela(&mut parcelas.ibs_uf, &efetiva.ibs_uf, base);
+    aplicar_na_parcela(&mut parcelas.ibs_mun, &efetiva.ibs_mun, base);
+}
+
+fn aplicar_na_parcela(parcela: &mut Parcela, efetiva: &AliquotaValor, base: &Decimal) {
+    let reducao =
+        parcela.reducao.get_or_insert_with(|| Reducao { percentual: Decimal::default(), efetiva: Decimal::default() });
+    if let Some(regular) = &mut parcela.regular {
+        *reducao = Reducao { percentual: Decimal::default(), efetiva: Decimal::default() };
+        parcela.devido = Decimal::default();
+        *regular = efetiva.clone();
         return;
     }
-    grupo.1 = Some(efetivo.0.clone());
-    let Some(d) = &mut p.diferimento else {
-        p.devido = efetivo.1.clone();
+    reducao.efetiva = efetiva.aliquota.clone();
+    let Some(diferimento) = &mut parcela.diferimento else {
+        parcela.devido = efetiva.valor.clone();
         return;
     };
-    let cheio = vbc.vezes(&fracao(&efetivo.0));
-    d.1 = fiscal(&cheio.vezes(&fracao(&d.0)));
-    let devido = fiscal(&cheio).menos(&d.1);
-    p.devido = if devido < zero() { zero() } else { devido };
+    let cheio = base.vezes(&de_percentual(&efetiva.aliquota));
+    diferimento.valor = em_centavos(&cheio.vezes(&de_percentual(&diferimento.percentual)));
+    parcela.devido = sem_negativo(em_centavos(&cheio).menos(&diferimento.valor));
 }

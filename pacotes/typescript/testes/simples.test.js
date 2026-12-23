@@ -14,7 +14,18 @@ const operacao = {
   data: "2027-03-15",
   tpDoc: "55",
   CRT: "1",
-  itens: [{ numero: 1, cAtivSN: "01", cClassTrib: "000001", ncm: "00000000", baseCalculo: "500.00", valorImpostoSeletivo: "0.00", pIBSSN: "0.0129", pCBSSN: "1.1612" }],
+  itens: [
+    {
+      numero: 1,
+      cAtivSN: "01",
+      cClassTrib: "000001",
+      ncm: "00000000",
+      baseCalculo: "500.00",
+      valorImpostoSeletivo: "0.00",
+      pIBSSN: "0.0129",
+      pCBSSN: "1.1612",
+    },
+  ],
 };
 
 test("calcularSimplesNacional reproduz todos os vetores do Simples Nacional", () => {
@@ -44,7 +55,11 @@ test("calcularSimplesNacional usa a apuração assistida quando não informada",
 test("recusa da operação lança ErroDeItens com a lista de erros", () => {
   assert.throws(
     () => calc.calcularSimplesNacional({ ...operacao, itens: [] }),
-    (e) => e instanceof ErroDeCalculo && e.status === 422 && e.erros[0].code === "VSN-011" && e.erros[0].pointer === "#/itens",
+    (e) =>
+      e instanceof ErroDeCalculo &&
+      e.status === 422 &&
+      e.erros[0].code === "VSN-011" &&
+      e.erros[0].pointer === "#/itens",
   );
 });
 
@@ -69,8 +84,10 @@ test("o ponto de entrada principal não carrega o Simples Nacional e o ./simples
 });
 
 test("versao vem da base e aliquotasVigentes confere só o local informado", () => {
-  const { motor, base, dataBase, motorSimples } = JSON.parse(readFileSync(new URL("../../../dados/versao.json", import.meta.url), "utf8"));
-  assert.deepEqual(calc.versao(), { motor, base, data: dataBase, motorSimples });
+  const { motor, base, dataBase, motorSimples } = JSON.parse(
+    readFileSync(new URL("../../../dados/versao.json", import.meta.url), "utf8"),
+  );
+  assert.deepEqual(Calculadora.versaoEmbutida(), { motor, base, data: dataBase, motorSimples });
   const sem = calc.aliquotasVigentes("2026-06-01");
   assert.deepEqual(calc.aliquotasVigentes("2026-06-01", "SP", 3550308), sem);
   assert.deepEqual(calc.aliquotasVigentes("2026-06-01", "sp"), sem);

@@ -80,8 +80,10 @@ public class MotorTestes
     public void Componentes_gigantes_nao_derrubam(string rota, int status)
     {
         var grande = new string('9', 999);
-        var corpo = "{\"id\":\"a\",\"versao\":\"1\",\"municipio\":4314902,\"tpDoc\":55,\"dhFatoGerador\":\"2026-01-01T09:00:00Z\",\"itens\":[{\"numero\":1,"
-            + "\"cst\":\"000\",\"cClassTrib\":\"000001\",\"gComponentesBC\":{\"vProd\":" + grande + ",\"vFrete\":" + grande + "}}]}";
+        var corpo = "{\"id\":\"a\",\"versao\":\"1\",\"municipio\":4314902,\"tpDoc\":55,"
+            + "\"dhFatoGerador\":\"2026-01-01T09:00:00Z\",\"itens\":[{\"numero\":1,"
+            + "\"cst\":\"000\",\"cClassTrib\":\"000001\","
+            + "\"gComponentesBC\":{\"vProd\":" + grande + ",\"vFrete\":" + grande + "}}]}";
         Assert.Equal(status, new Calculadora().Executar(rota, corpo).Status);
     }
 
@@ -109,14 +111,18 @@ public class MotorTestes
                 var corpo = entrada.ValueKind == JsonValueKind.String && entrada.GetString() is ['{' or '[', ..] texto
                     ? texto
                     : entrada.GetRawText();
-                var rota = caso.TryGetProperty("caminho", out var c) ? c.GetString()! : "/api/calculadora/" + familia;
+                var rota = caso.TryGetProperty("caminho", out var caminho)
+                    ? caminho.GetString()!
+                    : "/api/calculadora/" + familia;
                 var obtido = calculadora.Executar(rota, corpo).Corpo;
                 var esperado = saida.GetRawText();
                 if (obtido != esperado)
                 {
-                    var i = obtido.Zip(esperado).TakeWhile(p => p.First == p.Second).Count();
-                    var de = Math.Max(0, i - 60);
-                    diferentes.Add($"{caso.GetProperty("nome")}: {esperado[de..Math.Min(esperado.Length, i + 60)]} | {obtido[de..Math.Min(obtido.Length, i + 60)]}");
+                    var iguais = obtido.Zip(esperado).TakeWhile(p => p.First == p.Second).Count();
+                    var de = Math.Max(0, iguais - 60);
+                    var trechoEsperado = esperado[de..Math.Min(esperado.Length, iguais + 60)];
+                    var trechoObtido = obtido[de..Math.Min(obtido.Length, iguais + 60)];
+                    diferentes.Add($"{caso.GetProperty("nome")}: {trechoEsperado} | {trechoObtido}");
                 }
             }
         }

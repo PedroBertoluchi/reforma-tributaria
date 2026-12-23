@@ -1,26 +1,24 @@
+import { ANO_DA_CBS_PLENA, ANO_DO_FIM_DO_ICMS } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
 import { erroCampo } from "../nucleo/erros.js";
 import { moeda, paraFracao, valorFiscal } from "../nucleo/formato.js";
+import type { EntradaBaseNfse, NumeroExato, SaidaBaseNfse } from "../tipos.js";
 import { numeroExato } from "./saida.js";
 
-export interface Documento {
-  tpAjusteBC: string;
-  vAjusteAplic: Decimal;
-  xTpAjusteBC?: string;
+type Documento = NonNullable<EntradaBaseNfse<Decimal>["documentos"]>[number];
+
+export type Nfse = Omit<EntradaBaseNfse<Decimal>, "documentos"> & { documentos?: (Documento | undefined)[] };
+
+type ErroDaBase = SaidaBaseNfse["erros"][number];
+
+interface Ocorrencias {
+  avisos: string[];
+  erros: ErroDaBase[];
 }
 
-export interface Nfse {
-  anoFatoGerador: number;
-  opSimpNac: 1 | 2 | 3 | 4;
-  situacao: "comum" | "salaoParceiro" | "locacao9903";
-  vServ?: Decimal;
-  vDescIncond?: Decimal;
-  vISSQN?: Decimal;
-  vPIS?: Decimal;
-  vCOFINS?: Decimal;
-  regApIBSCBSSN?: 1 | 2 | 3;
-  documentos?: (Documento | undefined)[];
-  locacao?: { pCopropriedade: Decimal; vTotOper: Decimal; vDescIncondTot: Decimal; somaAjustesLocImoveis: Decimal };
+interface Receita {
+  liquida: Decimal;
+  deducoes: Decimal;
 }
 
 const NAO_OPTANTE = 1;
@@ -31,59 +29,126 @@ const AMBOS_REGULARES = 3;
 const PROFISSIONAL_PARCEIRO = "9";
 const OUTROS = "199";
 const REPERCUTE_IBS_CBS = new Set(["101", "102", "103", "104", "105", OUTROS]);
+const DOCUMENTO_NULO =
+  'Cannot invoke "br.gov.serpro.rtc.api.model.input.basecalculo.DocumentoAjusteNfseInput.getTpAjusteBC()" ' +
+  'because "doc" is null';
 
 const zero = (v: Decimal | undefined): Decimal => v ?? Decimal.ZERO;
-const somar = (documentos: Documento[], aceita: (tipo: string) => boolean): Decimal =>
-  documentos.filter((d) => aceita(d.tpAjusteBC)).reduce((total, d) => total.mais(d.vAjusteAplic), Decimal.ZERO);
+const ehLocacao = (entrada: Nfse): boolean => entrada.situacao === "locacao9903";
+const ehOptante = (entrada: Nfse): boolean => entrada.opSimpNac === ME_EPP || entrada.opSimpNac === PENDENTE;
 
-export function calcularNfse(e: Nfse) {
-  const avisos: string[] = [];
-  const erros: { codigo: string; mensagem: string }[] = [];
+function somarAjustes(documentos: Documento[], aceita: (tipo: string) => boolean): Decimal {
+  const aceitos = documentos.filter((documento) => aceita(documento.tpAjusteBC));
+  return Decimal.somar(aceitos.map((documento) => documento.vAjusteAplic));
+}
+
+function validarRegime(entrada: Nfse, erros: ErroDaBase[]): void {
+  const { opSimpNac, regApIBSCBSSN } = entrada;
   const erro = (codigo: string, mensagem: string): void => void erros.push({ codigo, mensagem });
-  const documentos = e.documentos ?? [];
-  const emLocacao = e.situacao === "locacao9903";
-  const optante = e.opSimpNac === ME_EPP || e.opSimpNac === PENDENTE;
-  if (emLocacao && !e.locacao) throw erroCampo("Campo locacao obrigatório quando situacao é locacao9903");
-  if (optante && e.regApIBSCBSSN === undefined) erro("EXXX-REGAP", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional");
-  if (e.opSimpNac === NAO_OPTANTE && e.regApIBSCBSSN !== undefined) erro("EXXX-REGAP", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional");
-  if ((e.opSimpNac === MEI || e.opSimpNac === ME_EPP) && emLocacao) erro("EXXX-LOC-SN", "Locação de imóveis incompatível com optante do Simples Nacional");
+  if (ehLocacao(entrada) && !entrada.locacao) {
+    throw erroCampo("Campo locacao obrigatório quando situacao é locacao9903");
+  }
+  if (ehOptante(entrada) && regApIBSCBSSN === undefined) {
+    erro("EXXX-REGAP", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional");
+  }
+  if (opSimpNac === NAO_OPTANTE && regApIBSCBSSN !== undefined) {
+    erro("EXXX-REGAP", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional");
+  }
+  if ((opSimpNac === MEI || opSimpNac === ME_EPP) && ehLocacao(entrada)) {
+    erro("EXXX-LOC-SN", "Locação de imóveis incompatível com optante do Simples Nacional");
+  }
+}
 
+function filtrarDocumentos(documentos: (Documento | undefined)[], { avisos, erros }: Ocorrencias): Documento[] {
   const validos: Documento[] = [];
-  for (const d of documentos) {
-    if (!d) throw new TypeError('Cannot invoke "br.gov.serpro.rtc.api.model.input.basecalculo.DocumentoAjusteNfseInput.getTpAjusteBC()" because "doc" is null');
-    if (!REPERCUTE_IBS_CBS.has(d.tpAjusteBC) && d.tpAjusteBC !== PROFISSIONAL_PARCEIRO) avisos.push(`Tipo de ajuste '${d.tpAjusteBC}' desconhecido: documento ignorado`);
-    else if (d.tpAjusteBC === OUTROS && !d.xTpAjusteBC?.trim()) erro("LEIAUTE-XTP", `Campo xTpAjusteBC obrigatório para tipo de ajuste ${OUTROS}`);
-    else validos.push(d);
+  for (const documento of documentos) {
+    if (!documento) throw new TypeError(DOCUMENTO_NULO);
+    const tipo = documento.tpAjusteBC;
+    if (!REPERCUTE_IBS_CBS.has(tipo) && tipo !== PROFISSIONAL_PARCEIRO) {
+      avisos.push(`Tipo de ajuste '${tipo}' desconhecido: documento ignorado`);
+    } else if (tipo === OUTROS && !documento.xTpAjusteBC?.trim()) {
+      const mensagem = `Campo xTpAjusteBC obrigatório para tipo de ajuste ${OUTROS}`;
+      erros.push({ codigo: "LEIAUTE-XTP", mensagem });
+    } else validos.push(documento);
   }
+  return validos;
+}
 
-  if (e.opSimpNac === MEI) {
-    avisos.push("E1302: Operação MEI: bases de cálculo não aplicáveis");
-    if (documentos.length) erro("E0436", "Documentos de ajuste não são permitidos para MEI");
-    return { avisos, baseRG: null, baseSN: null, erros };
+function semBaseParaMei(temDocumentos: boolean, { avisos, erros }: Ocorrencias): SaidaBaseNfse {
+  avisos.push("E1302: Operação MEI: bases de cálculo não aplicáveis");
+  if (temDocumentos) erros.push({ codigo: "E0436", mensagem: "Documentos de ajuste não são permitidos para MEI" });
+  return { avisos, baseRG: null, baseSN: null, erros };
+}
+
+function conferirAjustes(entrada: Nfse, ajustes: Decimal, { avisos, erros }: Ocorrencias): void {
+  const vServ = zero(entrada.vServ);
+  if (ajustes.sinal() > 0 && ajustes.comparar(vServ) >= 0) {
+    const mensagem = `Soma dos ajustes (${moeda(ajustes)}) excede ou iguala o valor do serviço (${moeda(vServ)})`;
+    erros.push({ codigo: "E1534", mensagem });
   }
-
-  const ajustes = emLocacao ? Decimal.ZERO : somar(validos, (t) => REPERCUTE_IBS_CBS.has(t));
-  const vServ = zero(e.vServ);
-  if (ajustes.sinal() > 0 && ajustes.comparar(vServ) >= 0) erro("E1534", `Soma dos ajustes (${moeda(ajustes)}) excede ou iguala o valor do serviço (${moeda(vServ)})`);
-  if (emLocacao && documentos.length) avisos.push("Documentos de ajuste ignorados em contexto de locação de imóveis");
-  if (!emLocacao && e.locacao) avisos.push("Grupo locacao ignorado fora de contexto de locação de imóveis");
-
-  const fator = emLocacao ? paraFracao(e.locacao!.pCopropriedade) : Decimal.UM;
-  const liquido = emLocacao ? fator.vezes(e.locacao!.vTotOper).menos(fator.vezes(e.locacao!.vDescIncondTot)) : vServ.menos(zero(e.vDescIncond));
-  let baseRG = liquido.menos(emLocacao ? fator.vezes(e.locacao!.somaAjustesLocImoveis) : ajustes);
-  if (!emLocacao && e.anoFatoGerador < 2033) baseRG = baseRG.menos(zero(e.vISSQN));
-  if (e.anoFatoGerador < 2027) baseRG = baseRG.menos(zero(e.vPIS)).menos(zero(e.vCOFINS));
-
-  let baseSN: Decimal | null = null;
-  if (optante && e.regApIBSCBSSN !== undefined) {
-    baseSN = liquido.menos(ajustes);
-    if (e.situacao === "salaoParceiro" && e.regApIBSCBSSN !== AMBOS_REGULARES) baseSN = baseSN.menos(somar(validos, (t) => t === PROFISSIONAL_PARCEIRO));
+  if (ehLocacao(entrada) && entrada.documentos?.length) {
+    avisos.push("Documentos de ajuste ignorados em contexto de locação de imóveis");
   }
-  if (e.opSimpNac === PENDENTE) avisos.push("Optante pendente: cálculo realizado com ressalva");
+  if (!ehLocacao(entrada) && entrada.locacao) {
+    avisos.push("Grupo locacao ignorado fora de contexto de locação de imóveis");
+  }
+}
 
-  const rg = valorFiscal(baseRG);
-  const sn = baseSN && valorFiscal(baseSN);
-  if (rg.sinal() < 0) erro("BASE-NEGATIVA", `Base de cálculo RG negativa: ${moeda(rg)}`);
-  if (sn && sn.sinal() < 0) erro("BASE-NEGATIVA", `Base de cálculo SN negativa: ${moeda(sn)}`);
-  return { avisos, baseRG: numeroExato(rg), baseSN: sn && numeroExato(sn), erros };
+function receitaDaOperacao(entrada: Nfse, ajustes: Decimal): Receita {
+  if (!ehLocacao(entrada)) {
+    return { liquida: zero(entrada.vServ).menos(zero(entrada.vDescIncond)), deducoes: ajustes };
+  }
+  const { pCopropriedade, vTotOper, vDescIncondTot, somaAjustesLocImoveis } = entrada.locacao!;
+  const fracao = paraFracao(pCopropriedade);
+  return {
+    liquida: fracao.vezes(vTotOper).menos(fracao.vezes(vDescIncondTot)),
+    deducoes: fracao.vezes(somaAjustesLocImoveis),
+  };
+}
+
+function baseDoRegimeGeral(entrada: Nfse, { liquida, deducoes }: Receita): Decimal {
+  const ano = entrada.anoFatoGerador;
+  let base = liquida.menos(deducoes);
+  if (!ehLocacao(entrada) && ano < ANO_DO_FIM_DO_ICMS) base = base.menos(zero(entrada.vISSQN));
+  if (ano < ANO_DA_CBS_PLENA) base = base.menos(zero(entrada.vPIS)).menos(zero(entrada.vCOFINS));
+  return base;
+}
+
+function baseDoSimples(entrada: Nfse, liquida: Decimal, ajustes: Decimal, validos: Documento[]): Decimal | null {
+  const { situacao, regApIBSCBSSN } = entrada;
+  if (!ehOptante(entrada) || regApIBSCBSSN === undefined) return null;
+  const base = liquida.menos(ajustes);
+  if (situacao !== "salaoParceiro" || regApIBSCBSSN === AMBOS_REGULARES) return base;
+  return base.menos(somarAjustes(validos, (tipo) => tipo === PROFISSIONAL_PARCEIRO));
+}
+
+function publicarBase(regime: "RG" | "SN", base: Decimal | null, erros: ErroDaBase[]): NumeroExato | null {
+  if (!base) return null;
+  const arredondada = valorFiscal(base);
+  if (arredondada.sinal() < 0) {
+    const mensagem = `Base de cálculo ${regime} negativa: ${moeda(arredondada)}`;
+    erros.push({ codigo: "BASE-NEGATIVA", mensagem });
+  }
+  return numeroExato(arredondada);
+}
+
+export function calcularNfse(entrada: Nfse): SaidaBaseNfse {
+  const ocorrencias: Ocorrencias = { avisos: [], erros: [] };
+  const { avisos, erros } = ocorrencias;
+  validarRegime(entrada, erros);
+  const documentos = entrada.documentos ?? [];
+  const validos = filtrarDocumentos(documentos, ocorrencias);
+  if (entrada.opSimpNac === MEI) return semBaseParaMei(documentos.length > 0, ocorrencias);
+
+  const repercute = (tipo: string): boolean => REPERCUTE_IBS_CBS.has(tipo);
+  const ajustes = ehLocacao(entrada) ? Decimal.ZERO : somarAjustes(validos, repercute);
+  conferirAjustes(entrada, ajustes, ocorrencias);
+  const receita = receitaDaOperacao(entrada, ajustes);
+  const regimeGeral = baseDoRegimeGeral(entrada, receita);
+  const simples = baseDoSimples(entrada, receita.liquida, ajustes, validos);
+  if (entrada.opSimpNac === PENDENTE) avisos.push("Optante pendente: cálculo realizado com ressalva");
+
+  const baseRG = publicarBase("RG", regimeGeral, erros);
+  const baseSN = publicarBase("SN", simples, erros);
+  return { avisos, baseRG, baseSN, erros };
 }

@@ -67,7 +67,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 237",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art237"
-      }
+      },
+      "prefixosDaLei": [
+        "109101"
+      ]
     },
     {
       "cClassTrib": "200001",
@@ -94,6 +97,18 @@
       "nome": "Cesta básica, sem CBS e IBS",
       "condicional": true,
       "pergunta": "É alimento da cesta básica, vendido para as pessoas comerem",
+      "perguntas": {
+        "0401": "É leite próprio para o consumo das pessoas",
+        "0402": "É leite em pó próprio para o consumo das pessoas",
+        "0406": "É mozarela, minas, prato, coalho, ricota, requeijão, provolone, parmesão, queijo fresco ou do reino",
+        "1513": "É óleo de babaçu próprio para alimento",
+        "190110": "É fórmula infantil",
+        "190120": "É massa ou pré-mistura de pão francês",
+        "190190": "É farinha com baixo teor de proteína para quem não pode comer a comum",
+        "1905": "É pão francês",
+        "210690": "É fórmula infantil ou para doença do metabolismo",
+        "2501": "É sal com iodo, próprio para o consumo das pessoas"
+      },
       "base": {
         "artigo": "LC 214/2025, art. 125",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art125"
@@ -200,7 +215,17 @@
       "base": {
         "artigo": "LC 214/2025, art. 146",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art146"
-      }
+      },
+      "prefixosDaLei": [
+        "300212",
+        "300213",
+        "300214",
+        "300215",
+        "300241",
+        "3003",
+        "3004",
+        "300660"
+      ]
     },
     {
       "cClassTrib": "200010",
@@ -210,7 +235,17 @@
       "base": {
         "artigo": "LC 214/2025, art. 146, § 1º, I e II",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art146"
-      }
+      },
+      "prefixosDaLei": [
+        "300212",
+        "300213",
+        "300214",
+        "300215",
+        "300241",
+        "3003",
+        "3004",
+        "300660"
+      ]
     },
     {
       "cClassTrib": "200011",
@@ -230,13 +265,20 @@
       "base": {
         "artigo": "LC 214/2025, art. 147",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art147"
-      }
+      },
+      "prefixosDaLei": [
+        "96190000"
+      ]
     },
     {
       "cClassTrib": "200014",
       "nome": "Frutas, verduras e ovos, sem CBS e IBS",
       "condicional": true,
       "pergunta": "É fruta, verdura ou ovo da lista, sem açúcar adicionado",
+      "perguntas": {
+        "06": "É planta ou flor cultivada para alimento, enfeite ou remédio",
+        "08": "É fruta fresca, refrigerada ou congelada, sem açúcar nem adoçante"
+      },
       "base": {
         "artigo": "LC 214/2025, art. 148",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art148"
@@ -289,7 +331,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 158, parágrafo único",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art158"
-      }
+      },
+      "prefixosDaLei": [
+        "11002"
+      ]
     },
     {
       "cClassTrib": "200027",
@@ -299,7 +344,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 261, parágrafo único",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art261"
-      }
+      },
+      "prefixosDaLei": [
+        "11002"
+      ]
     },
     {
       "cClassTrib": "200028",
@@ -378,7 +426,17 @@
       "base": {
         "artigo": "LC 214/2025, art. 133",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art133"
-      }
+      },
+      "prefixosDaLei": [
+        "300212",
+        "300213",
+        "300214",
+        "300215",
+        "300241",
+        "3003",
+        "3004",
+        "300660"
+      ]
     },
     {
       "cClassTrib": "200033",
@@ -394,7 +452,21 @@
       "cClassTrib": "200034",
       "nome": "Alimento da lista, 60% de redução",
       "condicional": true,
-      "pergunta": "É alimento para pessoas, do tipo exigido na lista (ex.: suco sem açúcar)",
+      "pergunta": "É vendido como alimento para pessoas",
+      "perguntas": {
+        "0403": "É leite fermentado, bebida ou composto lácteo",
+        "07": "É hortaliça ou legume sem açúcar nem adoçante",
+        "08": "É fruta sem açúcar nem adoçante",
+        "15": "É óleo vegetal próprio para alimento",
+        "2002": "É só cozido em água ou vapor, sem sal nem outro ingrediente",
+        "200290": "É extrato de tomate",
+        "2004": "É só cozido em água ou vapor, sem sal nem outro ingrediente",
+        "2005": "É só cozido em água ou vapor, sem sal nem outro ingrediente",
+        "2008": "É polpa sem açúcar, adoçante nem conservante",
+        "20081": "É castanha, amendoim ou semente só torrada ou cozida, sem sal nem outro ingrediente",
+        "2009": "É suco natural, sem açúcar, adoçante nem conservante",
+        "220299": "É bebida ou composto lácteo"
+      },
       "base": {
         "artigo": "LC 214/2025, art. 135",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art135"
@@ -414,6 +486,11 @@
       "nome": "Higiene e limpeza essenciais, 60% de redução",
       "condicional": true,
       "pergunta": "É sabonete, sabão em barra, creme ou escova de dente, papel higiênico, água sanitária ou fralda",
+      "perguntas": {
+        "3401": "É sabonete ou sabão em barra",
+        "3808": "É água sanitária",
+        "9619": "É fralda ou artigo de higiene parecido"
+      },
       "base": {
         "artigo": "LC 214/2025, art. 136",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art136"
@@ -434,7 +511,20 @@
       "base": {
         "artigo": "LC 214/2025, art. 137",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art137"
-      }
+      },
+      "prefixosDaLei": [
+        "03021",
+        "03023",
+        "03025100",
+        "03025200",
+        "03025300",
+        "03063100",
+        "03063400",
+        "03063910",
+        "03071100",
+        "03072100",
+        "09101100"
+      ]
     },
     {
       "cClassTrib": "200038",
@@ -464,7 +554,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 141, I",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art141"
-      }
+      },
+      "prefixosDaLei": [
+        "122051200"
+      ]
     },
     {
       "cClassTrib": "200043",
@@ -494,7 +587,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 261",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art261"
-      }
+      },
+      "prefixosDaLei": [
+        "101"
+      ]
     },
     {
       "cClassTrib": "200047",
@@ -504,7 +600,12 @@
       "base": {
         "artigo": "LC 214/2025, art. 275",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art275"
-      }
+      },
+      "prefixosDaLei": [
+        "1030110",
+        "103012",
+        "103019"
+      ]
     },
     {
       "cClassTrib": "200048",
@@ -514,7 +615,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 281",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art281"
-      }
+      },
+      "prefixosDaLei": [
+        "10303"
+      ]
     },
     {
       "cClassTrib": "200049",
@@ -524,7 +628,15 @@
       "base": {
         "artigo": "LC 214/2025, art. 286",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art286"
-      }
+      },
+      "prefixosDaLei": [
+        "10402111",
+        "10402119",
+        "1040214",
+        "10402211",
+        "10402219",
+        "1040222"
+      ]
     },
     {
       "cClassTrib": "200050",
@@ -534,7 +646,10 @@
       "base": {
         "artigo": "LC 214/2025, art. 287",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art287"
-      }
+      },
+      "prefixosDaLei": [
+        "104023100"
+      ]
     },
     {
       "cClassTrib": "200052",
@@ -544,7 +659,14 @@
       "base": {
         "artigo": "LC 214/2025, art. 127",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art127"
-      }
+      },
+      "prefixosDaLei": [
+        "113",
+        "11402",
+        "11403",
+        "11405",
+        "126023"
+      ]
     },
     {
       "cClassTrib": "400001",
@@ -554,7 +676,26 @@
       "base": {
         "artigo": "LC 214/2025, art. 157",
         "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art157"
-      }
+      },
+      "prefixosDaLei": [
+        "10401111",
+        "10401112",
+        "1040116"
+      ]
+    },
+    {
+      "cClassTrib": "410008",
+      "nome": "Livro, jornal ou periódico, imune a CBS e IBS",
+      "condicional": true,
+      "pergunta": "É livro, jornal, periódico ou papel para imprimir um deles",
+      "base": {
+        "artigo": "LC 214/2025, art. 9º, IV",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art9"
+      },
+      "prefixosDaLei": [
+        "4901",
+        "4902"
+      ]
     },
     {
       "cClassTrib": "515001",
@@ -844,54 +985,121 @@
     {
       "nome": "Arroz",
       "termos": [
-        "arroz branco",
-        "arroz integral",
-        "arroz parboilizado"
+        "arroz branco"
       ],
       "tipo": "ncm",
       "codigo": "10063021"
     },
     {
+      "nome": "Arroz integral",
+      "termos": [
+        "arroz descascado"
+      ],
+      "tipo": "ncm",
+      "codigo": "10062020"
+    },
+    {
+      "nome": "Arroz parboilizado",
+      "termos": [
+        "arroz parbolizado"
+      ],
+      "tipo": "ncm",
+      "codigo": "10063011"
+    },
+    {
       "nome": "Feijão",
       "termos": [
-        "feijão carioca",
-        "feijão preto",
-        "feijão branco"
+        "feijão carioca"
       ],
       "tipo": "ncm",
       "codigo": "07133399"
     },
     {
+      "nome": "Feijão preto",
+      "termos": [
+        "feijão para feijoada"
+      ],
+      "tipo": "ncm",
+      "codigo": "07133319"
+    },
+    {
+      "nome": "Feijão branco",
+      "termos": [
+        "feijão para salada"
+      ],
+      "tipo": "ncm",
+      "codigo": "07133329"
+    },
+    {
       "nome": "Leite",
       "termos": [
         "leite integral",
-        "leite desnatado",
         "leite de caixinha",
-        "leite UHT"
+        "leite UHT",
+        "leite de cabra"
       ],
       "tipo": "ncm",
-      "codigo": "04012010"
+      "codigo": "04012010",
+      "cClassTrib": "200003"
     },
     {
-      "nome": "Pão",
+      "nome": "Leite desnatado",
       "termos": [
-        "pão francês",
+        "leite magro"
+      ],
+      "tipo": "ncm",
+      "codigo": "04011010",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Pão francês",
+      "termos": [
         "pão de sal",
         "pãozinho",
-        "pão de forma",
+        "cacetinho",
         "padaria"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Pão de forma",
+      "termos": [
+        "pão fatiado"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059010"
+    },
+    {
+      "nome": "Pão integral",
+      "termos": [
+        "pão de grãos"
       ],
       "tipo": "ncm",
       "opcoes": [
         {
-          "rotulo": "Pão francês",
-          "codigo": "19059090"
+          "rotulo": "Pão de forma integral",
+          "codigo": "19059010"
         },
         {
-          "rotulo": "Pão de forma",
-          "codigo": "19059010"
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "19059090",
+          "cClassTrib": "000001"
         }
       ]
+    },
+    {
+      "nome": "Bolo",
+      "termos": [
+        "bolo de aniversário",
+        "torta",
+        "bolo caseiro",
+        "sonho"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059090",
+      "cClassTrib": "000001"
     },
     {
       "nome": "Carne de boi",
@@ -901,7 +1109,21 @@
         "picanha",
         "alcatra",
         "carne moída",
-        "açougue"
+        "açougue",
+        "costela",
+        "contrafilé",
+        "filé mignon",
+        "bife",
+        "acém",
+        "patinho",
+        "cupim",
+        "maminha",
+        "fraldinha",
+        "músculo",
+        "lagarto",
+        "coxão mole",
+        "coxão duro",
+        "carne de panela"
       ],
       "tipo": "ncm",
       "codigo": "02013000"
@@ -913,7 +1135,9 @@
         "porco",
         "lombo",
         "costelinha",
-        "pernil"
+        "pernil",
+        "bisteca",
+        "joelho de porco"
       ],
       "tipo": "ncm",
       "codigo": "02032900"
@@ -922,21 +1146,62 @@
       "nome": "Frango",
       "termos": [
         "carne de frango",
-        "peito de frango",
-        "coxa",
-        "asa",
-        "galinha"
+        "galinha",
+        "frango inteiro"
       ],
       "tipo": "ncm",
       "codigo": "02071220"
     },
     {
+      "nome": "Peito de frango",
+      "termos": [
+        "filé de frango",
+        "frango desossado"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071422"
+    },
+    {
+      "nome": "Coxa e sobrecoxa de frango",
+      "termos": [
+        "coxa de frango"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071412"
+    },
+    {
+      "nome": "Asa de frango",
+      "termos": [
+        "coxinha da asa",
+        "asinha"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071413"
+    },
+    {
+      "nome": "Linguiça",
+      "termos": [
+        "calabresa",
+        "salsicha",
+        "mortadela",
+        "salame",
+        "paio"
+      ],
+      "tipo": "ncm",
+      "codigo": "16010000"
+    },
+    {
+      "nome": "Presunto",
+      "termos": [
+        "presunto cozido"
+      ],
+      "tipo": "ncm",
+      "codigo": "16024100"
+    },
+    {
       "nome": "Peixe",
       "termos": [
         "peixe fresco",
-        "filé de peixe",
-        "tilápia",
-        "salmão",
         "pescado"
       ],
       "tipo": "ncm",
@@ -958,9 +1223,141 @@
       ]
     },
     {
+      "nome": "Tilápia",
+      "termos": [
+        "tilápia inteira"
+      ],
+      "tipo": "ncm",
+      "codigo": "03027100"
+    },
+    {
+      "nome": "Salmão",
+      "termos": [
+        "salmão fresco"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "In natura, sem industrialização nem embalagem de apresentação",
+          "codigo": "03021400",
+          "cClassTrib": "200036"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "03021400",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Pintado",
+      "termos": [
+        "surubim"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028933"
+    },
+    {
+      "nome": "Pescada",
+      "termos": [
+        "pescada amarela"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028938"
+    },
+    {
+      "nome": "Merluza",
+      "termos": [
+        "merluza inteira"
+      ],
+      "tipo": "ncm",
+      "codigo": "03025400"
+    },
+    {
+      "nome": "Corvina",
+      "termos": [
+        "namorado",
+        "tucunaré"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028990"
+    },
+    {
+      "nome": "Anchova",
+      "termos": [
+        "enchova",
+        "anchova fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028990"
+    },
+    {
+      "nome": "Robalo",
+      "termos": [
+        "robalo inteiro"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028400"
+    },
+    {
+      "nome": "Tainha",
+      "termos": [
+        "tainha inteira"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028936"
+    },
+    {
+      "nome": "Pacu",
+      "termos": [
+        "pacu inteiro"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028943"
+    },
+    {
+      "nome": "Tambaqui",
+      "termos": [
+        "costela de tambaqui"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028944"
+    },
+    {
+      "nome": "Traíra",
+      "termos": [
+        "traíra inteira"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028934"
+    },
+    {
+      "nome": "Cação",
+      "termos": [
+        "posta de cação"
+      ],
+      "tipo": "ncm",
+      "codigo": "03028100"
+    },
+    {
+      "nome": "Linguado",
+      "termos": [
+        "linguado inteiro"
+      ],
+      "tipo": "ncm",
+      "codigo": "03022300"
+    },
+    {
+      "nome": "Filé de tilápia",
+      "termos": [
+        "filé de peixe"
+      ],
+      "tipo": "ncm",
+      "codigo": "03043100"
+    },
+    {
       "nome": "Ovo",
       "termos": [
-        "ovos",
         "ovo de galinha",
         "dúzia de ovos"
       ],
@@ -968,27 +1365,64 @@
       "codigo": "04072100"
     },
     {
-      "nome": "Queijo",
+      "nome": "Queijo mozarela",
       "termos": [
         "mozarela",
         "muçarela",
-        "queijo mussarela"
+        "mussarela"
       ],
       "tipo": "ncm",
-      "opcoes": [
-        {
-          "rotulo": "Mozarela",
-          "codigo": "04061010"
-        },
-        {
-          "rotulo": "Prato, coalho ou parmesão",
-          "codigo": "04069020"
-        },
-        {
-          "rotulo": "Gorgonzola e outros de mofo azul",
-          "codigo": "04064000"
-        }
-      ]
+      "codigo": "04061010"
+    },
+    {
+      "nome": "Queijo prato ou coalho",
+      "termos": [
+        "queijo prato",
+        "queijo coalho",
+        "queijo de coalho"
+      ],
+      "tipo": "ncm",
+      "codigo": "04069020",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Queijo parmesão",
+      "termos": [
+        "parmesão"
+      ],
+      "tipo": "ncm",
+      "codigo": "04069010",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Queijo gorgonzola",
+      "termos": [
+        "gorgonzola",
+        "queijo azul",
+        "roquefort"
+      ],
+      "tipo": "ncm",
+      "codigo": "04064000"
+    },
+    {
+      "nome": "Queijo minas frescal",
+      "termos": [
+        "queijo minas",
+        "queijo branco"
+      ],
+      "tipo": "ncm",
+      "codigo": "04061090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Queijo parmesão ralado",
+      "termos": [
+        "queijo ralado",
+        "parmesão ralado"
+      ],
+      "tipo": "ncm",
+      "codigo": "04062000",
+      "cClassTrib": "200003"
     },
     {
       "nome": "Manteiga",
@@ -997,6 +1431,24 @@
       ],
       "tipo": "ncm",
       "codigo": "04051000"
+    },
+    {
+      "nome": "Margarina",
+      "termos": [
+        "margarina com sal"
+      ],
+      "tipo": "ncm",
+      "codigo": "15171000"
+    },
+    {
+      "nome": "Iogurte",
+      "termos": [
+        "iogurte natural",
+        "iogurte grego"
+      ],
+      "tipo": "ncm",
+      "codigo": "04032000",
+      "cClassTrib": "200034"
     },
     {
       "nome": "Café",
@@ -1012,11 +1464,19 @@
       "nome": "Açúcar",
       "termos": [
         "açúcar cristal",
-        "açúcar refinado",
-        "açúcar mascavo"
+        "açúcar refinado"
       ],
       "tipo": "ncm",
       "codigo": "17019900"
+    },
+    {
+      "nome": "Açúcar mascavo",
+      "termos": [
+        "açúcar demerara",
+        "açúcar bruto"
+      ],
+      "tipo": "ncm",
+      "codigo": "17011400"
     },
     {
       "nome": "Sal",
@@ -1025,13 +1485,15 @@
         "sal refinado"
       ],
       "tipo": "ncm",
-      "codigo": "25010020"
+      "codigo": "25010020",
+      "cClassTrib": "200003"
     },
     {
       "nome": "Farinha de trigo",
       "termos": [
         "farinha",
-        "trigo"
+        "trigo",
+        "farinha de trigo integral"
       ],
       "tipo": "ncm",
       "codigo": "11010010"
@@ -1040,8 +1502,7 @@
       "nome": "Macarrão",
       "termos": [
         "massa",
-        "espaguete",
-        "massas"
+        "espaguete"
       ],
       "tipo": "ncm",
       "codigo": "19021900"
@@ -1053,7 +1514,41 @@
         "óleo"
       ],
       "tipo": "ncm",
-      "codigo": "15079011"
+      "codigo": "15079011",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Molho de tomate",
+      "termos": [
+        "ketchup"
+      ],
+      "tipo": "ncm",
+      "codigo": "21032010"
+    },
+    {
+      "nome": "Extrato de tomate",
+      "termos": [
+        "massa de tomate"
+      ],
+      "tipo": "ncm",
+      "codigo": "20029000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Maionese",
+      "termos": [
+        "pote de maionese"
+      ],
+      "tipo": "ncm",
+      "codigo": "21039011"
+    },
+    {
+      "nome": "Mel",
+      "termos": [
+        "mel de abelha"
+      ],
+      "tipo": "ncm",
+      "codigo": "04090000"
     },
     {
       "nome": "Banana",
@@ -1062,20 +1557,66 @@
         "banana nanica"
       ],
       "tipo": "ncm",
-      "codigo": "08039000"
+      "codigo": "08039000",
+      "cClassTrib": "200014"
     },
     {
       "nome": "Laranja",
       "termos": [
-        "laranjas"
+        "laranja pera",
+        "laranja lima",
+        "laranja-baía"
       ],
       "tipo": "ncm",
-      "codigo": "08051000"
+      "codigo": "08051000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Limão",
+      "termos": [
+        "limão taiti"
+      ],
+      "tipo": "ncm",
+      "codigo": "08055000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Maçã",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "08081000"
+    },
+    {
+      "nome": "Uva",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "08061000"
+    },
+    {
+      "nome": "Mamão",
+      "termos": [
+        "mamão papaia"
+      ],
+      "tipo": "ncm",
+      "codigo": "08072000"
+    },
+    {
+      "nome": "Abacaxi",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "08043000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Melancia",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "08071100"
     },
     {
       "nome": "Tomate",
       "termos": [
-        "tomates"
+        "tomate cereja"
       ],
       "tipo": "ncm",
       "codigo": "07020000"
@@ -1083,19 +1624,1887 @@
     {
       "nome": "Batata",
       "termos": [
-        "batata inglesa",
-        "batatas"
+        "batata inglesa"
       ],
       "tipo": "ncm",
       "codigo": "07019000"
     },
     {
       "nome": "Cebola",
-      "termos": [
-        "cebolas"
-      ],
+      "termos": [],
       "tipo": "ncm",
       "codigo": "07031019"
+    },
+    {
+      "nome": "Alho",
+      "termos": [
+        "cabeça de alho"
+      ],
+      "tipo": "ncm",
+      "codigo": "07032090"
+    },
+    {
+      "nome": "Cenoura",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "07061000"
+    },
+    {
+      "nome": "Alface",
+      "termos": [
+        "verdura",
+        "folhas para salada"
+      ],
+      "tipo": "ncm",
+      "codigo": "07051900"
+    },
+    {
+      "nome": "Mandioca",
+      "termos": [
+        "aipim",
+        "macaxeira"
+      ],
+      "tipo": "ncm",
+      "codigo": "07141000"
+    },
+    {
+      "nome": "Arroz quebrado",
+      "termos": [
+        "quirera de arroz"
+      ],
+      "tipo": "ncm",
+      "codigo": "10064000"
+    },
+    {
+      "nome": "Feijão-fradinho",
+      "termos": [
+        "feijão de corda",
+        "feijão-caupi"
+      ],
+      "tipo": "ncm",
+      "codigo": "07133590"
+    },
+    {
+      "nome": "Lentilha",
+      "termos": [
+        "lentilha seca"
+      ],
+      "tipo": "ncm",
+      "codigo": "07134090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Grão-de-bico",
+      "termos": [
+        "grão de bico seco"
+      ],
+      "tipo": "ncm",
+      "codigo": "07132090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Ervilha seca",
+      "termos": [
+        "ervilha partida"
+      ],
+      "tipo": "ncm",
+      "codigo": "07131090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Leite em pó",
+      "termos": [
+        "leite em pó integral"
+      ],
+      "tipo": "ncm",
+      "codigo": "04022110",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Leite em pó desnatado",
+      "termos": [
+        "leite desnatado em pó"
+      ],
+      "tipo": "ncm",
+      "codigo": "04021090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Fórmula infantil",
+      "termos": [
+        "leite infantil",
+        "leite para bebê",
+        "fórmula para bebê"
+      ],
+      "tipo": "ncm",
+      "codigo": "19011010",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Fórmula para doença do metabolismo",
+      "termos": [
+        "fórmula dietoterápica",
+        "fórmula para fenilcetonúria"
+      ],
+      "tipo": "ncm",
+      "codigo": "21069090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Farinha com baixo teor de proteína",
+      "termos": [
+        "farinha para fenilcetonúria"
+      ],
+      "tipo": "ncm",
+      "codigo": "19019090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Leite condensado",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "04029900"
+    },
+    {
+      "nome": "Creme de leite",
+      "termos": [
+        "nata",
+        "creme de leite fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "04015021"
+    },
+    {
+      "nome": "Doce de leite",
+      "termos": [
+        "doce de leite em pasta"
+      ],
+      "tipo": "ncm",
+      "codigo": "19019020"
+    },
+    {
+      "nome": "Leite fermentado",
+      "termos": [
+        "kefir",
+        "coalhada"
+      ],
+      "tipo": "ncm",
+      "codigo": "04039000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Bebida láctea",
+      "termos": [
+        "achocolatado de caixinha",
+        "composto lácteo"
+      ],
+      "tipo": "ncm",
+      "codigo": "04039000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Leite de soja",
+      "termos": [
+        "bebida vegetal",
+        "leite de amêndoa",
+        "leite de aveia",
+        "bebida de soja"
+      ],
+      "tipo": "ncm",
+      "codigo": "22029900",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Massa pronta de pão francês",
+      "termos": [
+        "pré-mistura para pão francês",
+        "pão francês congelado"
+      ],
+      "tipo": "ncm",
+      "codigo": "19012010",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Pão de queijo",
+      "termos": [
+        "massa de pão de queijo"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059090",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Pão de hambúrguer",
+      "termos": [
+        "pão de cachorro-quente",
+        "bisnaguinha",
+        "pão doce",
+        "brioche",
+        "croissant",
+        "broa",
+        "pão sírio",
+        "pão australiano"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059090",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Torrada",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "19054000"
+    },
+    {
+      "nome": "Panetone",
+      "termos": [
+        "chocotone"
+      ],
+      "tipo": "ncm",
+      "codigo": "19052010"
+    },
+    {
+      "nome": "Mistura para bolo",
+      "termos": [
+        "massa pronta de bolo"
+      ],
+      "tipo": "ncm",
+      "codigo": "19012090",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Fígado de boi",
+      "termos": [
+        "fígado",
+        "bife de fígado"
+      ],
+      "tipo": "ncm",
+      "codigo": "02062200"
+    },
+    {
+      "nome": "Miúdos de boi",
+      "termos": [
+        "coração de boi"
+      ],
+      "tipo": "ncm",
+      "codigo": "02062990"
+    },
+    {
+      "nome": "Língua de boi",
+      "termos": [
+        "língua"
+      ],
+      "tipo": "ncm",
+      "codigo": "02062100"
+    },
+    {
+      "nome": "Rabada",
+      "termos": [
+        "rabo de boi"
+      ],
+      "tipo": "ncm",
+      "codigo": "02062910"
+    },
+    {
+      "nome": "Dobradinha",
+      "termos": [
+        "bucho",
+        "tripa"
+      ],
+      "tipo": "ncm",
+      "codigo": "05040011"
+    },
+    {
+      "nome": "Charque",
+      "termos": [
+        "carne seca",
+        "carne de sol",
+        "jabá"
+      ],
+      "tipo": "ncm",
+      "codigo": "02102000"
+    },
+    {
+      "nome": "Bacon",
+      "termos": [
+        "panceta",
+        "toucinho defumado"
+      ],
+      "tipo": "ncm",
+      "codigo": "02101200"
+    },
+    {
+      "nome": "Pé de porco",
+      "termos": [
+        "orelha de porco",
+        "rabo de porco",
+        "miúdos de porco"
+      ],
+      "tipo": "ncm",
+      "codigo": "02064900"
+    },
+    {
+      "nome": "Toucinho",
+      "termos": [
+        "toucinho fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "02091011"
+    },
+    {
+      "nome": "Banha",
+      "termos": [
+        "banha de porco"
+      ],
+      "tipo": "ncm",
+      "codigo": "15011000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Coração de frango",
+      "termos": [
+        "miúdos de frango"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071433"
+    },
+    {
+      "nome": "Fígado de frango",
+      "termos": [
+        "fígado de galinha"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071431"
+    },
+    {
+      "nome": "Moela",
+      "termos": [
+        "moela de frango"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071432"
+    },
+    {
+      "nome": "Pé de frango",
+      "termos": [
+        "pés de frango"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071434"
+    },
+    {
+      "nome": "Peru",
+      "termos": [
+        "carne de peru",
+        "peru inteiro",
+        "peru de Natal"
+      ],
+      "tipo": "ncm",
+      "codigo": "02072500"
+    },
+    {
+      "nome": "Pato",
+      "termos": [
+        "carne de pato"
+      ],
+      "tipo": "ncm",
+      "codigo": "02074200"
+    },
+    {
+      "nome": "Carne de cordeiro",
+      "termos": [
+        "cordeiro",
+        "carneiro",
+        "ovelha",
+        "carne de carneiro",
+        "carne de ovelha"
+      ],
+      "tipo": "ncm",
+      "codigo": "02044300"
+    },
+    {
+      "nome": "Carne de bode",
+      "termos": [
+        "bode",
+        "cabrito",
+        "cabra"
+      ],
+      "tipo": "ncm",
+      "codigo": "02045000"
+    },
+    {
+      "nome": "Peito de peru",
+      "termos": [
+        "blanquet de peru",
+        "peito de peru fatiado"
+      ],
+      "tipo": "ncm",
+      "codigo": "16023100"
+    },
+    {
+      "nome": "Nuggets",
+      "termos": [
+        "empanado de frango",
+        "frango empanado"
+      ],
+      "tipo": "ncm",
+      "codigo": "16023220"
+    },
+    {
+      "nome": "Sardinha fresca",
+      "termos": [
+        "sardinha"
+      ],
+      "tipo": "ncm",
+      "codigo": "03024300"
+    },
+    {
+      "nome": "Sardinha em lata",
+      "termos": [
+        "sardinha em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "16041310"
+    },
+    {
+      "nome": "Atum em lata",
+      "termos": [
+        "atum",
+        "atum em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "16041410"
+    },
+    {
+      "nome": "Bacalhau",
+      "termos": [
+        "bacalhau salgado",
+        "bacalhau seco"
+      ],
+      "tipo": "ncm",
+      "codigo": "03056200"
+    },
+    {
+      "nome": "Camarão",
+      "termos": [
+        "camarão congelado",
+        "camarão limpo"
+      ],
+      "tipo": "ncm",
+      "codigo": "03061790",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Lula",
+      "termos": [
+        "anéis de lula"
+      ],
+      "tipo": "ncm",
+      "codigo": "03074310",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Polvo",
+      "termos": [
+        "polvo congelado"
+      ],
+      "tipo": "ncm",
+      "codigo": "03075200",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Mexilhão",
+      "termos": [
+        "marisco",
+        "sururu"
+      ],
+      "tipo": "ncm",
+      "codigo": "03073200",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Caranguejo",
+      "termos": [
+        "siri"
+      ],
+      "tipo": "ncm",
+      "codigo": "03061400",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Lagosta",
+      "termos": [
+        "cauda de lagosta"
+      ],
+      "tipo": "ncm",
+      "codigo": "03063100"
+    },
+    {
+      "nome": "Ostra",
+      "termos": [
+        "ostra fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "03071100"
+    },
+    {
+      "nome": "Ovo de codorna",
+      "termos": [
+        "ovinho de codorna"
+      ],
+      "tipo": "ncm",
+      "codigo": "04072900"
+    },
+    {
+      "nome": "Codorna",
+      "termos": [
+        "codorna abatida"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Ovo de codorna",
+          "codigo": "04072900"
+        },
+        {
+          "rotulo": "Carne de codorna",
+          "codigo": "02089000"
+        }
+      ]
+    },
+    {
+      "nome": "Ricota",
+      "termos": [
+        "ricota fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "04061090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Requeijão",
+      "termos": [
+        "requeijão cremoso"
+      ],
+      "tipo": "ncm",
+      "codigo": "04061090",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Queijo provolone",
+      "termos": [
+        "provolone"
+      ],
+      "tipo": "ncm",
+      "codigo": "04069020",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Queijo do reino",
+      "termos": [
+        "queijo tipo reino"
+      ],
+      "tipo": "ncm",
+      "codigo": "04069020",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Café solúvel",
+      "termos": [
+        "café instantâneo"
+      ],
+      "tipo": "ncm",
+      "codigo": "21011110"
+    },
+    {
+      "nome": "Erva-mate",
+      "termos": [
+        "mate",
+        "chimarrão",
+        "tereré"
+      ],
+      "tipo": "ncm",
+      "codigo": "09030090"
+    },
+    {
+      "nome": "Chá",
+      "termos": [
+        "chá preto",
+        "chá mate gelado",
+        "sachê de chá"
+      ],
+      "tipo": "ncm",
+      "codigo": "09023000"
+    },
+    {
+      "nome": "Farinha de mandioca",
+      "termos": [
+        "farinha d'água",
+        "farinha torrada"
+      ],
+      "tipo": "ncm",
+      "codigo": "11062000",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Fubá",
+      "termos": [
+        "farinha de milho",
+        "polenta"
+      ],
+      "tipo": "ncm",
+      "codigo": "11022000"
+    },
+    {
+      "nome": "Flocão de milho",
+      "termos": [
+        "flocão",
+        "flocos de milho",
+        "cuscuz"
+      ],
+      "tipo": "ncm",
+      "codigo": "11041900",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Canjica",
+      "termos": [
+        "milho para canjica",
+        "mungunzá"
+      ],
+      "tipo": "ncm",
+      "codigo": "11042300"
+    },
+    {
+      "nome": "Canjiquinha",
+      "termos": [
+        "quirera de milho",
+        "xerém",
+        "sêmola de milho"
+      ],
+      "tipo": "ncm",
+      "codigo": "11031300"
+    },
+    {
+      "nome": "Tapioca",
+      "termos": [
+        "sagu"
+      ],
+      "tipo": "ncm",
+      "codigo": "19030000"
+    },
+    {
+      "nome": "Polvilho",
+      "termos": [
+        "polvilho doce",
+        "polvilho azedo",
+        "fécula de mandioca"
+      ],
+      "tipo": "ncm",
+      "codigo": "11081400",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Amido de milho",
+      "termos": [
+        "maisena"
+      ],
+      "tipo": "ncm",
+      "codigo": "11081200"
+    },
+    {
+      "nome": "Aveia",
+      "termos": [
+        "aveia em flocos",
+        "flocos de aveia"
+      ],
+      "tipo": "ncm",
+      "codigo": "11041200"
+    },
+    {
+      "nome": "Farinha de aveia",
+      "termos": [
+        "aveia em pó"
+      ],
+      "tipo": "ncm",
+      "codigo": "11029000",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Sêmola de trigo",
+      "termos": [
+        "semolina"
+      ],
+      "tipo": "ncm",
+      "codigo": "11031100"
+    },
+    {
+      "nome": "Cevadinha",
+      "termos": [
+        "cevada em grão descascada"
+      ],
+      "tipo": "ncm",
+      "codigo": "11042900",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Farinha de soja",
+      "termos": [
+        "soja moída"
+      ],
+      "tipo": "ncm",
+      "codigo": "12081000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Farinha de grão-de-bico",
+      "termos": [
+        "farinha de lentilha"
+      ],
+      "tipo": "ncm",
+      "codigo": "11061000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Farinha de coco",
+      "termos": [
+        "farinha de banana verde",
+        "farinha de amêndoa"
+      ],
+      "tipo": "ncm",
+      "codigo": "11063000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Purê de batata em pó",
+      "termos": [
+        "flocos de batata"
+      ],
+      "tipo": "ncm",
+      "codigo": "11052000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Farinha de rosca",
+      "termos": [
+        "pão ralado"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059090",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Macarrão instantâneo",
+      "termos": [
+        "lámen",
+        "miojo"
+      ],
+      "tipo": "ncm",
+      "codigo": "19023000"
+    },
+    {
+      "nome": "Massa recheada",
+      "termos": [
+        "ravióli",
+        "capeletti",
+        "lasanha"
+      ],
+      "tipo": "ncm",
+      "codigo": "19022000"
+    },
+    {
+      "nome": "Cereal matinal",
+      "termos": [
+        "flocos de milho açucarados"
+      ],
+      "tipo": "ncm",
+      "codigo": "19041000"
+    },
+    {
+      "nome": "Granola",
+      "termos": [
+        "muesli"
+      ],
+      "tipo": "ncm",
+      "codigo": "19042000"
+    },
+    {
+      "nome": "Milho verde",
+      "termos": [
+        "espiga de milho",
+        "milho"
+      ],
+      "tipo": "ncm",
+      "codigo": "07099919"
+    },
+    {
+      "nome": "Pipoca pronta",
+      "termos": [
+        "pipoca",
+        "pipoca doce",
+        "pipoca salgada"
+      ],
+      "tipo": "ncm",
+      "codigo": "19041000"
+    },
+    {
+      "nome": "Milho de pipoca",
+      "termos": [
+        "milho para pipoca"
+      ],
+      "tipo": "ncm",
+      "codigo": "10059010",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Milho em grão",
+      "termos": [
+        "milho seco"
+      ],
+      "tipo": "ncm",
+      "codigo": "10059010",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Trigo em grão",
+      "termos": [
+        "grão de trigo"
+      ],
+      "tipo": "ncm",
+      "codigo": "10019900",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Soja em grão",
+      "termos": [
+        "soja",
+        "grão de soja"
+      ],
+      "tipo": "ncm",
+      "codigo": "12019000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Quinoa",
+      "termos": [
+        "quinoa em grão"
+      ],
+      "tipo": "ncm",
+      "codigo": "10085090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Linhaça",
+      "termos": [
+        "semente de linhaça"
+      ],
+      "tipo": "ncm",
+      "codigo": "12040090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Gergelim",
+      "termos": [
+        "semente de gergelim"
+      ],
+      "tipo": "ncm",
+      "codigo": "12074090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Chia",
+      "termos": [
+        "semente de chia"
+      ],
+      "tipo": "ncm",
+      "codigo": "12079990",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Semente de girassol",
+      "termos": [
+        "girassol"
+      ],
+      "tipo": "ncm",
+      "codigo": "12060090",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Cana-de-açúcar",
+      "termos": [
+        "cana"
+      ],
+      "tipo": "ncm",
+      "codigo": "12129300",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Óleo de girassol",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "15121911",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Óleo de milho",
+      "termos": [
+        "óleo de milho refinado"
+      ],
+      "tipo": "ncm",
+      "codigo": "15152910",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Óleo de canola",
+      "termos": [
+        "canola"
+      ],
+      "tipo": "ncm",
+      "codigo": "15141910",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Óleo de coco",
+      "termos": [
+        "óleo de coco extravirgem"
+      ],
+      "tipo": "ncm",
+      "codigo": "15131900",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Óleo de babaçu",
+      "termos": [
+        "babaçu"
+      ],
+      "tipo": "ncm",
+      "codigo": "15132120",
+      "cClassTrib": "200003"
+    },
+    {
+      "nome": "Azeite de dendê",
+      "termos": [
+        "dendê",
+        "óleo de palma"
+      ],
+      "tipo": "ncm",
+      "codigo": "15119000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Azeite de oliva",
+      "termos": [
+        "azeite",
+        "azeite extravirgem"
+      ],
+      "tipo": "ncm",
+      "codigo": "15092000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Vinagre",
+      "termos": [
+        "vinagre de maçã"
+      ],
+      "tipo": "ncm",
+      "codigo": "22090000"
+    },
+    {
+      "nome": "Tempero pronto",
+      "termos": [
+        "tempero"
+      ],
+      "tipo": "ncm",
+      "codigo": "21039021"
+    },
+    {
+      "nome": "Caldo em cubo",
+      "termos": [
+        "caldo de galinha",
+        "sopa pronta"
+      ],
+      "tipo": "ncm",
+      "codigo": "21041011"
+    },
+    {
+      "nome": "Mostarda",
+      "termos": [
+        "molho de mostarda"
+      ],
+      "tipo": "ncm",
+      "codigo": "21033021"
+    },
+    {
+      "nome": "Pimenta-do-reino",
+      "termos": [
+        "pimenta em pó"
+      ],
+      "tipo": "ncm",
+      "codigo": "09041200"
+    },
+    {
+      "nome": "Fermento",
+      "termos": [
+        "fermento para bolo",
+        "fermento químico"
+      ],
+      "tipo": "ncm",
+      "codigo": "21023000"
+    },
+    {
+      "nome": "Fermento para pão",
+      "termos": [
+        "fermento biológico"
+      ],
+      "tipo": "ncm",
+      "codigo": "21021090"
+    },
+    {
+      "nome": "Gelatina",
+      "termos": [
+        "pó para gelatina"
+      ],
+      "tipo": "ncm",
+      "codigo": "21069029"
+    },
+    {
+      "nome": "Achocolatado em pó",
+      "termos": [
+        "achocolatado"
+      ],
+      "tipo": "ncm",
+      "codigo": "18069000"
+    },
+    {
+      "nome": "Cacau em pó",
+      "termos": [
+        "cacau"
+      ],
+      "tipo": "ncm",
+      "codigo": "18050000"
+    },
+    {
+      "nome": "Bala",
+      "termos": [
+        "pirulito",
+        "caramelo",
+        "jujuba"
+      ],
+      "tipo": "ncm",
+      "codigo": "17049020"
+    },
+    {
+      "nome": "Chiclete",
+      "termos": [
+        "goma de mascar"
+      ],
+      "tipo": "ncm",
+      "codigo": "17041000"
+    },
+    {
+      "nome": "Geleia",
+      "termos": [
+        "geleia de fruta"
+      ],
+      "tipo": "ncm",
+      "codigo": "20079910"
+    },
+    {
+      "nome": "Tangerina",
+      "termos": [
+        "mexerica",
+        "bergamota",
+        "ponkan"
+      ],
+      "tipo": "ncm",
+      "codigo": "08052100",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Banana-da-terra",
+      "termos": [
+        "plátano"
+      ],
+      "tipo": "ncm",
+      "codigo": "08031000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Manga",
+      "termos": [
+        "manga palmer",
+        "manga tommy"
+      ],
+      "tipo": "ncm",
+      "codigo": "08045020",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Goiaba",
+      "termos": [
+        "goiaba vermelha"
+      ],
+      "tipo": "ncm",
+      "codigo": "08045010",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Abacate",
+      "termos": [
+        "avocado"
+      ],
+      "tipo": "ncm",
+      "codigo": "08044000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Figo",
+      "termos": [
+        "figo fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "08042010",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Melão",
+      "termos": [
+        "melão amarelo"
+      ],
+      "tipo": "ncm",
+      "codigo": "08071900"
+    },
+    {
+      "nome": "Pera",
+      "termos": [
+        "pera williams"
+      ],
+      "tipo": "ncm",
+      "codigo": "08083000"
+    },
+    {
+      "nome": "Pêssego",
+      "termos": [
+        "pêssego fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "08093010"
+    },
+    {
+      "nome": "Nectarina",
+      "termos": [
+        "nectarina fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08093020"
+    },
+    {
+      "nome": "Ameixa",
+      "termos": [
+        "ameixa fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08094000"
+    },
+    {
+      "nome": "Cereja",
+      "termos": [
+        "cereja fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08092900"
+    },
+    {
+      "nome": "Morango",
+      "termos": [
+        "morango fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "08101000"
+    },
+    {
+      "nome": "Framboesa",
+      "termos": [
+        "amora"
+      ],
+      "tipo": "ncm",
+      "codigo": "08102000"
+    },
+    {
+      "nome": "Mirtilo",
+      "termos": [
+        "blueberry"
+      ],
+      "tipo": "ncm",
+      "codigo": "08104000"
+    },
+    {
+      "nome": "Kiwi",
+      "termos": [
+        "quiuí"
+      ],
+      "tipo": "ncm",
+      "codigo": "08105000"
+    },
+    {
+      "nome": "Caqui",
+      "termos": [
+        "caqui rama forte"
+      ],
+      "tipo": "ncm",
+      "codigo": "08107000"
+    },
+    {
+      "nome": "Maracujá",
+      "termos": [
+        "maracujá azedo"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109015"
+    },
+    {
+      "nome": "Pitaya",
+      "termos": [
+        "pitaia"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109016"
+    },
+    {
+      "nome": "Jaca",
+      "termos": [
+        "jaca mole"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109013"
+    },
+    {
+      "nome": "Lichia",
+      "termos": [
+        "lechia"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109014"
+    },
+    {
+      "nome": "Carambola",
+      "termos": [
+        "carambola fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109011"
+    },
+    {
+      "nome": "Graviola",
+      "termos": [
+        "fruta-do-conde",
+        "pinha",
+        "atemoia"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109012"
+    },
+    {
+      "nome": "Acerola",
+      "termos": [
+        "jabuticaba",
+        "caju",
+        "cajá",
+        "pitanga",
+        "seriguela",
+        "umbu",
+        "romã",
+        "cupuaçu"
+      ],
+      "tipo": "ncm",
+      "codigo": "08109090"
+    },
+    {
+      "nome": "Fruta congelada",
+      "termos": [
+        "morango congelado",
+        "frutas vermelhas congeladas"
+      ],
+      "tipo": "ncm",
+      "codigo": "08119000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Polpa de fruta",
+      "termos": [
+        "açaí",
+        "polpa de açaí",
+        "polpa congelada",
+        "polpa de acerola",
+        "polpa de maracujá",
+        "polpa de manga",
+        "polpa de morango"
+      ],
+      "tipo": "ncm",
+      "codigo": "20089900"
+    },
+    {
+      "nome": "Coco",
+      "termos": [
+        "coco verde",
+        "coco seco"
+      ],
+      "tipo": "ncm",
+      "codigo": "08011900"
+    },
+    {
+      "nome": "Coco ralado",
+      "termos": [
+        "coco ralado sem açúcar"
+      ],
+      "tipo": "ncm",
+      "codigo": "08011100"
+    },
+    {
+      "nome": "Água de coco",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "20098921"
+    },
+    {
+      "nome": "Ameixa seca",
+      "termos": [
+        "fruta seca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08132020",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Damasco seco",
+      "termos": [
+        "damasco"
+      ],
+      "tipo": "ncm",
+      "codigo": "08131000",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Noz",
+      "termos": [
+        "nozes",
+        "noz-pecã"
+      ],
+      "tipo": "ncm",
+      "codigo": "08023200",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Amêndoa",
+      "termos": [
+        "amêndoas sem casca"
+      ],
+      "tipo": "ncm",
+      "codigo": "08021200",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Pistache",
+      "termos": [
+        "pistache torrado"
+      ],
+      "tipo": "ncm",
+      "codigo": "08025200",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Repolho",
+      "termos": [
+        "repolho roxo"
+      ],
+      "tipo": "ncm",
+      "codigo": "07049000"
+    },
+    {
+      "nome": "Couve",
+      "termos": [
+        "couve-manteiga",
+        "acelga"
+      ],
+      "tipo": "ncm",
+      "codigo": "07049000"
+    },
+    {
+      "nome": "Brócolis",
+      "termos": [
+        "couve-flor"
+      ],
+      "tipo": "ncm",
+      "codigo": "07041000"
+    },
+    {
+      "nome": "Rúcula",
+      "termos": [
+        "agrião",
+        "salsinha",
+        "coentro",
+        "cheiro-verde",
+        "hortelã",
+        "manjericão",
+        "manjerona"
+      ],
+      "tipo": "ncm",
+      "codigo": "07099990"
+    },
+    {
+      "nome": "Escarola",
+      "termos": [
+        "almeirão",
+        "chicória"
+      ],
+      "tipo": "ncm",
+      "codigo": "07052900"
+    },
+    {
+      "nome": "Espinafre",
+      "termos": [
+        "espinafre fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "07097000"
+    },
+    {
+      "nome": "Cebolinha",
+      "termos": [
+        "alho-poró"
+      ],
+      "tipo": "ncm",
+      "codigo": "07039090"
+    },
+    {
+      "nome": "Pepino",
+      "termos": [
+        "pepino japonês"
+      ],
+      "tipo": "ncm",
+      "codigo": "07070000"
+    },
+    {
+      "nome": "Vagem",
+      "termos": [
+        "vagem fresca"
+      ],
+      "tipo": "ncm",
+      "codigo": "07082000"
+    },
+    {
+      "nome": "Ervilha fresca",
+      "termos": [
+        "ervilha-torta"
+      ],
+      "tipo": "ncm",
+      "codigo": "07081000"
+    },
+    {
+      "nome": "Abobrinha",
+      "termos": [
+        "abobrinha italiana"
+      ],
+      "tipo": "ncm",
+      "codigo": "07099300"
+    },
+    {
+      "nome": "Abóbora",
+      "termos": [
+        "moranga",
+        "jerimum"
+      ],
+      "tipo": "ncm",
+      "codigo": "07099300"
+    },
+    {
+      "nome": "Berinjela",
+      "termos": [
+        "beringela"
+      ],
+      "tipo": "ncm",
+      "codigo": "07093000"
+    },
+    {
+      "nome": "Pimentão",
+      "termos": [
+        "pimenta fresca",
+        "pimenta dedo-de-moça"
+      ],
+      "tipo": "ncm",
+      "codigo": "07096000"
+    },
+    {
+      "nome": "Quiabo",
+      "termos": [
+        "jiló",
+        "chuchu",
+        "maxixe"
+      ],
+      "tipo": "ncm",
+      "codigo": "07099990"
+    },
+    {
+      "nome": "Beterraba",
+      "termos": [
+        "rabanete"
+      ],
+      "tipo": "ncm",
+      "codigo": "07069000"
+    },
+    {
+      "nome": "Mandioquinha",
+      "termos": [
+        "batata-baroa",
+        "mandioquinha-salsa"
+      ],
+      "tipo": "ncm",
+      "codigo": "07069000"
+    },
+    {
+      "nome": "Aspargo",
+      "termos": [
+        "aspargo fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "07092000"
+    },
+    {
+      "nome": "Salsão",
+      "termos": [
+        "aipo"
+      ],
+      "tipo": "ncm",
+      "codigo": "07094000"
+    },
+    {
+      "nome": "Batata-doce",
+      "termos": [
+        "batata doce roxa"
+      ],
+      "tipo": "ncm",
+      "codigo": "07142000"
+    },
+    {
+      "nome": "Gengibre",
+      "termos": [
+        "raiz de gengibre"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "In natura, sem industrialização nem embalagem de apresentação",
+          "codigo": "09101100",
+          "cClassTrib": "200036"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "09101100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Inhame",
+      "termos": [
+        "cará"
+      ],
+      "tipo": "ncm",
+      "codigo": "07143000"
+    },
+    {
+      "nome": "Cogumelo",
+      "termos": [
+        "shimeji",
+        "shitake",
+        "cogumelo fresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "07095900",
+      "cClassTrib": "200034"
+    },
+    {
+      "nome": "Legumes congelados",
+      "termos": [
+        "brócolis congelado",
+        "seleta congelada"
+      ],
+      "tipo": "ncm",
+      "codigo": "07109000",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Legumes em conserva",
+      "termos": [
+        "seleta de legumes"
+      ],
+      "tipo": "ncm",
+      "codigo": "20059900"
+    },
+    {
+      "nome": "Batata frita congelada",
+      "termos": [
+        "batata pré-frita"
+      ],
+      "tipo": "ncm",
+      "codigo": "20041000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Milho em lata",
+      "termos": [
+        "milho em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "20058000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Ervilha em lata",
+      "termos": [
+        "ervilha em conserva",
+        "ervilha"
+      ],
+      "tipo": "ncm",
+      "codigo": "20054000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Azeitona",
+      "termos": [
+        "azeitona em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "20057000",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Palmito",
+      "termos": [
+        "palmito em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "20089100",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Picles",
+      "termos": [
+        "pepino em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "20011000"
+    },
+    {
+      "nome": "Champignon em conserva",
+      "termos": [
+        "champignon",
+        "cogumelo em conserva"
+      ],
+      "tipo": "ncm",
+      "codigo": "20031000"
+    },
+    {
+      "nome": "Flores",
+      "termos": [
+        "flor",
+        "buquê",
+        "arranjo de flores"
+      ],
+      "tipo": "ncm",
+      "codigo": "06031900",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Rosas",
+      "termos": [
+        "buquê de rosas"
+      ],
+      "tipo": "ncm",
+      "codigo": "06031100",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Planta ornamental",
+      "termos": [
+        "planta",
+        "vaso de planta",
+        "suculenta"
+      ],
+      "tipo": "ncm",
+      "codigo": "06029090",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Muda de planta",
+      "termos": [
+        "muda de árvore",
+        "muda de fruta"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "De horta, fruta, jardim ou planta medicinal",
+          "codigo": "06029089",
+          "cClassTrib": "200014"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "06029089",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Grama de jardim",
+      "termos": [
+        "grama em placa",
+        "grama esmeralda"
+      ],
+      "tipo": "ncm",
+      "codigo": "06029090",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Orquídea",
+      "termos": [
+        "muda de orquídea"
+      ],
+      "tipo": "ncm",
+      "codigo": "06029021",
+      "cClassTrib": "200014"
+    },
+    {
+      "nome": "Néctar de fruta",
+      "termos": [
+        "suco de caixinha",
+        "refresco"
+      ],
+      "tipo": "ncm",
+      "codigo": "22029900",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Suco em pó",
+      "termos": [
+        "refresco em pó"
+      ],
+      "tipo": "ncm",
+      "codigo": "21069010"
+    },
+    {
+      "nome": "Energético",
+      "termos": [
+        "isotônico"
+      ],
+      "tipo": "ncm",
+      "codigo": "22029900",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Sabonete líquido",
+      "termos": [
+        "sabonete para as mãos"
+      ],
+      "tipo": "ncm",
+      "codigo": "34013000"
+    },
+    {
+      "nome": "Fio dental",
+      "termos": [
+        "fita dental"
+      ],
+      "tipo": "ncm",
+      "codigo": "33062000"
+    },
+    {
+      "nome": "Enxaguante bucal",
+      "termos": [
+        "antisséptico bucal"
+      ],
+      "tipo": "ncm",
+      "codigo": "33069000"
+    },
+    {
+      "nome": "Desinfetante",
+      "termos": [],
+      "tipo": "ncm",
+      "codigo": "38089419",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Amendoim",
+      "termos": [
+        "amendoim torrado",
+        "amendoim cru"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Cru, com ou sem casca",
+          "codigo": "12024200",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Torrado ou cozido, sem sal nem outro ingrediente",
+          "codigo": "20081100",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "20081100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Castanha-de-caju",
+      "termos": [
+        "castanha",
+        "castanha de caju torrada"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Crua, com ou sem casca",
+          "codigo": "08013200",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Torrada ou cozida, sem sal nem outro ingrediente",
+          "codigo": "20081900",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "20081900",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Castanha-do-pará",
+      "termos": [
+        "castanha-do-brasil"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Crua, com ou sem casca",
+          "codigo": "08012200",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Torrada ou cozida, sem sal nem outro ingrediente",
+          "codigo": "20081900",
+          "cClassTrib": "200034"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "20081900",
+          "cClassTrib": "000001"
+        }
+      ]
     },
     {
       "nome": "Biscoito",
@@ -1108,6 +3517,16 @@
       "codigo": "19053100"
     },
     {
+      "nome": "Biscoito de polvilho",
+      "termos": [
+        "biscoito salgado",
+        "bolacha salgada",
+        "bolacha de água e sal"
+      ],
+      "tipo": "ncm",
+      "codigo": "19059020"
+    },
+    {
       "nome": "Chocolate",
       "termos": [
         "barra de chocolate",
@@ -1115,6 +3534,17 @@
       ],
       "tipo": "ncm",
       "codigo": "18063210"
+    },
+    {
+      "nome": "Batata chips",
+      "termos": [
+        "salgadinho",
+        "batata frita de pacote",
+        "batata palha"
+      ],
+      "tipo": "ncm",
+      "codigo": "20052000",
+      "cClassTrib": "000001"
     },
     {
       "nome": "Sorvete",
@@ -1128,7 +3558,6 @@
     {
       "nome": "Suco de laranja",
       "termos": [
-        "suco de laranja",
         "suco de fruta",
         "suco integral"
       ],
@@ -1197,7 +3626,6 @@
     {
       "nome": "Cigarro",
       "termos": [
-        "cigarros",
         "maço de cigarro",
         "tabaco"
       ],
@@ -1208,8 +3636,41 @@
       "nome": "Remédio",
       "termos": [
         "medicamento",
-        "remédios",
-        "farmácia"
+        "farmácia",
+        "paracetamol",
+        "comprimido",
+        "pomada",
+        "xarope",
+        "colírio",
+        "dipirona",
+        "ibuprofeno",
+        "losartana",
+        "metformina",
+        "omeprazol",
+        "amoxicilina",
+        "azitromicina",
+        "cefalexina",
+        "sinvastatina",
+        "atenolol",
+        "enalapril",
+        "captopril",
+        "anlodipino",
+        "hidroclorotiazida",
+        "levotiroxina",
+        "loratadina",
+        "prednisona",
+        "dexametasona",
+        "diclofenaco",
+        "nimesulida",
+        "simeticona",
+        "fluoxetina",
+        "sertralina",
+        "clonazepam",
+        "insulina",
+        "antibiótico",
+        "anti-inflamatório",
+        "anticoncepcional",
+        "antialérgico"
       ],
       "tipo": "ncm",
       "opcoes": [
@@ -1244,6 +3705,15 @@
       "codigo": "34011190"
     },
     {
+      "nome": "Sabão em barra",
+      "termos": [
+        "sabão de coco",
+        "sabão de lavar roupa"
+      ],
+      "tipo": "ncm",
+      "codigo": "34011900"
+    },
+    {
       "nome": "Pasta de dente",
       "termos": [
         "creme dental",
@@ -1253,9 +3723,67 @@
       "codigo": "33061000"
     },
     {
+      "nome": "Escova de dente",
+      "termos": [
+        "escova dental"
+      ],
+      "tipo": "ncm",
+      "codigo": "96032100"
+    },
+    {
+      "nome": "Xampu",
+      "termos": [
+        "shampoo"
+      ],
+      "tipo": "ncm",
+      "codigo": "33051000"
+    },
+    {
+      "nome": "Desodorante",
+      "termos": [
+        "antitranspirante"
+      ],
+      "tipo": "ncm",
+      "codigo": "33072010"
+    },
+    {
+      "nome": "Perfume",
+      "termos": [
+        "eau de parfum",
+        "perfume importado"
+      ],
+      "tipo": "ncm",
+      "codigo": "33030010"
+    },
+    {
+      "nome": "Colônia",
+      "termos": [
+        "água-de-colônia",
+        "deo colônia"
+      ],
+      "tipo": "ncm",
+      "codigo": "33030020"
+    },
+    {
+      "nome": "Maquiagem",
+      "termos": [
+        "batom"
+      ],
+      "tipo": "ncm",
+      "codigo": "33041000"
+    },
+    {
+      "nome": "Creme para a pele",
+      "termos": [
+        "hidratante",
+        "creme facial"
+      ],
+      "tipo": "ncm",
+      "codigo": "33049910"
+    },
+    {
       "nome": "Papel higiênico",
       "termos": [
-        "papel higienico",
         "rolo"
       ],
       "tipo": "ncm",
@@ -1264,11 +3792,12 @@
     {
       "nome": "Fralda",
       "termos": [
-        "fraldas",
-        "fralda descartável"
+        "fralda descartável",
+        "fralda geriátrica"
       ],
       "tipo": "ncm",
-      "codigo": "96190000"
+      "codigo": "96190000",
+      "cClassTrib": "200035"
     },
     {
       "nome": "Absorvente",
@@ -1302,16 +3831,51 @@
       "codigo": "34025000"
     },
     {
+      "nome": "Água sanitária",
+      "termos": [
+        "cândida"
+      ],
+      "tipo": "ncm",
+      "codigo": "38089419",
+      "cClassTrib": "200035"
+    },
+    {
       "nome": "Camiseta",
       "termos": [
         "roupa",
-        "roupas",
         "blusa",
         "vestuário",
         "camisa de malha"
       ],
       "tipo": "ncm",
       "codigo": "61091000"
+    },
+    {
+      "nome": "Camisa",
+      "termos": [
+        "camisa social"
+      ],
+      "tipo": "ncm",
+      "codigo": "62052000"
+    },
+    {
+      "nome": "Calça",
+      "termos": [
+        "calça jeans",
+        "jeans",
+        "bermuda",
+        "shorts"
+      ],
+      "tipo": "ncm",
+      "codigo": "62034200"
+    },
+    {
+      "nome": "Vestido",
+      "termos": [
+        "vestido de festa"
+      ],
+      "tipo": "ncm",
+      "codigo": "62044200"
     },
     {
       "nome": "Sapato",
@@ -1326,11 +3890,63 @@
     {
       "nome": "Tênis",
       "termos": [
-        "tenis",
         "calçado esportivo"
       ],
       "tipo": "ncm",
       "codigo": "64041100"
+    },
+    {
+      "nome": "Chinelo",
+      "termos": [
+        "sandália de borracha",
+        "chinelo de dedo"
+      ],
+      "tipo": "ncm",
+      "codigo": "64022000"
+    },
+    {
+      "nome": "Bolsa",
+      "termos": [
+        "bolsa feminina"
+      ],
+      "tipo": "ncm",
+      "codigo": "42022220"
+    },
+    {
+      "nome": "Mochila",
+      "termos": [
+        "mochila escolar"
+      ],
+      "tipo": "ncm",
+      "codigo": "42029200"
+    },
+    {
+      "nome": "Relógio",
+      "termos": [
+        "relógio de pulso"
+      ],
+      "tipo": "ncm",
+      "codigo": "91021110",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Óculos de sol",
+      "termos": [
+        "óculos escuros"
+      ],
+      "tipo": "ncm",
+      "codigo": "90041000"
+    },
+    {
+      "nome": "Joia",
+      "termos": [
+        "aliança",
+        "anel",
+        "colar",
+        "brinco"
+      ],
+      "tipo": "ncm",
+      "codigo": "71131900"
     },
     {
       "nome": "Celular",
@@ -1340,7 +3956,25 @@
         "aparelho celular"
       ],
       "tipo": "ncm",
-      "codigo": "85171300"
+      "codigo": "85171300",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Fone de ouvido",
+      "termos": [
+        "fone bluetooth",
+        "headphone"
+      ],
+      "tipo": "ncm",
+      "codigo": "85183000"
+    },
+    {
+      "nome": "Carregador",
+      "termos": [
+        "carregador de celular"
+      ],
+      "tipo": "ncm",
+      "codigo": "85044010"
     },
     {
       "nome": "Computador",
@@ -1379,9 +4013,74 @@
       "codigo": "73211100"
     },
     {
+      "nome": "Micro-ondas",
+      "termos": [
+        "microondas",
+        "forno de micro-ondas"
+      ],
+      "tipo": "ncm",
+      "codigo": "85165000"
+    },
+    {
+      "nome": "Máquina de lavar",
+      "termos": [
+        "lavadora de roupa"
+      ],
+      "tipo": "ncm",
+      "codigo": "84501100"
+    },
+    {
+      "nome": "Ar-condicionado",
+      "termos": [
+        "split"
+      ],
+      "tipo": "ncm",
+      "codigo": "84151011"
+    },
+    {
+      "nome": "Ventilador",
+      "termos": [
+        "ventilador de mesa"
+      ],
+      "tipo": "ncm",
+      "codigo": "84145110"
+    },
+    {
+      "nome": "Liquidificador",
+      "termos": [
+        "liquidificador de cozinha"
+      ],
+      "tipo": "ncm",
+      "codigo": "85094010"
+    },
+    {
+      "nome": "Lâmpada",
+      "termos": [
+        "lâmpada de LED"
+      ],
+      "tipo": "ncm",
+      "codigo": "85395200"
+    },
+    {
+      "nome": "Panela",
+      "termos": [
+        "panela de inox",
+        "jogo de panelas"
+      ],
+      "tipo": "ncm",
+      "codigo": "73239300"
+    },
+    {
+      "nome": "Copo",
+      "termos": [
+        "copo de vidro"
+      ],
+      "tipo": "ncm",
+      "codigo": "70133700"
+    },
+    {
       "nome": "Sofá",
       "termos": [
-        "móveis",
         "poltrona",
         "estofado"
       ],
@@ -1389,24 +4088,152 @@
       "codigo": "94016100"
     },
     {
-      "nome": "Guarda-roupa",
+      "nome": "Cama ou guarda-roupa",
       "termos": [
-        "móveis",
-        "armário de quarto",
-        "cama de madeira"
+        "cama de casal",
+        "cama de solteiro",
+        "guarda-roupa",
+        "armário de quarto"
       ],
       "tipo": "ncm",
       "codigo": "94035000"
     },
     {
+      "nome": "Colchão",
+      "termos": [
+        "colchão de espuma"
+      ],
+      "tipo": "ncm",
+      "codigo": "94042100"
+    },
+    {
+      "nome": "Travesseiro",
+      "termos": [
+        "almofada"
+      ],
+      "tipo": "ncm",
+      "codigo": "94049000"
+    },
+    {
+      "nome": "Edredom",
+      "termos": [
+        "colcha"
+      ],
+      "tipo": "ncm",
+      "codigo": "94044000"
+    },
+    {
+      "nome": "Lençol",
+      "termos": [
+        "roupa de cama",
+        "jogo de cama"
+      ],
+      "tipo": "ncm",
+      "codigo": "63022100"
+    },
+    {
+      "nome": "Toalha",
+      "termos": [
+        "toalha de banho"
+      ],
+      "tipo": "ncm",
+      "codigo": "63026000"
+    },
+    {
+      "nome": "Cadeira",
+      "termos": [
+        "cadeira de madeira",
+        "banco de madeira"
+      ],
+      "tipo": "ncm",
+      "codigo": "94016900"
+    },
+    {
+      "nome": "Mesa",
+      "termos": [
+        "mesa de jantar",
+        "escrivaninha",
+        "estante",
+        "rack",
+        "móveis"
+      ],
+      "tipo": "ncm",
+      "codigo": "94036000"
+    },
+    {
       "nome": "Brinquedo",
       "termos": [
-        "brinquedos",
         "boneca",
         "jogo infantil"
       ],
       "tipo": "ncm",
       "codigo": "95030099"
+    },
+    {
+      "nome": "Livro",
+      "termos": [
+        "livro impresso",
+        "apostila impressa"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Livro impresso",
+          "codigo": "49019900",
+          "cClassTrib": "410008"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "49019900",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Jornal ou revista",
+      "termos": [
+        "jornal",
+        "revista",
+        "periódico"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Jornal, revista ou outro periódico",
+          "codigo": "49029000",
+          "cClassTrib": "410008"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "49029000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Caderno",
+      "termos": [
+        "caderno escolar",
+        "material escolar"
+      ],
+      "tipo": "ncm",
+      "codigo": "48202000"
+    },
+    {
+      "nome": "Caneta",
+      "termos": [
+        "caneta esferográfica"
+      ],
+      "tipo": "ncm",
+      "codigo": "96081000"
+    },
+    {
+      "nome": "Bicicleta",
+      "termos": [
+        "bike"
+      ],
+      "tipo": "ncm",
+      "codigo": "87120010"
     },
     {
       "nome": "Ração para pet",
@@ -1425,7 +4252,16 @@
         "material de construção"
       ],
       "tipo": "ncm",
-      "codigo": "25232910"
+      "codigo": "25232910",
+      "cClassTrib": "000001"
+    },
+    {
+      "nome": "Tijolo",
+      "termos": [
+        "tijolo baiano"
+      ],
+      "tipo": "ncm",
+      "codigo": "69041000"
     },
     {
       "nome": "Piso cerâmico",
@@ -1465,6 +4301,64 @@
       "codigo": "87112010"
     },
     {
+      "nome": "Pneu",
+      "termos": [
+        "pneu de carro"
+      ],
+      "tipo": "ncm",
+      "codigo": "40111000"
+    },
+    {
+      "nome": "Gasolina",
+      "termos": [
+        "gasolina comum",
+        "gasolina aditivada"
+      ],
+      "tipo": "ncm",
+      "codigo": "27101259",
+      "combustivel": true
+    },
+    {
+      "nome": "Diesel",
+      "termos": [
+        "óleo diesel",
+        "diesel S10"
+      ],
+      "tipo": "ncm",
+      "codigo": "27101921",
+      "combustivel": true
+    },
+    {
+      "nome": "Etanol",
+      "termos": [
+        "álcool combustível",
+        "etanol hidratado"
+      ],
+      "tipo": "ncm",
+      "codigo": "22071090",
+      "combustivel": true
+    },
+    {
+      "nome": "Gás de cozinha",
+      "termos": [
+        "GLP",
+        "botijão",
+        "gás"
+      ],
+      "tipo": "ncm",
+      "codigo": "27111910",
+      "combustivel": true
+    },
+    {
+      "nome": "Energia elétrica",
+      "termos": [
+        "conta de luz",
+        "energia"
+      ],
+      "tipo": "ncm",
+      "codigo": "27160000"
+    },
+    {
       "nome": "Mensalidade escolar",
       "termos": [
         "escola",
@@ -1475,12 +4369,34 @@
       "codigo": "122012000"
     },
     {
-      "nome": "Creche ou pré-escola",
+      "nome": "Ensino médio",
       "termos": [
-        "creche",
-        "pré-escola",
-        "educação infantil",
+        "segundo grau"
+      ],
+      "tipo": "nbs",
+      "codigo": "122013000"
+    },
+    {
+      "nome": "Curso técnico",
+      "termos": [
+        "ensino técnico"
+      ],
+      "tipo": "nbs",
+      "codigo": "122020000"
+    },
+    {
+      "nome": "Creche",
+      "termos": [
         "berçário"
+      ],
+      "tipo": "nbs",
+      "codigo": "122011100"
+    },
+    {
+      "nome": "Pré-escola",
+      "termos": [
+        "educação infantil",
+        "jardim de infância"
       ],
       "tipo": "nbs",
       "codigo": "122011200"
@@ -1506,6 +4422,16 @@
       "codigo": "122051300"
     },
     {
+      "nome": "Curso livre",
+      "termos": [
+        "treinamento",
+        "autoescola",
+        "aulas de direção"
+      ],
+      "tipo": "nbs",
+      "codigo": "122051900"
+    },
+    {
       "nome": "Consulta médica",
       "termos": [
         "médico",
@@ -1514,6 +4440,20 @@
       ],
       "tipo": "nbs",
       "codigo": "123012100"
+    },
+    {
+      "nome": "Médico especialista",
+      "termos": [
+        "pediatra",
+        "cardiologista",
+        "dermatologista",
+        "ginecologista",
+        "oftalmologista",
+        "ortopedista",
+        "psiquiatra"
+      ],
+      "tipo": "nbs",
+      "codigo": "123012200"
     },
     {
       "nome": "Dentista",
@@ -1542,6 +4482,92 @@
       ],
       "tipo": "nbs",
       "codigo": "123019200"
+    },
+    {
+      "nome": "Enfermagem",
+      "termos": [
+        "enfermeiro",
+        "enfermeira"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019100"
+    },
+    {
+      "nome": "Nutricionista",
+      "termos": [
+        "nutrição",
+        "consulta com nutricionista"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019900",
+      "cClassTrib": "200029"
+    },
+    {
+      "nome": "Fonoaudiólogo",
+      "termos": [
+        "fonoaudiologia",
+        "fonoaudióloga"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019900",
+      "cClassTrib": "200029"
+    },
+    {
+      "nome": "Vacinação",
+      "termos": [
+        "vacina aplicada",
+        "clínica de vacinação"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019900",
+      "cClassTrib": "200029"
+    },
+    {
+      "nome": "Cuidador de idosos",
+      "termos": [
+        "cuidadora de idosos",
+        "acompanhante de idoso"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019900",
+      "cClassTrib": "200029"
+    },
+    {
+      "nome": "Cirurgia",
+      "termos": [
+        "centro cirúrgico"
+      ],
+      "tipo": "nbs",
+      "codigo": "123011100"
+    },
+    {
+      "nome": "Exame de imagem",
+      "termos": [
+        "raio-x",
+        "ultrassom",
+        "tomografia",
+        "ressonância"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019400"
+    },
+    {
+      "nome": "Ambulância",
+      "termos": [
+        "remoção de paciente"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019600"
+    },
+    {
+      "nome": "Funerária",
+      "termos": [
+        "funeral",
+        "cremação",
+        "velório"
+      ],
+      "tipo": "nbs",
+      "codigo": "126030000"
     },
     {
       "nome": "Exame de laboratório",
@@ -1634,6 +4660,48 @@
       ]
     },
     {
+      "nome": "Arquiteto",
+      "termos": [
+        "arquitetura",
+        "projeto de arquitetura"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Arquiteto, ou sociedade de sócios profissionais que cumpre os requisitos da lei",
+          "codigo": "114021200",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "114021200",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Engenheiro",
+      "termos": [
+        "engenharia",
+        "projeto de engenharia",
+        "agrônomo",
+        "engenheiro agrônomo"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Engenheiro, ou sociedade de sócios profissionais que cumpre os requisitos da lei",
+          "codigo": "114032110",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "114032110",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
       "nome": "Academia",
       "termos": [
         "academia de ginástica",
@@ -1687,6 +4755,14 @@
         "refeição",
         "almoço",
         "comida",
+        "marmita",
+        "marmitex",
+        "quentinha",
+        "pizza",
+        "hambúrguer",
+        "lanche",
+        "salgado",
+        "buffet",
         "bar"
       ],
       "tipo": "nbs",
@@ -1769,7 +4845,6 @@
     {
       "nome": "Táxi",
       "termos": [
-        "taxi",
         "corrida de táxi"
       ],
       "tipo": "nbs",
@@ -1820,7 +4895,7 @@
       "termos": [
         "aluguel",
         "aluguel de casa",
-        "aluguel de sala"
+        "aluguel de apartamento"
       ],
       "tipo": "nbs",
       "opcoes": [
@@ -1837,6 +4912,33 @@
         {
           "rotulo": "Venda comum, sem redução",
           "codigo": "110021000",
+          "cClassTrib": "000001"
+        }
+      ],
+      "aviso": "Pessoa física com poucos imóveis alugados pode não pagar nada (LC 214/2025, art. 251)."
+    },
+    {
+      "nome": "Aluguel de sala ou loja",
+      "termos": [
+        "aluguel de sala",
+        "aluguel comercial",
+        "aluguel de galpão"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Aluguel cobrado por contribuinte do IBS e da CBS no regime regular",
+          "codigo": "110022000",
+          "cClassTrib": "200027"
+        },
+        {
+          "rotulo": "Imóvel em projeto aprovado de reabilitação urbana",
+          "codigo": "110022000",
+          "cClassTrib": "200026"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "110022000",
           "cClassTrib": "000001"
         }
       ],
@@ -1894,6 +4996,41 @@
       "codigo": "118031000"
     },
     {
+      "nome": "Estacionamento",
+      "termos": [
+        "vaga de garagem",
+        "valet"
+      ],
+      "tipo": "nbs",
+      "codigo": "106043000"
+    },
+    {
+      "nome": "Lavanderia",
+      "termos": [
+        "lavagem de roupa"
+      ],
+      "tipo": "nbs",
+      "codigo": "126011000"
+    },
+    {
+      "nome": "Publicidade",
+      "termos": [
+        "propaganda",
+        "marketing",
+        "agência de publicidade"
+      ],
+      "tipo": "nbs",
+      "codigo": "114061100"
+    },
+    {
+      "nome": "Jardinagem",
+      "termos": [
+        "jardineiro"
+      ],
+      "tipo": "nbs",
+      "codigo": "118067000"
+    },
+    {
       "nome": "Pedreiro",
       "termos": [
         "alvenaria",
@@ -1948,6 +5085,26 @@
         {
           "rotulo": "Venda comum, sem redução",
           "codigo": "101061100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Encanador",
+      "termos": [
+        "bombeiro hidráulico",
+        "instalação hidráulica"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Serviço de construção civil em imóvel, por empresa do regime regular",
+          "codigo": "101062100",
+          "cClassTrib": "200046"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "101062100",
           "cClassTrib": "000001"
         }
       ]

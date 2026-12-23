@@ -1,55 +1,42 @@
-mod apoio;
+mod aliquota_nominal;
+mod aliquotas_da_base;
+mod arredondamento;
 mod componentes;
 mod compra;
-mod consultas;
+mod documento;
+mod enquadramento;
+mod enquadramento_seletivo;
+mod formula;
+mod grupo_ibscbs;
 mod item;
 mod memoria;
+mod monofasia;
 mod nomenclatura;
 mod parcela;
 mod seletivo;
 mod sessao;
 mod totais;
-mod tratamentos;
 
-use crate::aliquota_propria::aliquota_aplicavel;
-use crate::base_calculo::{Componentes, Natureza};
-use crate::decimal::Decimal;
-use crate::entrada::{Item, Operacao, Seletivo};
-use crate::erro::ErroDeCalculo;
-use crate::expressao::avaliar;
+use crate::Servico;
+use crate::entrada::{OperacaoLida, raiz_do_calculo};
+use crate::erro::{ErroDeCalculo, Resultado};
 use crate::json::Json;
-use crate::saida::{aliquota, moeda, objeto, quantidade};
-use crate::tabelas::{Base, Linha};
-use apoio::*;
-use componentes::*;
-use compra::*;
-use consultas::*;
-use item::*;
-use memoria::*;
-use nomenclatura::*;
-use parcela::*;
-use seletivo::*;
-pub(crate) use sessao::abrir;
-use totais::*;
-use tratamentos::*;
+use crate::saida::objeto;
+use crate::tabelas::Base;
 
-type R<T> = Result<T, ErroDeCalculo>;
+pub(crate) use nomenclatura::anexo_aceita;
+pub(crate) use sessao::{Sessao, abrir};
 
-const IS: u8 = 1;
-const CBS: u8 = 2;
-const IBS_UF: u8 = 3;
-const IBS_MUN: u8 = 4;
-pub(crate) fn anexo_aceita(base: &Base, campo: &str, codigo: &str, c: &Linha, data: &str) -> bool {
-    nomenclatura::criticar(base, campo, codigo, c, data).is_ok()
-}
+const INICIO_DA_COBRANCA: &str = "2027-01-01";
 
-pub fn calcular(base: &Base, op: &Operacao) -> R<Json> {
-    let mut sessao = abrir(base, op)?;
+pub(crate) const SERVICO: Servico =
+    Servico { ler: raiz_do_calculo, calcular: |base, raiz| calcular(base, &OperacaoLida::validada(raiz)?) };
+
+fn calcular(base: &Base, operacao: &OperacaoLida) -> Resultado<Json> {
+    let mut sessao = abrir(base, operacao)?;
     let mut objetos = Vec::new();
-    for item in &op.itens {
-        if item.nulo {
-            return Err(ErroDeCalculo::interno(""));
-        }
+    for item in &operacao.itens {
+        let Some(item) = item else { return Err(ErroDeCalculo::interno("")) };
         let tributos = sessao.item(item)?;
         objetos.push((
             item.numero,
@@ -60,10 +47,10 @@ pub fn calcular(base: &Base, op: &Operacao) -> R<Json> {
             ]),
         ));
     }
-    objetos.sort_by_key(|o| o.0);
+    objetos.sort_by_key(|(numero, _)| *numero);
     Ok(objeto(vec![
-        ("oper", sessao.oper(op)),
-        ("objetos", Some(Json::Lista(objetos.into_iter().map(|o| o.1).collect()))),
+        ("oper", sessao.oper(operacao)?),
+        ("objetos", Some(Json::Lista(objetos.into_iter().map(|(_, calculado)| calculado).collect()))),
         ("total", Some(objeto(vec![("tribCalc", Some(sessao.total()))]))),
     ]))
 }

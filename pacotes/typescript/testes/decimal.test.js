@@ -3,10 +3,21 @@ import { test } from "node:test";
 import { Decimal } from "../dist/nucleo/decimal.js";
 
 const d = (texto) => Decimal.de(texto);
-const escrito = (v) => v.simples();
+const escrito = (v) => v.textoPlano();
 
 test("empates vão para o par, também nos negativos", () => {
-  const casos = [["0.125", "0.12"], ["0.135", "0.14"], ["-0.125", "-0.12"], ["-0.135", "-0.14"], ["0.005", "0.00"], ["0.015", "0.02"], ["-0.005", "0.00"], ["-0.015", "-0.02"], ["0.1250000000000000000000000000000001", "0.13"], ["-0.1250000000000000000000000000000001", "-0.13"]];
+  const casos = [
+    ["0.125", "0.12"],
+    ["0.135", "0.14"],
+    ["-0.125", "-0.12"],
+    ["-0.135", "-0.14"],
+    ["0.005", "0.00"],
+    ["0.015", "0.02"],
+    ["-0.005", "0.00"],
+    ["-0.015", "-0.02"],
+    ["0.1250000000000000000000000000000001", "0.13"],
+    ["-0.1250000000000000000000000000000001", "-0.13"],
+  ];
   for (const [entrada, saida] of casos) assert.equal(escrito(d(entrada).comEscala(2)), saida, entrada);
   assert.equal(escrito(d("2.5").comEscala(0)), "2");
   assert.equal(escrito(d("-2.5").comEscala(0)), "-2");
@@ -43,5 +54,18 @@ test("soma, subtração e multiplicação são exatas", () => {
 test("divisão por zero e textos inválidos são recusados", () => {
   assert.throws(() => d("1").dividir(d("0")), RangeError);
   assert.throws(() => d("0").dividir(d("0")), RangeError);
-  for (const texto of ["", ".", "NaN", "Infinity", "0x10", "1_000", "1,5", " 1", "1e", "1e1000000000", "1".repeat(5000)]) assert.throws(() => d(texto), RangeError, texto.slice(0, 20));
+  for (const texto of [
+    "",
+    ".",
+    "NaN",
+    "Infinity",
+    "0x10",
+    "1_000",
+    "1,5",
+    " 1",
+    "1e",
+    "1e1000000000",
+    "1".repeat(5000),
+  ])
+    assert.throws(() => d(texto), RangeError, texto.slice(0, 20));
 });

@@ -1,117 +1,102 @@
-import { aliquotaPadrao } from "../calculo/aliquota-padrao.js";
-import { TRIBUTO, ufPorSigla } from "../calculo/consultas-base.js";
+import { numeroExato } from "../base/saida.js";
+import { aliquotaPadrao } from "../calculo/aliquotas-do-tributo.js";
+import { ufPorSigla } from "../calculo/local.js";
+import { TRIBUTO } from "../calculo/situacoes.js";
 import { Decimal } from "../nucleo/decimal.js";
-import { erroCampo } from "../nucleo/erros.js";
+import { erroCampo, referenciaNula } from "../nucleo/erros.js";
 import { aliquotaPublicada, moeda, paraFracao, paraPercentual } from "../nucleo/formato.js";
-import type { Base } from "../nucleo/tabelas.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { SaidaPedagio, TotalTributoPedagio, TributoTrecho } from "../tipos.js";
 import type { OperacaoPedagio, TrechoPedagio } from "./formas.js";
 import { ratear } from "./rateio.js";
-import { numeroExato } from "../base/saida.js";
 
-export interface TributoTrecho {
-  aliquota: number;
-  aliquotaEfetiva: number;
-  tributoCalculado: number;
+interface Percurso {
+  trechos: TrechoPedagio[];
+  extensaoTotal: Decimal;
+  baseCalculo: Decimal;
 }
 
-export interface TotalTributoPedagio {
-  baseCalculo: string;
-  valorApurado: string;
-  valorDevido: string;
-  valorTributo: string;
-}
-
-export interface SaidaPedagio {
-  baseCalculo: number;
-  cClassTrib: string;
-  cst: string;
-  dataHoraEmissao: string;
-  extensaoTotal: number;
-  municipioOrigem: number;
-  total: { cbsTotal: TotalTributoPedagio; ibsEstadualTotal: TotalTributoPedagio; ibsMunicipalTotal: TotalTributoPedagio };
-  trechos: {
-    baseCalculo: number;
-    cbs: TributoTrecho;
-    extensaoTrecho: number;
-    ibsEstadual: TributoTrecho;
-    ibsMunicipal: TributoTrecho;
-    municipio: number;
-    numero: number;
-    uf: string;
-  }[];
-  ufMunicipioOrigem: string;
-}
-
-const numero = (v: Decimal): number => numeroExato(v) as number;
-
-function validarMunicipio(b: Base, municipio: number, uf: string): void {
-  const m = b.um("municipios", "codigo", municipio);
-  if (!m) throw b.erro("MunicipioNaoEncontrado", municipio);
-  if (m["uf"] !== ufPorSigla(b, uf)) throw b.erro("MunicipioNaoPertencente", municipio, uf);
-}
-
-function ratearTributo(trechos: TrechoPedagio[], aliquotas: Decimal[], base: Decimal, extensaoTotal: Decimal) {
-  const parcelas = ratear(trechos.map((t, i) => base.vezes(aliquotas[i]!).vezes(t.extensao).dividir(extensaoTotal)));
-  const linhas = trechos.map((t, i): TributoTrecho => ({
-    aliquota: numero(paraPercentual(aliquotas[i]!)),
-    aliquotaEfetiva: numero(aliquotaPublicada(paraPercentual(aliquotas[i]!.vezes(t.extensao).dividir(extensaoTotal)))),
-    tributoCalculado: numero(parcelas[i]!),
-  }));
-  return { linhas, soma: parcelas.reduce((s, v) => s.mais(v), Decimal.ZERO) };
-}
-
-export function calcularPedagio(b: Base, op: OperacaoPedagio): SaidaPedagio {
-  const informados: NonNullable<(typeof op.trechos)[number]>[] = [];
-  const vistos = new Set<number>();
-  for (const t of op.trechos) {
-    if (!t) throw new TypeError();
-    if (vistos.has(t.numero)) throw erroCampo(`Número de trecho duplicado: ${t.numero}`);
-    vistos.add(t.numero);
-    informados.push(t);
-  }
-
-  validarMunicipio(b, op.codigoMunicipioOrigem, op.ufMunicipioOrigem);
-  for (const t of informados) validarMunicipio(b, t.municipio, t.uf);
-
-  const trechos = [...informados].sort((x, y) => x.numero - y.numero);
-  const extensaoTotal = informados.reduce((s, t) => s.mais(t.extensao), Decimal.ZERO);
-  const data = op.dataHoraEmissao.slice(0, 10);
-  const aliquota = (tributo: number, codigoUf: number | null, municipio: number | null): Decimal => paraFracao(aliquotaPadrao(b, tributo, codigoUf, municipio, data));
-  const aliquotas = trechos.map((t) => ({
-    cbs: aliquota(TRIBUTO.CBS, null, null),
-    ibsEstadual: aliquota(TRIBUTO.IBSUF, ufPorSigla(b, t.uf)!, null),
-    ibsMunicipal: aliquota(TRIBUTO.IBSMUN, null, t.municipio),
-  }));
-  const ratearPor = (qual: "cbs" | "ibsEstadual" | "ibsMunicipal") =>
-    ratearTributo(trechos, aliquotas.map((a) => a[qual]), op.baseCalculo, extensaoTotal);
-  const cbs = ratearPor("cbs");
-  const ibsEstadual = ratearPor("ibsEstadual");
-  const ibsMunicipal = ratearPor("ibsMunicipal");
-  const total = (soma: Decimal): TotalTributoPedagio => ({
-    baseCalculo: moeda(op.baseCalculo),
-    valorApurado: moeda(soma),
-    valorDevido: moeda(soma),
-    valorTributo: moeda(soma),
+function trechosSemRepeticao({ trechos }: OperacaoPedagio): TrechoPedagio[] {
+  const numeros = new Set<number>();
+  return trechos.map((trecho) => {
+    if (!trecho) throw referenciaNula();
+    if (numeros.has(trecho.numero)) throw erroCampo(`Número de trecho duplicado: ${trecho.numero}`);
+    numeros.add(trecho.numero);
+    return trecho;
   });
+}
+
+function validarMunicipio(tabelas: TabelasDoMotor, codigo: number, uf: string): void {
+  const municipio = tabelas.um("municipios", "codigo", codigo);
+  if (!municipio) throw tabelas.erro("MunicipioNaoEncontrado", codigo);
+  if (municipio.uf !== ufPorSigla(tabelas, uf)) throw tabelas.erro("MunicipioNaoPertencente", codigo, uf);
+}
+
+function aliquotasDoTrecho(tabelas: TabelasDoMotor, { uf, municipio }: TrechoPedagio, data: string) {
+  const fracao = (tributo: number, codigoUf: number | null, doMunicipio: number | null): Decimal =>
+    paraFracao(aliquotaPadrao(tabelas, tributo, { codigoUf, municipio: doMunicipio }, data));
+  return {
+    cbs: fracao(TRIBUTO.CBS, null, null),
+    ibsEstadual: fracao(TRIBUTO.IBSUF, ufPorSigla(tabelas, uf)!, null),
+    ibsMunicipal: fracao(TRIBUTO.IBSMUN, null, municipio),
+  };
+}
+
+function ratearTributo({ trechos, extensaoTotal, baseCalculo }: Percurso, aliquotas: Decimal[]) {
+  const proporcional = (valor: Decimal, { extensao }: TrechoPedagio): Decimal =>
+    valor.vezes(extensao).dividir(extensaoTotal);
+  const parcelas = ratear(trechos.map((trecho, i) => proporcional(baseCalculo.vezes(aliquotas[i]!), trecho)));
+  const porTrecho = trechos.map((trecho, i): TributoTrecho => ({
+    aliquota: numeroExato(paraPercentual(aliquotas[i]!)),
+    aliquotaEfetiva: numeroExato(aliquotaPublicada(proporcional(paraPercentual(aliquotas[i]!), trecho))),
+    tributoCalculado: numeroExato(parcelas[i]!),
+  }));
+  return { porTrecho, soma: Decimal.somar(parcelas) };
+}
+
+function totalDoTributo(baseCalculo: Decimal, soma: Decimal): TotalTributoPedagio {
+  const valor = moeda(soma);
+  return { baseCalculo: moeda(baseCalculo), valorApurado: valor, valorDevido: valor, valorTributo: valor };
+}
+
+export function calcularPedagio(tabelas: TabelasDoMotor, operacao: OperacaoPedagio): SaidaPedagio {
+  const { baseCalculo, codigoMunicipioOrigem, ufMunicipioOrigem, dataHoraEmissao } = operacao;
+  const informados = trechosSemRepeticao(operacao);
+  validarMunicipio(tabelas, codigoMunicipioOrigem, ufMunicipioOrigem);
+  for (const { municipio, uf } of informados) validarMunicipio(tabelas, municipio, uf);
+
+  const trechos = [...informados].sort((primeiro, segundo) => primeiro.numero - segundo.numero);
+  const extensaoTotal = Decimal.somar(trechos.map(({ extensao }) => extensao));
+  const data = dataHoraEmissao.slice(0, 10);
+  const aliquotas = trechos.map((trecho) => aliquotasDoTrecho(tabelas, trecho, data));
+  const percurso = { trechos, extensaoTotal, baseCalculo };
+  const doTributo = (tributo: keyof (typeof aliquotas)[number]) => aliquotas.map((doTrecho) => doTrecho[tributo]);
+  const cbs = ratearTributo(percurso, doTributo("cbs"));
+  const ibsEstadual = ratearTributo(percurso, doTributo("ibsEstadual"));
+  const ibsMunicipal = ratearTributo(percurso, doTributo("ibsMunicipal"));
 
   return {
-    baseCalculo: numero(op.baseCalculo),
-    cClassTrib: op.cClassTrib,
-    cst: op.cst,
-    dataHoraEmissao: op.dataHoraEmissao.replace(/[+-]00:00$/, "Z"),
-    extensaoTotal: numero(extensaoTotal),
-    municipioOrigem: op.codigoMunicipioOrigem,
-    total: { cbsTotal: total(cbs.soma), ibsEstadualTotal: total(ibsEstadual.soma), ibsMunicipalTotal: total(ibsMunicipal.soma) },
-    trechos: trechos.map((t, i) => ({
-      baseCalculo: numero(op.baseCalculo),
-      cbs: cbs.linhas[i]!,
-      extensaoTrecho: numero(t.extensao),
-      ibsEstadual: ibsEstadual.linhas[i]!,
-      ibsMunicipal: ibsMunicipal.linhas[i]!,
-      municipio: t.municipio,
-      numero: t.numero,
-      uf: t.uf,
+    baseCalculo: numeroExato(baseCalculo),
+    cClassTrib: operacao.cClassTrib,
+    cst: operacao.cst,
+    dataHoraEmissao: dataHoraEmissao.replace(/[+-]00:00$/, "Z"),
+    extensaoTotal: numeroExato(extensaoTotal),
+    municipioOrigem: codigoMunicipioOrigem,
+    total: {
+      cbsTotal: totalDoTributo(baseCalculo, cbs.soma),
+      ibsEstadualTotal: totalDoTributo(baseCalculo, ibsEstadual.soma),
+      ibsMunicipalTotal: totalDoTributo(baseCalculo, ibsMunicipal.soma),
+    },
+    trechos: trechos.map((trecho, i) => ({
+      baseCalculo: numeroExato(baseCalculo),
+      cbs: cbs.porTrecho[i]!,
+      extensaoTrecho: numeroExato(trecho.extensao),
+      ibsEstadual: ibsEstadual.porTrecho[i]!,
+      ibsMunicipal: ibsMunicipal.porTrecho[i]!,
+      municipio: trecho.municipio,
+      numero: trecho.numero,
+      uf: trecho.uf,
     })),
-    ufMunicipioOrigem: op.ufMunicipioOrigem,
+    ufMunicipioOrigem,
   };
 }

@@ -1,4 +1,5 @@
 use reforma_tributaria::Calculadora;
+use reforma_tributaria::json::Json;
 
 const PEDAGIO: &str = "/api/calculadora/pedagio";
 const ROTAS: [&str; 2] = ["/api/calculadora/regime-geral", PEDAGIO];
@@ -108,5 +109,22 @@ fn corpo_limitado_a_4_mib_em_utf8() {
         assert!(!cheio.corpo.contains("grande demais"), "{rota}");
         recusada_por(rota, &corpo(&"x".repeat(folga + 1)), "Corpo da requisição grande demais");
         recusada_por(rota, &corpo(&"é".repeat(folga / 2 + 1)), "Corpo da requisição grande demais");
+    }
+}
+
+#[test]
+fn surrogate_solto_nao_consome_o_que_vem_depois() {
+    for (escrito, lido) in [
+        (r#""\ud800abc""#, "\u{fffd}abc"),
+        (r#""\ud800\n""#, "\u{fffd}\n"),
+        (r#""\ud800\u0041""#, "\u{fffd}A"),
+        (r#""\ud800""#, "\u{fffd}"),
+        (r#""\ud800\ud83d\ude00""#, "\u{fffd}\u{1f600}"),
+        (r#""\udc00x""#, "\u{fffd}x"),
+    ] {
+        assert_eq!(Json::ler(escrito), Ok(Json::texto(lido)), "{escrito}");
+    }
+    for invalido in [r#""\ud800\u12""#, r#""\ud800\"#] {
+        assert!(Json::ler(invalido).is_err(), "{invalido}");
     }
 }

@@ -1,94 +1,130 @@
 import { Decimal } from "../nucleo/decimal.js";
-import { erroGenerico } from "../nucleo/erros.js";
+import { referenciaNula } from "../nucleo/erros.js";
 import { moedaBr, percentualBr, publicar } from "../nucleo/formato.js";
-import type { Base } from "../nucleo/tabelas.js";
-import * as c from "./consultas-base.js";
-import { classificar, tipoDfe, type Classificado, type Dfe } from "./classificar.js";
-import { memoria } from "./memoria.js";
-import { exibirIbsCbs, montarIbsCbs, type IbsCbs } from "./montagem.js";
-import { calcularSeletivo, type Seletivo } from "./seletivo.js";
-import { totalizar } from "./totais.js";
-import { calcularCbsIbs, type Contexto, type Tributo } from "./tributo.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { CabecalhoDaOperacao, Roc, TributacaoDoItem } from "../tipos.js";
+import { redutorCompraGov } from "./aliquotas-do-tributo.js";
+import { classificar, type Classificado, type ItemCompleto } from "./classificar.js";
+import { lerDocumentoFiscal, type DocumentoFiscal } from "./documento-fiscal.js";
 import type { Item, Operacao } from "./formas.js";
+import { validarLocal } from "./local.js";
+import { memoria } from "./memoria.js";
+import { montarIbsCbs, type PorTributo } from "./montagem.js";
+import { calcularSeletivo } from "./seletivo.js";
+import { TRIBUTO } from "./situacoes.js";
+import { totalizar } from "./totais.js";
+import { calcularTributo, type ContextoDoCalculo, type TributoCalculado } from "./tributo.js";
 
 export interface Objeto {
   nObj: number;
-  tribCalc: { IS: Seletivo | undefined; IBSCBS: IbsCbs };
+  tribCalc: TributacaoDoItem<Decimal>;
   calculoSimulado: boolean;
 }
 
-function memoriaCbsIbs(b: Base, cls: Classificado, t: Tributo | undefined, item: Item, data: string): string {
-  return memoria(b, cls.classificacaoMemoria, cls.tratamentoMemoria, data, (norma) => ({
+export interface ContextoDaOperacao {
+  data: string;
+  documento: DocumentoFiscal | undefined;
+  codigoUf: number;
+}
+
+interface ItemTributado {
+  item: ItemCompleto;
+  classificado: Classificado;
+  tributos: PorTributo<TributoCalculado | undefined>;
+}
+
+function memoriaDoTributo(
+  tabelas: TabelasDoMotor,
+  { item, classificado }: ItemTributado,
+  tributo: TributoCalculado | undefined,
+  data: string,
+): string {
+  return memoria(tabelas, classificado.declarado, data, (norma) => ({
     norma,
-    base_calculo: moedaBr(t ? t.base : item.baseCalculo),
-    aliquota_ad_valorem: percentualBr(t?.aliquota),
-    aliquota_ad_rem: percentualBr(t?.monofasia.padrao?.aliquota),
-    quantidade: item.quantidade!.toString(),
-    unidade: item.unidade!,
-    percentual_reducao: percentualBr(t?.reducao?.pRedAliq),
-    percentual_diferimento: percentualBr(t?.diferimento?.pDif),
-    valor_diferimento: moedaBr(t?.diferimento?.vDif),
+    base_calculo: moedaBr(tributo ? tributo.base : item.baseCalculo),
+    aliquota_ad_valorem: percentualBr(tributo?.aliquota),
+    aliquota_ad_rem: percentualBr(tributo?.monofasia.padrao?.aliquota),
+    quantidade: item.quantidade.toString(),
+    unidade: item.unidade,
+    percentual_reducao: percentualBr(tributo?.reducao?.pRedAliq),
+    percentual_diferimento: percentualBr(tributo?.diferimento?.pDif),
+    valor_diferimento: moedaBr(tributo?.diferimento?.vDif),
     aliquota_desoneracao: percentualBr(null),
     montante_desoneracao: moedaBr(null),
   }));
 }
 
-export function processarItem(b: Base, op: Operacao, item: Item, data: string, dfe: Dfe | undefined, codigoUf: number): Objeto["tribCalc"] {
-  const cls = classificar(b, op, item, data, dfe);
-  const ctx: Contexto = {
-    data,
-    codigoUf,
-    municipio: op.municipio,
-    tpEnteGov: op.gCompraGov?.tpEnteGov,
-    redutorCompraGov: op.gCompraGov ? c.redutorCompraGov(b, data) : Decimal.ZERO,
+function contextoDoCalculo(
+  tabelas: TabelasDoMotor,
+  { municipio, gCompraGov }: Operacao,
+  { data, codigoUf }: ContextoDaOperacao,
+): ContextoDoCalculo {
+  const redutor = gCompraGov ? redutorCompraGov(tabelas, data) : Decimal.ZERO;
+  return { data, codigoUf, municipio, tpEnteGov: gCompraGov?.tpEnteGov, redutorCompraGov: redutor };
+}
+
+export function calcularObjeto(
+  tabelas: TabelasDoMotor,
+  operacao: Operacao,
+  informado: Item,
+  daOperacao: ContextoDaOperacao,
+): Objeto {
+  const { data, documento } = daOperacao;
+  const { classificado, item } = classificar(tabelas, { operacao, item: informado, data, documento });
+  const contexto = contextoDoCalculo(tabelas, operacao, daOperacao);
+  const seletivo = classificado.seletivo && calcularSeletivo(tabelas, item, classificado.seletivo, data);
+  const impostoSeletivo = seletivo?.vIS ?? Decimal.ZERO;
+  const calcular = (tributo: number) =>
+    calcularTributo(tabelas, { tributo, item, classificado, contexto, impostoSeletivo });
+  const tributos = {
+    cbs: calcular(TRIBUTO.CBS),
+    ibsUf: calcular(TRIBUTO.IBSUF),
+    ibsMun: calcular(TRIBUTO.IBSMUN),
   };
-  const seletivo = cls.is ? calcularSeletivo(b, item, cls.is, data) : undefined;
-  const calculado = seletivo?.vIS ?? Decimal.ZERO;
-  const [cbs, uf, mun] = [c.TRIBUTO.CBS, c.TRIBUTO.IBSUF, c.TRIBUTO.IBSMUN].map((t) => calcularCbsIbs(b, t, ctx, item, cls, calculado));
+  const tributado = { item, classificado, tributos };
   const memoriaCalculo = {
-    cbs: memoriaCbsIbs(b, cls, cbs, item, data),
-    ibsUF: memoriaCbsIbs(b, cls, uf, item, data),
-    ibsMun: memoriaCbsIbs(b, cls, mun, item, data),
+    cbs: memoriaDoTributo(tabelas, tributado, tributos.cbs, data),
+    ibsUF: memoriaDoTributo(tabelas, tributado, tributos.ibsUf, data),
+    ibsMun: memoriaDoTributo(tabelas, tributado, tributos.ibsMun, data),
   };
-  return { IS: seletivo, IBSCBS: montarIbsCbs(b, item, cbs, uf, mun, ctx, memoriaCalculo) };
+  const IBSCBS = montarIbsCbs(tabelas, { item, tributos, contexto, memoriaCalculo });
+  const calculoSimulado = item.aliquotasNominais !== undefined;
+  return { nObj: item.numero, tribCalc: { IS: seletivo, IBSCBS }, calculoSimulado };
 }
 
-export function dataAplicavel(b: Base, dhFatoGerador: string | undefined, dataHoraEmissao: string | undefined): string {
-  const dh = dhFatoGerador ?? dataHoraEmissao;
-  if (dh === undefined) throw b.erroCom("DataFatoGeradorNaoInformada", "padrao");
-  return dh.slice(0, 10);
+function dataAplicavel(tabelas: TabelasDoMotor, { dhFatoGerador, dataHoraEmissao }: Operacao): string {
+  const dataHora = dhFatoGerador ?? dataHoraEmissao;
+  if (dataHora === undefined) throw tabelas.erroCom("DataFatoGeradorNaoInformada", "padrao");
+  return dataHora.slice(0, 10);
 }
 
-export function prepararOperacao(b: Base, op: Operacao): { data: string; dfe: Dfe | undefined; codigoUf: number } {
-  op.uf = c.validarLocal(b, op.uf, op.municipio);
-  const data = dataAplicavel(b, op.dhFatoGerador, op.dataHoraEmissao);
-  const dfe = tipoDfe(b, op.tpDoc, data);
-  return { data, dfe, codigoUf: c.ufPorSigla(b, op.uf)! };
+export function prepararOperacao(tabelas: TabelasDoMotor, operacao: Operacao): ContextoDaOperacao {
+  const codigoUf = validarLocal(tabelas, operacao.uf, operacao.municipio);
+  const data = dataAplicavel(tabelas, operacao);
+  const documento = lerDocumentoFiscal(tabelas, operacao.tpDoc, data);
+  return { data, documento, codigoUf };
 }
 
-export function cabecalho(b: Base, op: Operacao, data: string): { gCompraGov: unknown } | undefined {
-  const g = op.gCompraGov;
-  return g ? { gCompraGov: { tpEnteGov: g.tpEnteGov, pRedutor: c.redutorCompraGov(b, data), tpOperGov: g.tpOperGov } } : undefined;
+export function cabecalho(
+  tabelas: TabelasDoMotor,
+  { gCompraGov }: Operacao,
+  data: string,
+): CabecalhoDaOperacao<Decimal> | undefined {
+  if (!gCompraGov) return undefined;
+  const { tpEnteGov, tpOperGov } = gCompraGov;
+  return { gCompraGov: { tpEnteGov, pRedutor: redutorCompraGov(tabelas, data), tpOperGov } };
 }
 
-export function montarRoc(objetos: Objeto[], oper: unknown): unknown {
-  objetos.sort((x, y) => x.nObj - y.nObj);
-  return publicar({
-    oper,
-    objetos: objetos.map((o) => ({ nObj: o.nObj, tribCalc: { IS: o.tribCalc.IS, IBSCBS: exibirIbsCbs(o.tribCalc.IBSCBS) }, calculoSimulado: o.calculoSimulado })),
-    total: { tribCalc: totalizar(objetos) },
+export function montarRoc(objetos: Objeto[], oper: CabecalhoDaOperacao<Decimal> | undefined): Roc {
+  objetos.sort((primeiro, segundo) => primeiro.nObj - segundo.nObj);
+  return publicar<Roc>({ oper, objetos, total: { tribCalc: totalizar(objetos) } });
+}
+
+export function calcularOperacao(tabelas: TabelasDoMotor, operacao: Operacao): Roc {
+  const contexto = prepararOperacao(tabelas, operacao);
+  const objetos = operacao.itens.map((item) => {
+    if (!item) throw referenciaNula();
+    return calcularObjeto(tabelas, operacao, item, contexto);
   });
-}
-
-export function calcularObjeto(b: Base, op: Operacao, item: Item, ctx: ReturnType<typeof prepararOperacao>): Objeto {
-  return { nObj: item.numero, tribCalc: processarItem(b, op, item, ctx.data, ctx.dfe, ctx.codigoUf), calculoSimulado: item.aliquotasNominais !== undefined };
-}
-
-export function calcularOperacao(b: Base, op: Operacao): unknown {
-  const ctx = prepararOperacao(b, op);
-  const objetos = op.itens.map((item) => {
-    if (!item) throw new TypeError();
-    return calcularObjeto(b, op, item, ctx);
-  });
-  return montarRoc(objetos, cabecalho(b, op, ctx.data));
+  return montarRoc(objetos, cabecalho(tabelas, operacao, contexto.data));
 }

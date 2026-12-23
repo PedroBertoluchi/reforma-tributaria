@@ -1,0 +1,52 @@
+namespace Bertoluchi.ReformaTributaria.Motor.SimplesNacional;
+
+internal static class FalhasDoSimples
+{
+    public const string BaseDeCalculoAusente = "VSN-001";
+    public const string BaseDeCalculoInvalida = "VSN-002";
+    public const string SeletivoInvalido = "VSN-003";
+    public const string CbsAusente = "VSN-004";
+    public const string CbsInvalida = "VSN-005";
+    public const string IbsAusente = "VSN-006";
+    public const string IbsInvalido = "VSN-007";
+    public const string NumeroDoItemAusente = "VSN-010";
+    public const string ItensAusentes = "VSN-011";
+    public const string DataInvalida = "VSN-012";
+    public const string IdentificacaoAusente = "VSN-013";
+    public const string TipoDeDocumentoAusente = "VSN-014";
+    public const string DocumentoNaoSuportado = "VSN-015";
+    public const string CrtInvalido = "VSN-016";
+    public const string TipoDeRegimeInvalido = "VSN-017";
+    public const string RegimeIncompativelComCrt = "VSN-018";
+    public const string ForaDoEscopo = "VSN-019";
+    public const string ClassificacaoAusente = "VSN-020";
+    public const string ClassificacaoInexistente = "VSN-021";
+    public const string ClassificacaoNaoAdmitida = "VSN-022";
+    public const string AtividadeIncompativel = "VSN-023";
+    public const string EnteGovernamentalInvalido = "VSN-024";
+    public const string TransicaoSemParametrizacao = "VSN-025";
+    public const string SemParametrizacao = "VSN-026";
+    public const string TratamentoNaoImplementado = "VSN-027";
+    public const string SituacaoDoOptanteInvalida = "VSN-030";
+    public const string RegimeDoIbsCbsInvalido = "VSN-031";
+    public const string RegimeDosTributosInvalido = "VSN-032";
+    public const string CampoDeOutroVocabulario = "VSN-033";
+    public const string QuantidadeDeItensInvalida = "VSN-034";
+    public const string SeletivoNaoPrevisto = "VSN-035";
+    public const string TributacaoDoIss = "VSN-036";
+    public const string RetencaoDoIss = "VSN-037";
+    public const string BeneficioDoIss = "VSN-038";
+    public const string LinhaDeAliquotasAusente = "VSN-039";
+    public const string FatorRAusente = "VSN-040";
+    public const string NcmENbsSimultaneos = "VSN-041";
+    public const string NcmIncompleto = "VSN-042";
+    public const string NbsIncompleto = "VSN-043";
+    public const string NomenclaturaExigida = "VSN-044";
+    public const string NomenclaturaVedada = "VSN-045";
+    public const string NcmNaoAplicavel = "VSN-047";
+    public const string NbsNaoAplicavel = "VSN-048";
+    public const string NcmNaoEncontrado = "VSN-049";
+    public const string NbsNaoEncontrado = "VSN-050";
+    public const string CodigoMalFormado = "VSN-051";
+    public const string FalhaTecnica = "VSN-999";
+}

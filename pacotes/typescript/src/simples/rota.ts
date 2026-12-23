@@ -1,47 +1,39 @@
-import type { Json } from "../nucleo/json.js";
-import type { Base } from "../nucleo/tabelas.js";
+import { assinaturaJava, PACOTE, type Rota } from "../nucleo/rota.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
 import { catalogoSimples } from "./catalogo.js";
-import { totalizar, type Tributos } from "./conta.js";
-import { lerOperacao, type Operacao } from "./entrada.js";
-import { processar } from "./item.js";
-import { prepararAssistido, prepararNaoAssistido, type Preparo } from "./preparo.js";
+import { totalizar, type ParcelasDoItem } from "./conta.js";
+import { lerOperacao, type Item, type Operacao } from "./entrada.js";
+import { processar, type Processado } from "./item.js";
+import { prepararAssistido, prepararNaoAssistido, type ContextoDoSimples, type Preparo } from "./preparo.js";
+import { RecusaSimples } from "./recusa.js";
 import { semAusentes } from "./texto.js";
-import type { ErroSimples, OperacaoSimplesCalculada, SaidaSimples } from "./tipos.js";
+import type { OperacaoSimplesCalculada, ResolucaoAliquotas, SaidaSimples } from "./tipos.js";
 
-export class RecusaSimples {
-  constructor(readonly erros: ErroSimples[]) {}
+const PACOTE_DO_SIMPLES = `${PACOTE}simplesnacional.`;
 
-  corpo(instance: string) {
-    return {
-      type: "about:blank",
-      title: "Erros no processamento do cálculo do Simples Nacional",
-      status: 422,
-      detail: `O cálculo contém ${this.erros.length} erro(s).`,
-      instance,
-      errors: this.erros,
-    };
+function itensInformados({ itens = [] }: Operacao): Item[] {
+  if (itens.includes(null)) {
+    const metodo = `${PACOTE_DO_SIMPLES}model.input.ItemSimplesInput.numero()`;
+    throw new TypeError(`Cannot invoke "${metodo}" because "item" is null`);
   }
+  return itens as Item[];
 }
 
-function montar(entrada: Operacao, { contexto, fonte, avisos }: Preparo): SaidaSimples {
-  if (entrada.itens?.some((i) => i.nulo)) {
-    throw new TypeError('Cannot invoke "br.gov.serpro.rtc.api.simplesnacional.model.input.ItemSimplesInput.numero()" because "item" is null');
-  }
-  const processados = (entrada.itens ?? []).map((item, i) => processar(contexto, fonte, item, i));
-  const resolucaoAliquotas =
-    fonte.tipo === "linha"
-      ? {
-          fatorR: fonte.linhas.fatorR ?? null,
-          indSublimite: fonte.linhas.impedimento,
-          itens: processados.flatMap((p) => p.resolucao ?? []),
-          avisos,
-        }
-      : undefined;
-  processados.sort((a, b) => a.numero - b.numero);
-  const tributos = processados.flatMap((p): Tributos[] => (p.tributos ? [p.tributos] : []));
-  const regimeApuracao = contexto.vocabulario === undefined ? undefined : String(contexto.regime["cd"]);
-  const doRegime = (v: string | undefined): string | undefined => (regimeApuracao === undefined ? undefined : v);
-  const oper = semAusentes<OperacaoSimplesCalculada>({
+function resolucaoDasAliquotas({ fonte, avisos }: Preparo, processados: Processado[]): ResolucaoAliquotas | undefined {
+  if (fonte.tipo !== "linha") return undefined;
+  return {
+    fatorR: fonte.doContribuinte.fatorR ?? null,
+    indSublimite: fonte.doContribuinte.impedimento,
+    itens: processados.flatMap((processado) => processado.resolucao ?? []),
+    avisos,
+  };
+}
+
+function operacaoCalculada(entrada: Operacao, contexto: ContextoDoSimples): OperacaoSimplesCalculada {
+  const regimeApuracao = contexto.vocabulario === undefined ? undefined : contexto.regime.cd;
+  const doRegime = (valor: string | undefined): string | undefined =>
+    regimeApuracao === undefined ? undefined : valor;
+  return semAusentes<OperacaoSimplesCalculada>({
     data: entrada.data!,
     tpDoc: entrada.tpDoc!,
     CRT: entrada.crt,
@@ -52,27 +44,47 @@ function montar(entrada: Operacao, { contexto, fonte, avisos }: Preparo): SaidaS
     tpEnteGov: entrada.tpEnteGov,
     regimeApuracao,
   });
-  return semAusentes<SaidaSimples>({ oper, resolucaoAliquotas, objetos: processados.map((p) => p.objeto), total: totalizar(tributos) });
 }
 
-const PACOTE = "br.gov.serpro.rtc.api.simplesnacional.";
+function montar(entrada: Operacao, preparo: Preparo): SaidaSimples {
+  const { contexto, fonte } = preparo;
+  const processados = itensInformados(entrada).map((item, i) => processar(contexto, fonte, item, i));
+  const resolucaoAliquotas = resolucaoDasAliquotas(preparo, processados);
+  processados.sort((primeiro, segundo) => primeiro.numero - segundo.numero);
+  const parcelas = processados.flatMap((processado): ParcelasDoItem[] =>
+    processado.parcelas ? [processado.parcelas] : [],
+  );
+  return semAusentes<SaidaSimples>({
+    oper: operacaoCalculada(entrada, contexto),
+    resolucaoAliquotas,
+    objetos: processados.map((processado) => processado.objeto),
+    total: totalizar(parcelas),
+  });
+}
 
-function rota(metodo: string, tipoCurto: string, assistido: boolean) {
-  const tipo = `${PACOTE}model.input.${tipoCurto}`;
+function rota(metodo: string, nomeDaEntrada: string, assistido: boolean): Rota {
+  const tipo = `${PACOTE_DO_SIMPLES}model.input.${nomeDaEntrada}`;
+  const preparar = assistido ? prepararAssistido : prepararNaoAssistido;
   return {
-    forma: { nome: tipo, campos: {} },
-    simples: true,
-    assinatura: `org.springframework.http.ResponseEntity<${PACOTE}model.output.ObservabilidadeSimplesDomain> ${PACOTE}controller.SimplesNacionalController.${metodo}(${tipo})`,
-    receber: (json: Json): Operacao => lerOperacao(json, tipo, assistido),
-    executar: (nucleo: Base, entrada: Operacao): SaidaSimples | RecusaSimples => {
-      const preparar = assistido ? prepararAssistido : prepararNaoAssistido;
-      const preparo = preparar(nucleo, catalogoSimples(), entrada);
+    respondeComoSimples: true,
+    assinatura: assinaturaJava(
+      `${PACOTE_DO_SIMPLES}model.output.ObservabilidadeSimplesDomain`,
+      `${PACOTE_DO_SIMPLES}controller.SimplesNacionalController.${metodo}`,
+      tipo,
+    ),
+    receber: (json) => lerOperacao(json, tipo, assistido),
+    executar: (tabelas: TabelasDoMotor, entrada: Operacao): SaidaSimples | RecusaSimples => {
+      const preparo = preparar(tabelas, catalogoSimples(), entrada);
       return Array.isArray(preparo) ? new RecusaSimples(preparo) : montar(entrada, preparo);
     },
   };
 }
 
-export const ROTAS_SIMPLES = {
+export const ROTAS_SIMPLES: Record<string, Rota> = {
   "observabilidade/simples-nacional": rota("calcularTributosSimplesNacional", "OperacaoSimplesInput", true),
-  "observabilidade/simples-nacional/nao-assistido": rota("calcularTributosSimplesNacionalNaoAssistido", "OperacaoSimplesNaoAssistidaInput", false),
+  "observabilidade/simples-nacional/nao-assistido": rota(
+    "calcularTributosSimplesNacionalNaoAssistido",
+    "OperacaoSimplesNaoAssistidaInput",
+    false,
+  ),
 };

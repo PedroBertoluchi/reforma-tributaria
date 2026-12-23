@@ -1,6 +1,6 @@
 {
   "name": "@bertoluchi/reforma-tributaria-componente",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Calculadora da Reforma Tributária pronta para colocar em qualquer site com uma tag HTML",
   "type": "module",
   "license": "MIT",
@@ -25,9 +25,10 @@
   ],
   "scripts": {
     "build": "node scripts/montar.mjs",
-    "test": "node --test testes/*.test.js"
+    "test": "node --test testes/*.test.js",
+    "test:tela": "node testes/tela.e2e.mjs"
   },
   "devDependencies": {
-    "@bertoluchi/reforma-tributaria": "1.0.1"
+    "@bertoluchi/reforma-tributaria": "2.0.0"
   }
 }

@@ -1,7 +1,8 @@
-import type { Valor } from "../tipos.js";
+import type { ErroDeItem, EstadoItem, Valor } from "../tipos.js";
 
 type Codigo = number | string;
 
+/** Item da operação do Simples Nacional. */
 export interface ItemSimples {
   numero: Codigo;
   cAtivSN?: Codigo;
@@ -14,15 +15,18 @@ export interface ItemSimples {
   pCBSSN?: Valor;
 }
 
+/** Item da apuração não assistida, com os campos do ISS. */
 export interface ItemSimplesNaoAssistido extends ItemSimples {
   tribISSQN?: Codigo;
   tpRetISSQN?: Codigo;
   tpBM?: Codigo;
 }
 
+/** Entrada da apuração assistida. */
 export interface OperacaoSimples {
   id: string;
   versao: string;
+  /** Data do fato gerador, AAAA-MM-DD. */
   data: string;
   tpDoc: Codigo;
   CRT: Codigo;
@@ -31,15 +35,18 @@ export interface OperacaoSimples {
   itens: ItemSimples[];
 }
 
+/** Alíquotas efetivas de CBS e IBS, em percentual. */
 export interface ParDeAliquotas {
   pCBSSN?: Valor;
   pIBSSN?: Valor;
 }
 
+/** Alíquotas de um anexo com ISS, com o par sem redistribuição. */
 export interface AnexoComIss extends ParDeAliquotas {
   semRedistribuicaoISS?: ParDeAliquotas;
 }
 
+/** Linha de alíquotas efetivas do contribuinte. */
 export interface AliquotasEfetivas {
   fatorR?: boolean;
   impedimentoSublimite?: boolean;
@@ -50,9 +57,11 @@ export interface AliquotasEfetivas {
   anexoV?: AnexoComIss;
 }
 
+/** Entrada da apuração não assistida. */
 export interface OperacaoSimplesNaoAssistida {
   id: string;
   versao: string;
+  /** Data do fato gerador, AAAA-MM-DD. */
   data: string;
   tpDoc: Codigo;
   CRT?: Codigo;
@@ -65,12 +74,16 @@ export interface OperacaoSimplesNaoAssistida {
   itens: ItemSimplesNaoAssistido[];
 }
 
+/** Modo de apuração do Simples Nacional. */
 export type Apuracao = "assistida" | "naoAssistida";
 
-export type EstadoItemSimples = "CALCULADO" | "NAO_CALCULADO" | "INCONSISTENCIA_ENTRADA" | "NAO_IMPLEMENTADO" | "FALHA_TECNICA";
+/** Resultado do processamento de um item. */
+export type EstadoItemSimples = Exclude<EstadoItem, "CALCULO_SIMULADO"> | "NAO_CALCULADO";
 
+/** Forma do par de alíquotas aplicado. */
 export type TipoAliquota = "SEM_ALIQUOTA" | "PAR_UNICO" | "COM_REDISTRIBUICAO" | "SEM_REDISTRIBUICAO";
 
+/** Regra que escolheu o par de alíquotas. */
 export type RegraAliquota =
   | "DOCUMENTO"
   | "ATIVIDADE_NAO_TRIBUTADA"
@@ -82,6 +95,7 @@ export type RegraAliquota =
   | "ISS_RETIDO"
   | "PADRAO";
 
+/** Desfecho da busca das alíquotas de um item. */
 export type MotivoResolucao =
   | "ATIVIDADE_INADMISSIVEL_NO_DOCUMENTO"
   | "ATIVIDADE_SEM_ANEXO"
@@ -91,19 +105,13 @@ export type MotivoResolucao =
   | "ATIVIDADE_DESCONHECIDA"
   | "ITEM_NAO_IMPLEMENTADO";
 
-export interface ErroSimples {
-  type: string;
-  title: string;
-  code: string;
-  pointer: string;
-  detail: string;
-}
-
+/** Motivo de um item ficar sem cálculo. */
 export interface MotivoNaoCalculo {
   codigo: string;
   descricao: string;
 }
 
+/** Receita bruta e tributos de um item. */
 export interface TributacaoSimples {
   vRBSNitem: string;
   tpRBSN: number;
@@ -120,14 +128,16 @@ export interface TributacaoSimples {
   memoriaCalculo?: { cbs: string; ibs?: string };
 }
 
+/** Item processado, com o estado, os tributos ou os erros. */
 export interface ObjetoSimples {
   nObj: number;
   estadoItem: EstadoItemSimples;
   motivoEstado?: MotivoNaoCalculo;
   tribCalc?: TributacaoSimples;
-  erros?: ErroSimples[];
+  erros?: ErroDeItem[];
 }
 
+/** Alíquotas escolhidas para um item. */
 export interface ResolucaoItem {
   numero: number | null;
   cAtivSN: string | null;
@@ -140,6 +150,7 @@ export interface ResolucaoItem {
   avisos: string[];
 }
 
+/** Alíquotas escolhidas na apuração não assistida. */
 export interface ResolucaoAliquotas {
   fatorR: boolean | null;
   indSublimite: boolean;
@@ -147,6 +158,7 @@ export interface ResolucaoAliquotas {
   avisos: string[];
 }
 
+/** Soma dos itens calculados. */
 export interface TotalSimples {
   vRBSNtot: string;
   vBC?: string;
@@ -158,6 +170,7 @@ export interface TotalSimples {
   totalTributos?: string;
 }
 
+/** Cabeçalho da operação calculada. */
 export interface OperacaoSimplesCalculada {
   data: string;
   tpDoc: string;
@@ -170,6 +183,7 @@ export interface OperacaoSimplesCalculada {
   regimeApuracao?: string;
 }
 
+/** Resultado do Simples Nacional. */
 export interface SaidaSimples {
   oper: OperacaoSimplesCalculada;
   resolucaoAliquotas?: ResolucaoAliquotas;

@@ -1,39 +1,57 @@
 import { Decimal } from "../nucleo/decimal.js";
-import type { Grupo, Parte } from "./montagem.js";
+import type { GrupoIbsCbs, GrupoMonofasico, TotalDaOperacao } from "../tipos.js";
 import type { Objeto } from "./regime-geral.js";
 
-const { ZERO } = Decimal;
-const soma = (valores: (Decimal | undefined)[]): Decimal => valores.reduce<Decimal>((t, v) => (v ? t.mais(v) : t), ZERO);
+const { ZERO, somar } = Decimal;
 
-export function totalizar(objetos: Objeto[]): unknown {
-  const seletivos = objetos.map((o) => o.tribCalc.IS).filter((s) => s !== undefined);
-  const grupos = objetos.map((o) => o.tribCalc.IBSCBS.gIBSCBS).filter((g): g is Grupo => g !== undefined);
-  const monos = objetos.map((o) => o.tribCalc.IBSCBS.gIBSCBSMono).filter((m) => m !== undefined);
-  const parte = (partes: (Parte | undefined)[], sigla: string): Record<string, Decimal> => ({
-    vDif: soma(partes.map((p) => p?.gDif?.vDif)),
-    vDevTrib: ZERO,
-    ["v" + sigla]: soma(partes.map((p) => p?.devido)),
-  });
+type Total = TotalDaOperacao<Decimal>["tribCalc"];
+type TotalDoIbsCbs = Total["IBSCBSTot"];
+
+function totalDoIbsCbs(grupos: GrupoIbsCbs<Decimal>[]): Omit<TotalDoIbsCbs, "gMono"> {
   return {
-    ISTot: seletivos.length ? { vIS: soma(seletivos.map((s) => s.vIS)) } : undefined,
-    IBSCBSTot: {
-      vBCIBSCBS: soma(grupos.map((g) => g.vBC)),
-      gIBS: {
-        gIBSUF: parte(grupos.map((g) => g.gIBSUF), "IBSUF"),
-        gIBSMun: parte(grupos.map((g) => g.gIBSMun), "IBSMun"),
-        vIBS: soma(grupos.map((g) => g.vIBS)),
-        vCredPres: ZERO,
-        vCredPresCondSus: ZERO,
+    vBCIBSCBS: somar(grupos.map((grupo) => grupo.vBC)),
+    gIBS: {
+      gIBSUF: {
+        vDif: somar(grupos.map((grupo) => grupo.gIBSUF?.gDif?.vDif)),
+        vDevTrib: ZERO,
+        vIBSUF: somar(grupos.map((grupo) => grupo.gIBSUF?.vIBSUF)),
       },
-      gCBS: { ...parte(grupos.map((g) => g.gCBS), "CBS"), vCredPres: ZERO, vCredPresCondSus: ZERO },
-      gMono: {
-        vIBSMono: soma(monos.map((m) => m.gMonoPadrao?.["vIBSMono"])),
-        vCBSMono: soma(monos.map((m) => m.gMonoPadrao?.["vCBSMono"])),
-        vIBSMonoReten: soma(monos.map((m) => m.gMonoReten?.["vIBSMonoReten"])),
-        vCBSMonoReten: soma(monos.map((m) => m.gMonoReten?.["vCBSMonoReten"])),
-        vIBSMonoRet: soma(monos.map((m) => m.gMonoRet?.["vIBSMonoRet"])),
-        vCBSMonoRet: soma(monos.map((m) => m.gMonoRet?.["vCBSMonoRet"])),
+      gIBSMun: {
+        vDif: somar(grupos.map((grupo) => grupo.gIBSMun?.gDif?.vDif)),
+        vDevTrib: ZERO,
+        vIBSMun: somar(grupos.map((grupo) => grupo.gIBSMun?.vIBSMun)),
       },
+      vIBS: somar(grupos.map((grupo) => grupo.vIBS)),
+      vCredPres: ZERO,
+      vCredPresCondSus: ZERO,
     },
+    gCBS: {
+      vDif: somar(grupos.map((grupo) => grupo.gCBS?.gDif?.vDif)),
+      vDevTrib: ZERO,
+      vCBS: somar(grupos.map((grupo) => grupo.gCBS?.vCBS)),
+      vCredPres: ZERO,
+      vCredPresCondSus: ZERO,
+    },
+  };
+}
+
+function totalMonofasico(monofasicos: GrupoMonofasico<Decimal>[]): TotalDoIbsCbs["gMono"] {
+  return {
+    vIBSMono: somar(monofasicos.map((mono) => mono.gMonoPadrao?.vIBSMono)),
+    vCBSMono: somar(monofasicos.map((mono) => mono.gMonoPadrao?.vCBSMono)),
+    vIBSMonoReten: somar(monofasicos.map((mono) => mono.gMonoReten?.vIBSMonoReten)),
+    vCBSMonoReten: somar(monofasicos.map((mono) => mono.gMonoReten?.vCBSMonoReten)),
+    vIBSMonoRet: somar(monofasicos.map((mono) => mono.gMonoRet?.vIBSMonoRet)),
+    vCBSMonoRet: somar(monofasicos.map((mono) => mono.gMonoRet?.vCBSMonoRet)),
+  };
+}
+
+export function totalizar(objetos: Objeto[]): Total {
+  const seletivos = objetos.map((objeto) => objeto.tribCalc.IS).filter((seletivo) => seletivo !== undefined);
+  const grupos = objetos.map((objeto) => objeto.tribCalc.IBSCBS.gIBSCBS).filter((grupo) => grupo !== undefined);
+  const monofasicos = objetos.map((objeto) => objeto.tribCalc.IBSCBS.gIBSCBSMono).filter((mono) => mono !== undefined);
+  return {
+    ISTot: seletivos.length ? { vIS: somar(seletivos.map((seletivo) => seletivo.vIS)) } : undefined,
+    IBSCBSTot: { ...totalDoIbsCbs(grupos), gMono: totalMonofasico(monofasicos) },
   };
 }

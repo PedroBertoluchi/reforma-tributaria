@@ -1,12 +1,16 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { executar, raiz } from './comum.mjs'
+import { lerJson } from "./arquivos.mjs";
+import { executar } from "./processo.mjs";
 
-const { repositorios } = JSON.parse(readFileSync(join(raiz, 'dados', 'versao.json'), 'utf8'))
-const novos = repositorios.filter(({ url, commit }) => {
-  const [atual] = executar('git', ['ls-remote', url, 'HEAD']).split(/\s/)
-  if (!/^[0-9a-f]{40}$/.test(atual)) throw new Error(`resposta inesperada de ${url}`)
-  console.error(`${url} publicado ${atual} nosso ${commit}`)
-  return atual !== commit
-})
-console.log(`mudou=${novos.length ? 'sim' : 'nao'}`)
+function commitPublicado(url) {
+  const [commit] = executar("git", ["ls-remote", url, "HEAD"]).split(/\s/);
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`resposta inesperada de ${url}`);
+  return commit;
+}
+
+const { repositorios } = lerJson("dados/versao.json");
+const atualizados = repositorios.filter(({ url, commit }) => {
+  const publicado = commitPublicado(url);
+  console.error(`${url} publicado ${publicado} nosso ${commit}`);
+  return publicado !== commit;
+});
+console.log(`mudou=${atualizados.length ? "sim" : "nao"}`);

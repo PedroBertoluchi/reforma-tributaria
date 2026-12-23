@@ -5,7 +5,7 @@ namespace Bertoluchi.ReformaTributaria;
 /// <summary>Operação de pedágio.</summary>
 public sealed record OperacaoDePedagio
 {
-    /// <summary>Data e hora de emissão.</summary>
+    /// <summary>Emissão (dataHoraEmissao): AAAA-MM-DDTHH:MM:SS seguido de Z ou de ±HH:MM; obrigatória.</summary>
     [JsonPropertyName("dataHoraEmissao")]
     public string? DataHoraEmissao { get; init; }
 
@@ -13,7 +13,7 @@ public sealed record OperacaoDePedagio
     [JsonPropertyName("codigoMunicipioOrigem")]
     public long? CodigoMunicipioOrigem { get; init; }
 
-    /// <summary>UF do município de origem.</summary>
+    /// <summary>Sigla da UF do município de origem; obrigatória.</summary>
     [JsonPropertyName("ufMunicipioOrigem")]
     public string? UfMunicipioOrigem { get; init; }
 
@@ -21,7 +21,9 @@ public sealed record OperacaoDePedagio
     [JsonPropertyName("cst")]
     public string? Cst { get; init; }
 
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>
+    /// Base de cálculo (baseCalculo) em reais, não negativa, com até 13 dígitos inteiros e 2 casas; obrigatória.
+    /// </summary>
     [JsonPropertyName("baseCalculo")]
     public DecimalExato? BaseCalculo { get; init; }
 

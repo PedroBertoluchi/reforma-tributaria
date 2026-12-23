@@ -1,289 +1,240 @@
-use super::*;
+use super::aliquota_nominal::{self, Nominal};
+use super::arredondamento::{arredondar_aliquota, de_percentual, em_centavos, para_percentual, sem_negativo};
+use super::enquadramento::Enquadramento;
+use super::formula::Variaveis;
+use super::item::quantidade_tributavel;
+use super::monofasia::{self, Monofasia};
+use super::sessao::Contexto;
+use crate::decimal::Decimal;
+use crate::entrada::ItemLido;
+use crate::erro::Resultado;
+use crate::tabelas::{Base, ClassificacaoTributaria, Tratamento, Vigente};
+use crate::tributo::Tributo;
 
-#[derive(Default)]
-pub(super) struct Mono {
-    pub(super) padrao: Option<(Decimal, Decimal, Decimal)>,
-    pub(super) reten: Option<(Decimal, Decimal, Decimal)>,
-    pub(super) retido: Option<(Decimal, Decimal, Decimal)>,
-    pub(super) diferido: Option<(Decimal, Decimal)>,
+#[derive(Clone, Default)]
+pub(super) struct AliquotaValor {
+    pub(super) aliquota: Decimal,
+    pub(super) valor: Decimal,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
+pub(super) struct Diferimento {
+    pub(super) percentual: Decimal,
+    pub(super) valor: Decimal,
+}
+
+pub(super) struct Reducao {
+    pub(super) percentual: Decimal,
+    pub(super) efetiva: Decimal,
+}
+
 pub(super) struct Parcela {
     pub(super) base: Decimal,
     pub(super) aliquota: Decimal,
     pub(super) devido: Decimal,
-    pub(super) reducao: Option<(Decimal, Option<Decimal>)>,
-    pub(super) diferimento: Option<(Decimal, Decimal)>,
-    pub(super) regular: Option<(Decimal, Decimal)>,
-    pub(super) compra: Option<(Decimal, Decimal)>,
-    pub(super) mono: Mono,
+    pub(super) reducao: Option<Reducao>,
+    pub(super) diferimento: Option<Diferimento>,
+    pub(super) regular: Option<AliquotaValor>,
+    pub(super) compra: Option<AliquotaValor>,
+    pub(super) monofasia: Monofasia,
 }
 
-pub(super) struct Contexto<'a> {
-    pub(super) base: &'a Base,
-    pub(super) data: &'a str,
-    pub(super) uf: &'a str,
-    pub(super) municipio: String,
-    pub(super) ente: Option<u8>,
-    pub(super) redutor: Decimal,
-    pub(super) sem_redutor: bool,
-    pub(super) tipo_documento: Option<u64>,
+pub(super) struct Incidencia<'a> {
+    pub(super) item: &'a ItemLido,
+    pub(super) enquadramento: &'a Enquadramento<'a>,
+    pub(super) valor_seletivo: &'a Decimal,
+    pub(super) redutor: &'a Decimal,
+    pub(super) desonerado: bool,
 }
 
-pub(super) fn referencia(x: &Contexto, tributo: u8) -> Option<Decimal> {
-    vigente(x.base, "aliquotasReferencia", &tributo.to_string(), x.data).and_then(|a| a.d("valor"))
+pub(super) struct AliquotasCalculadas {
+    pub(super) nominal: Option<Decimal>,
+    pub(super) efetiva: Option<Decimal>,
 }
 
-pub(super) fn servico_por_classificacao(x: &Contexto, tributo: u8, c: &Linha) -> R<Option<Decimal>> {
-    let t = tributo.to_string();
-    let mut achadas =
-        x.base.todas("aliquotasAdValorem").filter(|a| a.s("tributo") == t && a.s("classificacao") == c.s("id") && a.vigente(x.data));
-    let primeira = achadas.next();
-    if achadas.next().is_some() {
-        return Err(multiplos(x.base));
-    }
-    Ok(primeira.and_then(|a| a.d("valor")))
+pub(super) struct Apurado {
+    base: Decimal,
+    pub(super) calculado: Decimal,
+    pub(super) devido: Decimal,
+    diferimento: Option<Diferimento>,
 }
 
-pub(super) fn parcela(
-    x: &Contexto,
-    tributo: u8,
-    item: &Item,
-    c: &Linha,
-    t: &Linha,
-    seletivo_calculado: &Decimal,
-    desonerado: bool,
-) -> R<Parcela> {
-    let base = x.base;
-    if t.b("possuiAjuste") {
-        return Err(base.erro("ErroFaltaImplementacao", "MESSAGE", &[c.s("codigo")]));
-    }
-    let n = zero();
-    let q = item.quantidade.clone().unwrap_or_else(Decimal::um);
-    let informada = item.base_calculo.clone().unwrap_or_default();
-    let informado = item.seletivo.as_ref().and_then(|s| s.imposto_informado.clone()).unwrap_or_default();
-    let reducao = if t.b("possuiPercentualReducao") {
-        let id = c.s("id");
-        let tb = tributo.to_string();
-        let r = base
-            .por("percentuaisReducao", id)
-            .find(|p| p.s("tributo") == tb && p.vigente(x.data))
-            .and_then(|p| p.d("valor"))
-            .ok_or_else(|| base.erro("PercentualReducaoNaoEncontrado", "MESSAGE", &[id, x.data]))?;
-        Some(fracao(&r))
-    } else {
-        None
-    };
-    let tipo = if c.s("codigo") == "510001" { "Padrão" } else { c.s("tipoAliquota") };
-    let nominal = item.aliquotas.as_ref().and_then(|a| match tributo {
-        CBS => a.cbs.clone(),
-        IBS_UF => a.ibs_estadual.clone(),
-        _ => a.ibs_municipal.clone(),
+pub(super) fn calcular(contexto: &Contexto, tributo: Tributo, incidencia: &Incidencia) -> Resultado<Parcela> {
+    let &Incidencia { item, enquadramento, desonerado, .. } = incidencia;
+    let Enquadramento { classificacao, tratamento } = enquadramento;
+    recusar_ajuste(contexto.base, enquadramento)?;
+    let fracao_de_reducao = percentual_de_reducao(contexto, tributo, enquadramento)?;
+    let nominal = aliquota_nominal::resolver(contexto, tributo, item, enquadramento)?;
+    let mut variaveis = variaveis_da_parcela(incidencia, &nominal, fracao_de_reducao.as_ref());
+    let aliquotas = aliquotas_da_formula(tratamento, &nominal, &mut variaveis)?;
+    let apurado = apurar(tratamento, &mut variaveis)?;
+    let regular =
+        desonerado.then(|| tributacao_regular(&nominal, &aliquotas, fracao_de_reducao.as_ref(), &apurado.base));
+    let reducao = reducao_publicada(contexto, incidencia, &nominal, fracao_de_reducao.as_ref(), &aliquotas);
+    let compra = contexto.ente.map(|_| AliquotaValor {
+        aliquota: para_percentual(&aliquotas.efetiva.clone().unwrap_or_default()),
+        valor: apurado.devido.clone(),
     });
-    let mut valor = None;
-    let mut informada_aplicada = nominal.is_some();
-    let mut por_cem = true;
-    let (mut principal, mut secundaria, mut bio, mut diferido, mut variacao) = (zero(), zero(), zero(), zero(), None);
-    let nao_achada = || {
-        let (tb, data) = (tributo.to_string(), x.data);
-        let uf = if tributo == IBS_UF { x.uf } else { "null" };
-        let municipio = if tributo == IBS_MUN { x.municipio.as_str() } else { "null" };
-        base.erro("AliquotaNaoEncontrada", "MESSAGE", &[&tb, uf, municipio, data])
-    };
-    match tipo {
-        "Padrão" => {
-            valor = match &nominal {
-                Some(v) => Some(fracao(v)),
-                None => {
-                    let uf = if tributo == IBS_UF { x.uf } else { "" };
-                    let municipio = if tributo == IBS_MUN { x.municipio.as_str() } else { "" };
-                    let achada = aliquota_aplicavel(base, &tributo.to_string(), x.data, uf, municipio)?;
-                    Some(fracao(&achada.ok_or_else(nao_achada)?))
-                }
-            };
-        }
-        "Uniforme nacional (referência)" => {
-            valor = match &nominal {
-                Some(v) => Some(fracao(v)),
-                None => {
-                    let tb = tributo.to_string();
-                    Some(fracao(
-                        &referencia(x, tributo).ok_or_else(|| base.erro("AliquotaReferenciaNaoEncontrada", "MESSAGE", &[&tb, x.data]))?,
-                    ))
-                }
-            };
-        }
-        "Uniforme setorial" if t.b("possuiMonofasia") => {
-            principal = Decimal::ler("0.7925").unwrap_or_default();
-            secundaria = Decimal::ler("0.1922").unwrap_or_default();
-            bio = fracao(&Decimal::inteiro(30));
-            diferido = Decimal::um();
-            variacao = Some(Decimal::inteiro(5));
-            por_cem = false;
-            informada_aplicada = false;
-        }
-        "Uniforme setorial" => {
-            valor = match &nominal {
-                Some(v) => Some(fracao(v)),
-                None => {
-                    let achada = match item.nbs.as_deref() {
-                        Some(nbs) => aliquota_de_servico(base, nbs, tributo, Some(c.s("id")), x.data)?.and_then(|a| a.d("valor")),
-                        None => None,
-                    };
-                    let achada = match achada {
-                        Some(a) => Some(a),
-                        None => servico_por_classificacao(x, tributo, c)?,
-                    };
-                    let mensagem = format!("Alíquota uniforme setorial não encontrada em {}", x.data);
-                    Some(fracao(&achada.ok_or_else(|| base.erro("ErroGenericoValidacao", &mensagem, &[]))?))
-                }
-            };
-        }
-        "Fixa" => {
-            valor = match &nominal {
-                Some(v) => Some(fracao(v)),
-                None => {
-                    let mensagem = format!("Alíquota fixa não encontrada em {}", x.data);
-                    let achada = servico_por_classificacao(x, tributo, c)?;
-                    Some(fracao(&achada.ok_or_else(|| base.erro("ErroGenericoValidacao", &mensagem, &[]))?))
-                }
-            };
-        }
-        "Sem alíquota" => match &nominal {
-            Some(v) => valor = Some(fracao(v)),
-            None => {
-                valor = Some(zero());
-                por_cem = false;
-            }
-        },
-        "Alíquotas Combinadas (Ad Valorem e Ad Rem)" => {
-            por_cem = false;
-            informada_aplicada = false;
-        }
-        outro => return Err(base.erro("TipoAliquotaDesconhecido", "MESSAGE", &[outro, "null", "null"])),
-    }
-    let valor_base = valor.clone().unwrap_or_default();
-    let reducao_valor = reducao.clone().unwrap_or_default();
-    let mut v: Vec<(&str, &Decimal)> = vec![
-        ("quantidade", &q),
-        ("aliquota", &valor_base),
-        ("percentualReducao", &reducao_valor),
-        ("pRedutorCompraGov", &x.redutor),
-        ("aliquotaAdRemPrincipal", &principal),
-        ("aliquotaAdRemSecundaria", &secundaria),
-        ("pBio", &bio),
-        ("percentualDiferimento", &diferido),
-        ("baseCalculoInformada", &informada),
-        ("impostoSeletivoInformado", &informado),
-        ("impostoSeletivoCalculado", seletivo_calculado),
-    ];
-    let variacao_valor = variacao.clone().unwrap_or_default();
-    v.push(("variacaoPontoPercentual", &variacao_valor));
-    let e_aliquota = t.s("aliquota");
-    let usa = e_aliquota.split(|c: char| !c.is_ascii_alphanumeric()).any(|p| p == "aliquota");
-    let mut nominal_final = if informada_aplicada && !usa {
-        valor.clone()
-    } else if !e_aliquota.trim().is_empty() {
-        Some(expressao(e_aliquota, &v)?)
-    } else {
-        None
-    };
-    if por_cem {
-        nominal_final = nominal_final.map(|a| publicar(&a));
-    }
-    let nominal_valor = nominal_final.clone().unwrap_or_default();
-    v.push(("aliquota", &nominal_valor));
-    let mut efetiva = None;
-    if !t.s("aliquotaEfetiva").trim().is_empty() {
-        let e = expressao(t.s("aliquotaEfetiva"), &v)?;
-        efetiva = Some(if por_cem { publicar(&e) } else { e });
-    }
-    let efetiva_valor = efetiva.clone().unwrap_or_default();
-    v.push(("aliquotaEfetiva", &efetiva_valor));
-    let mut base_calculo = expressao(t.s("baseCalculo"), &v)?;
-    if !t.b("possuiMonofasia") {
-        base_calculo = fiscal(&base_calculo);
-    }
-    if base_calculo < n {
-        base_calculo = zero();
-    }
-    v.push(("baseCalculo", &base_calculo));
-    let exato = expressao(t.s("tributoCalculado"), &v)?;
-    let calculado = fiscal(&exato);
-    v.push(("tributoCalculado", &calculado));
-    let mut devido = match t.s("tributoDevido").trim() {
-        "" => zero(),
-        e => fiscal(&expressao(e, &v)?),
-    };
-    let mut diferimento = None;
-    let (pd, vd) = (t.s("percentualDiferimento"), t.s("valorDiferimento"));
-    if !pd.trim().is_empty() && !vd.trim().is_empty() {
-        let p = publicar(&expressao(pd, &v)?);
-        v.push(("percentualDiferimento", &p));
-        v.push(("tributoCalculado", &exato));
-        let valor_diferido = fiscal(&expressao(vd, &v)?);
-        devido = calculado.menos(&valor_diferido);
-        if devido < n {
-            devido = zero();
-        }
-        diferimento = Some((percentual(&p), valor_diferido));
-    }
-    let regular = desonerado.then(|| {
-        let mut e = nominal_valor.clone();
-        if t.b("possuiPercentualReducao") {
-            e = e.vezes(&Decimal::um().menos(&reducao_valor));
-        }
-        if por_cem {
-            e = publicar(&e);
-        }
-        let devido = fiscal(&base_calculo.vezes(&e));
-        (if por_cem { percentual(&e) } else { e }, devido)
-    });
-    let em_percentual = |v: &Decimal| if por_cem { percentual(v) } else { v.clone() };
-    let grupo_reducao = (c_gred(c, base, x.data) && !(desonerado && x.ente.is_none()))
-        .then(|| match (&reducao, &efetiva) {
-            (Some(r), Some(e)) => Some((percentual(r), Some(em_percentual(e)))),
-            _ => None,
-        })
-        .flatten();
-    let compra = x.ente.map(|_| (percentual(&efetiva_valor), devido.clone()));
-    let mut mono = Mono::default();
-    let v4 = |v: &Decimal| v.com_escala(4);
-    if c.b("gMonoPadrao") {
-        let ret = c.b("gMonoRet");
-        let quantidade = if ret { fracao(&q.vezes(&variacao_valor)) } else { q.clone() };
-        let taxa = v4(if ret { &efetiva_valor } else { &nominal_valor });
-        mono.padrao = Some((quantidade, taxa, calculado.clone()));
-    }
-    if c.b("gMonoReten") {
-        let fator = Decimal::inteiro(30).dividir(&Decimal::inteiro(70)).unwrap_or_default();
-        mono.reten = Some((q.vezes(&fator), v4(&efetiva_valor), devido.clone()));
-    }
-    if c.b("gMonoRet") {
-        mono.retido = Some((q.clone(), v4(&nominal_valor), devido.clone()));
-    }
-    if c.b("gMonoDif") {
-        let diferenca = calculado.menos(&devido);
-        let p = diferenca.dividir(&calculado).ok_or_else(|| ErroDeCalculo::interno("Division undefined"))?;
-        mono.diferido = Some((v4(&percentual(&p)), diferenca));
-    }
-    let publicada = match (&nominal_final, desonerado) {
-        (Some(a), false) => em_percentual(a),
-        _ => zero(),
+    let quantidade = quantidade_tributavel(item);
+    let variacao = &nominal.combustivel.variacao_em_pontos;
+    let monofasia = monofasia::da_parcela(classificacao, &quantidade, variacao, &aliquotas, &apurado)?;
+    let aliquota = match &aliquotas.nominal {
+        Some(fracao) if !desonerado => nominal.publicada(fracao),
+        _ => Decimal::default(),
     };
     Ok(Parcela {
-        base: base_calculo.clone(),
-        aliquota: publicada,
-        devido: if desonerado { zero() } else { devido },
-        reducao: grupo_reducao,
-        diferimento,
+        base: apurado.base,
+        aliquota,
+        devido: if desonerado { Decimal::default() } else { apurado.devido },
+        reducao,
+        diferimento: apurado.diferimento,
         regular,
         compra,
-        mono,
+        monofasia,
     })
 }
 
-pub(super) fn c_gred(c: &Linha, base: &Base, data: &str) -> bool {
-    vigente(base, "situacoesTributarias", c.s("situacao"), data).is_some_and(|s| s.b("gRed"))
+fn recusar_ajuste(base: &Base, enquadramento: &Enquadramento) -> Resultado<()> {
+    if enquadramento.tratamento.possui_ajuste {
+        let classificacao = enquadramento.classificacao.codigo.as_str();
+        return Err(base.recusa("ErroFaltaImplementacao", &[classificacao]));
+    }
+    Ok(())
+}
+
+fn percentual_de_reducao(
+    contexto: &Contexto,
+    tributo: Tributo,
+    enquadramento: &Enquadramento,
+) -> Resultado<Option<Decimal>> {
+    if !enquadramento.tratamento.possui_percentual_reducao {
+        return Ok(None);
+    }
+    let id = enquadramento.classificacao.id.as_str();
+    let percentual = contexto
+        .base
+        .tabelas
+        .percentuais_reducao
+        .por(id)
+        .find(|linha| linha.tributo == tributo.id() && linha.vigente(contexto.data))
+        .map(|linha| linha.valor.clone())
+        .ok_or_else(|| contexto.base.recusa("PercentualReducaoNaoEncontrado", &[id, contexto.data]))?;
+    Ok(Some(de_percentual(&percentual)))
+}
+
+fn variaveis_da_parcela(incidencia: &Incidencia, nominal: &Nominal, reducao: Option<&Decimal>) -> Variaveis {
+    let item = incidencia.item;
+    let combustivel = &nominal.combustivel;
+    let imposto_informado = item.seletivo.as_ref().and_then(|seletivo| seletivo.imposto_informado.clone());
+    Variaveis::from([
+        ("quantidade", quantidade_tributavel(item)),
+        ("aliquota", nominal.fracao.clone().unwrap_or_default()),
+        ("percentualReducao", reducao.cloned().unwrap_or_default()),
+        ("pRedutorCompraGov", incidencia.redutor.clone()),
+        ("aliquotaAdRemPrincipal", combustivel.ad_rem_principal.clone()),
+        ("aliquotaAdRemSecundaria", combustivel.ad_rem_secundaria.clone()),
+        ("pBio", combustivel.percentual_de_biocombustivel.clone()),
+        ("percentualDiferimento", combustivel.percentual_de_diferimento.clone()),
+        ("baseCalculoInformada", item.base_calculo.clone().unwrap_or_default()),
+        ("impostoSeletivoInformado", imposto_informado.unwrap_or_default()),
+        ("impostoSeletivoCalculado", incidencia.valor_seletivo.clone()),
+        ("variacaoPontoPercentual", combustivel.variacao_em_pontos.clone()),
+    ])
+}
+
+fn aliquotas_da_formula(
+    tratamento: &Tratamento,
+    nominal: &Nominal,
+    variaveis: &mut Variaveis,
+) -> Resultado<AliquotasCalculadas> {
+    let arredondada = |fracao: Decimal| if nominal.em_percentual { arredondar_aliquota(&fracao) } else { fracao };
+    let formula = tratamento.aliquota.as_deref().unwrap_or_default();
+    let cita_aliquota = formula.split(|c: char| !c.is_ascii_alphanumeric()).any(|palavra| palavra == "aliquota");
+    let calculada = if nominal.informada && !cita_aliquota {
+        nominal.fracao.clone()
+    } else if !formula.trim().is_empty() {
+        Some(variaveis.avaliar(formula)?)
+    } else {
+        None
+    };
+    let calculada = calculada.map(arredondada);
+    variaveis.definir("aliquota", calculada.clone().unwrap_or_default());
+    let formula = tratamento.aliquota_efetiva.as_deref().unwrap_or_default();
+    let efetiva = match formula.trim() {
+        "" => None,
+        _ => Some(arredondada(variaveis.avaliar(formula)?)),
+    };
+    variaveis.definir("aliquotaEfetiva", efetiva.clone().unwrap_or_default());
+    Ok(AliquotasCalculadas { nominal: calculada, efetiva })
+}
+
+fn apurar(tratamento: &Tratamento, variaveis: &mut Variaveis) -> Resultado<Apurado> {
+    let mut base = variaveis.avaliar(&tratamento.base_calculo)?;
+    if !tratamento.possui_monofasia {
+        base = em_centavos(&base);
+    }
+    let base = sem_negativo(base);
+    variaveis.definir("baseCalculo", base.clone());
+    let exato = variaveis.avaliar(&tratamento.tributo_calculado)?;
+    let calculado = em_centavos(&exato);
+    variaveis.definir("tributoCalculado", calculado.clone());
+    let mut devido = match tratamento.tributo_devido.trim() {
+        "" => Decimal::default(),
+        formula => em_centavos(&variaveis.avaliar(formula)?),
+    };
+    let diferimento = diferir(tratamento, exato, variaveis)?;
+    if let Some(diferimento) = &diferimento {
+        devido = sem_negativo(calculado.menos(&diferimento.valor));
+    }
+    Ok(Apurado { base, calculado, devido, diferimento })
+}
+
+fn diferir(tratamento: &Tratamento, exato: Decimal, variaveis: &mut Variaveis) -> Resultado<Option<Diferimento>> {
+    let formula_do_percentual = tratamento.percentual_diferimento.as_deref().unwrap_or_default();
+    let formula_do_diferimento = tratamento.valor_diferimento.as_deref().unwrap_or_default();
+    if formula_do_percentual.trim().is_empty() || formula_do_diferimento.trim().is_empty() {
+        return Ok(None);
+    }
+    let fracao = arredondar_aliquota(&variaveis.avaliar(formula_do_percentual)?);
+    let percentual = para_percentual(&fracao);
+    variaveis.definir("percentualDiferimento", fracao);
+    variaveis.definir("tributoCalculado", exato);
+    let valor = em_centavos(&variaveis.avaliar(formula_do_diferimento)?);
+    Ok(Some(Diferimento { percentual, valor }))
+}
+
+fn tributacao_regular(
+    nominal: &Nominal,
+    aliquotas: &AliquotasCalculadas,
+    reducao: Option<&Decimal>,
+    base: &Decimal,
+) -> AliquotaValor {
+    let mut fracao = aliquotas.nominal.clone().unwrap_or_default();
+    if let Some(reducao) = reducao {
+        fracao = fracao.vezes(&Decimal::um().menos(reducao));
+    }
+    if nominal.em_percentual {
+        fracao = arredondar_aliquota(&fracao);
+    }
+    AliquotaValor { valor: em_centavos(&base.vezes(&fracao)), aliquota: nominal.publicada(&fracao) }
+}
+
+fn reducao_publicada(
+    contexto: &Contexto,
+    incidencia: &Incidencia,
+    nominal: &Nominal,
+    reducao: Option<&Decimal>,
+    aliquotas: &AliquotasCalculadas,
+) -> Option<Reducao> {
+    let desonerado_sem_compra = incidencia.desonerado && contexto.ente.is_none();
+    if desonerado_sem_compra || !admite_reducao(contexto, incidencia.enquadramento.classificacao) {
+        return None;
+    }
+    let efetiva = nominal.publicada(aliquotas.efetiva.as_ref()?);
+    Some(Reducao { percentual: para_percentual(reducao?), efetiva })
+}
+
+fn admite_reducao(contexto: &Contexto, classificacao: &ClassificacaoTributaria) -> bool {
+    let situacoes = &contexto.base.tabelas.situacoes_tributarias;
+    situacoes.vigente(&classificacao.situacao, contexto.data).is_some_and(|situacao| situacao.g_red)
 }

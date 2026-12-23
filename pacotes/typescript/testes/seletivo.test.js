@@ -51,7 +51,8 @@ test("fora da vigência não há alíquota", () => {
 
 test("código de serviço e entradas ruins", () => {
   assert.equal(aliquotaDoSeletivo("125080000", DATA).adValorem, "0.5");
-  for (const codigo of ["", "abc", "1".repeat(100000), "10063021"]) assert.equal(aliquotaDoSeletivo(codigo, DATA), null);
+  for (const codigo of ["", "abc", "1".repeat(100000), "10063021"])
+    assert.equal(aliquotaDoSeletivo(codigo, DATA), null);
   assert.throws(() => aliquotaDoSeletivo("2203", "2027-02-30"));
 });
 
@@ -59,4 +60,9 @@ test("a classe Calculadora responde o mesmo que as funções", () => {
   const calc = new Calculadora();
   assert.deepEqual(calc.cobranca(), cobranca());
   assert.deepEqual(calc.aliquotaDoSeletivo("2203.00.00", DATA), aliquotaDoSeletivo("2203.00.00", DATA));
+});
+
+test("código informado como número responde como o texto", () => {
+  assert.deepEqual(aliquotaDoSeletivo(22030000, DATA), aliquotaDoSeletivo("22030000", DATA));
+  assert.notEqual(aliquotaDoSeletivo(22030000, DATA), null);
 });

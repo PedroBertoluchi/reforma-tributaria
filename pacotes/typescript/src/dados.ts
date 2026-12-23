@@ -1,4 +1,5 @@
-import { COMPLEMENTOS, NUCLEO } from "./gerado/nucleo.js";
+import { COMPLEMENTOS } from "./gerado/complementos.js";
+import { NUCLEO } from "./gerado/nucleo.js";
 import type { Complemento } from "./consultas/aliquotas.js";
 import type { Nucleo } from "./nucleo/tabelas.js";
 

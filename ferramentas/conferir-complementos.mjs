@@ -1,155 +1,258 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from "node:path";
+import { lerJson } from "./arquivos.mjs";
+import { registros } from "./tabelas.mjs";
+import { erros, exigir, preenchido } from "./conferencia.mjs";
 
-const SEM_FIM = '9999-12-31'
-const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
-const ler = caminho => JSON.parse(readFileSync(caminho, 'utf8'))
-const complementos = ler(process.argv[2] ?? join(raiz, 'dados/complementos.json'))
-const { tabelas } = ler(process.argv[3] ?? join(raiz, 'dados/nucleo.json'))
-const catalogo = ler(join(raiz, 'dados/catalogo.json'))
-const DATA = complementos.cobranca?.inicio ?? ''
+const SEM_FIM = "9999-12-31";
+const ANO_DO_ADIAMENTO = "2027";
+const formaDoPrefixo = { ncm: /^\d{2,8}$/, nbs: /^\d{9}$/ };
+const tabelasPorProduto = [
+  { ligacao: "aliquotasAdValoremProduto", aliquotas: "aliquotasAdValorem", tipo: "ncm", campo: "adValorem" },
+  { ligacao: "aliquotasAdRemProduto", aliquotas: "aliquotasAdRem", tipo: "ncm", campo: "adRem" },
+  { ligacao: "aliquotasAdValoremServico", aliquotas: "aliquotasAdValorem", tipo: "nbs", campo: "adValorem" },
+];
+const tabelasPorClassificacao = [
+  { aliquotas: "aliquotasAdValorem", campo: "adValorem" },
+  { aliquotas: "aliquotasAdRem", campo: "adRem" },
+];
 
-const registros = ({ colunas, linhas }) => linhas.map(l => Object.fromEntries(colunas.map((c, i) => [c, l[i]])))
-const base = nome => registros(tabelas[nome])
-const codigos = (nome, tamanho) => registros(catalogo[nome]).filter(l => l.codigo.length === tamanho && l.inicio <= DATA).map(l => l.codigo)
-const tipos = { ncm: codigos('ncm', 8), nbs: codigos('nbs', 9) }
-const unidades = new Set(base('unidadesMedida').map(u => u.sigla))
-const sobrepoe = (a, b) => a.inicio <= (b.fim ?? SEM_FIM) && b.inicio <= (a.fim ?? SEM_FIM)
+const [arquivoDeComplementos = "dados/complementos.json", arquivoDoNucleo = "dados/nucleo.json"] = process.argv
+  .slice(2)
+  .map((arquivo) => resolve(arquivo));
+const complementos = lerJson(arquivoDeComplementos);
+const { tabelas } = lerJson(arquivoDoNucleo);
+const catalogo = lerJson("dados/catalogo.json");
+const cobranca = complementos.cobranca ?? {};
+const DATA = cobranca.inicio ?? "";
 
-const erros = []
-const avisos = []
-const exigir = (ok, mensagem) => { if (!ok) erros.push(mensagem) }
-const texto = v => typeof v === 'string' && v.trim() !== ''
-const dia = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
-const decimal = v => typeof v === 'string' && /^\d+(\.\d+)?$/.test(v)
-const percentual = (v, onde) => exigir(decimal(v) && Number(v) <= 100, `${onde}: percentual fora de 0 a 100 ou mal escrito: ${v}`)
+const base = (nome) => registros(tabelas[nome]);
+const codigosDoCatalogo = (nome, tamanho) =>
+  registros(catalogo[nome])
+    .filter(({ codigo, inicio }) => codigo.length === tamanho && inicio <= DATA)
+    .map(({ codigo }) => codigo);
+const codigosPorNomenclatura = { ncm: codigosDoCatalogo("ncm", 8), nbs: codigosDoCatalogo("nbs", 9) };
+const unidades = new Set(base("unidadesMedida").map(({ sigla }) => sigla));
+const tributos = Object.fromEntries(base("tributos").map(({ sigla, id }) => [sigla, id]));
+const avisos = [];
 
-function fonte(f, onde) {
-  exigir(texto(f?.titulo) && dia(f?.data) && /^https:\/\//.test(f?.url ?? ''), `${onde}: falta fonte com título, data e url`)
+const ehData = (valor) => typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor);
+const ehDecimal = (valor) => typeof valor === "string" && /^\d+(\.\d+)?$/.test(valor);
+const nomeNoSeletivo = (tipo, codigo) => `Imposto Seletivo ${tipo} ${codigo}`;
+const sobrepoe = (um, outro) => um.inicio <= (outro.fim ?? SEM_FIM) && outro.inicio <= (um.fim ?? SEM_FIM);
+
+function conferirPercentual(valor, onde) {
+  const valido = ehDecimal(valor) && Number(valor) <= 100;
+  exigir(valido, `${onde}: percentual fora de 0 a 100 ou mal escrito: ${valor}`);
 }
 
-function vigencia(c, onde) {
-  exigir(dia(c.inicio) && (c.fim === null || (dia(c.fim) && c.inicio <= c.fim)), `${onde}: vigência inválida`)
+function conferirFonte(fonte, onde) {
+  const completa = preenchido(fonte?.titulo) && ehData(fonte?.data) && /^https:\/\//.test(fonte?.url ?? "");
+  exigir(completa, `${onde}: falta fonte com título, data e url`);
 }
 
-function taxaEspecifica(c, onde) {
-  if (c.adRem === null) return
-  exigir(decimal(c.adRem), `${onde}: adRem mal escrito`)
-  exigir(unidades.has(c.unidade), `${onde}: unidade fora da base oficial`)
+function conferirVigencia({ inicio, fim }, onde) {
+  exigir(ehData(inicio) && (fim === null || (ehData(fim) && inicio <= fim)), `${onde}: vigência inválida`);
 }
 
-const cobranca = complementos.cobranca ?? {}
-exigir(dia(cobranca.inicio), 'cobranca: falta a data de início')
-exigir(['provisoria', 'confirmada'].includes(cobranca.situacao), 'cobranca: situação desconhecida')
-exigir(texto(cobranca.texto) && texto(cobranca.antes), 'cobranca: falta texto')
-fonte(cobranca.fonte, 'cobranca')
-
-function adiado(c, onde) {
-  if (!c.inicio?.startsWith('2027')) return
-  exigir(dia(c.inicioNaLei), `${onde}: falta a data original em inicioNaLei`)
-  const esperado = c.inicioNaLei > cobranca.inicio ? c.inicioNaLei : cobranca.inicio
-  exigir(c.inicio === esperado, `${onde}: início ${c.inicio} diferente de ${esperado}, o maior entre inicioNaLei e o início da cobrança`)
+function conferirTaxaEspecifica({ adRem, unidade }, onde) {
+  if (adRem === null) return;
+  exigir(ehDecimal(adRem), `${onde}: adRem mal escrito`);
+  exigir(unidades.has(unidade), `${onde}: unidade fora da base oficial`);
 }
 
-function comparar(tributo, nosso, oficial, campo, nossoValor, valorOficial) {
-  const inicio = nosso.inicio > oficial.inicio ? nosso.inicio : oficial.inicio
-  const fim = (nosso.fim ?? SEM_FIM) < (oficial.fim ?? SEM_FIM) ? nosso.fim : oficial.fim
-  const periodo = `de ${inicio} ${fim && fim !== SEM_FIM ? `a ${fim}` : 'em diante'}`
-  if (nossoValor !== null && Number(nossoValor) === Number(valorOficial)) {
-    avisos.push(`${tributo} ${periodo}: a base oficial já traz ${campo} ${valorOficial}, igual ao complemento, que pode sair`)
-  } else {
-    erros.push(`${tributo} ${periodo}: ${campo} oficial ${valorOficial}, nosso ${nossoValor ?? 'sem valor'}; alguém precisa decidir qual vale antes de entregar`)
+function conferirAdiamento({ inicio, inicioNaLei }, onde) {
+  if (!inicio?.startsWith(ANO_DO_ADIAMENTO)) return;
+  exigir(ehData(inicioNaLei), `${onde}: falta a data original em inicioNaLei`);
+  const esperado = inicioNaLei > cobranca.inicio ? inicioNaLei : cobranca.inicio;
+  const divergencia = `${onde}: início ${inicio} diferente de ${esperado}`;
+  exigir(inicio === esperado, `${divergencia}, o maior entre inicioNaLei e o início da cobrança`);
+}
+
+function periodoComum(complemento, oficial) {
+  const inicio = complemento.inicio > oficial.inicio ? complemento.inicio : oficial.inicio;
+  const fim = (complemento.fim ?? SEM_FIM) < (oficial.fim ?? SEM_FIM) ? complemento.fim : oficial.fim;
+  const ate = fim && fim !== SEM_FIM ? `a ${fim}` : "em diante";
+  return `de ${inicio} ${ate}`;
+}
+
+function confrontarComOficial({ tributo, complemento, oficial, campo, valor, valorOficial }) {
+  const onde = `${tributo} ${periodoComum(complemento, oficial)}`;
+  if (valor !== null && Number(valor) === Number(valorOficial)) {
+    avisos.push(`${onde}: a base oficial já traz ${campo} ${valorOficial}, igual ao complemento, que pode sair`);
+    return;
+  }
+  const divergencia = `${onde}: ${campo} oficial ${valorOficial}, nosso ${valor ?? "sem valor"}`;
+  erros.push(`${divergencia}; alguém precisa decidir qual vale antes de entregar`);
+}
+
+function conferirCobranca() {
+  exigir(ehData(cobranca.inicio), "cobranca: falta a data de início");
+  exigir(["provisoria", "confirmada"].includes(cobranca.situacao), "cobranca: situação desconhecida");
+  exigir(preenchido(cobranca.texto) && preenchido(cobranca.antes), "cobranca: falta texto");
+  conferirFonte(cobranca.fonte, "cobranca");
+}
+
+function confrontarComReferencia(aliquota, referencias) {
+  for (const referencia of referencias) {
+    const mesmoTributo = referencia.tributo === tributos[aliquota.tributo];
+    if (!mesmoTributo || referencia.valor === null || !sobrepoe(aliquota, referencia)) continue;
+    confrontarComOficial({
+      tributo: aliquota.tributo,
+      complemento: aliquota,
+      oficial: referencia,
+      campo: "valor",
+      valor: aliquota.valor,
+      valorOficial: referencia.valor,
+    });
   }
 }
 
-const tributos = Object.fromEntries(base('tributos').map(t => [t.sigla, t.id]))
-const referencias = base('aliquotasReferencia')
-for (const a of complementos.aliquotas ?? []) {
-  const onde = `aliquota ${a.tributo} ${a.inicio}`
-  exigir(tributos[a.tributo] !== undefined, `${onde}: tributo desconhecido`)
-  percentual(a.valor, onde)
-  vigencia(a, onde)
-  adiado(a, onde)
-  fonte(a.fonte, onde)
-  for (const r of referencias) {
-    if (r.tributo === tributos[a.tributo] && r.valor !== null && sobrepoe(a, r)) comparar(a.tributo, a, r, 'valor', a.valor, r.valor)
+function conferirAliquotas(aliquotas) {
+  const referencias = base("aliquotasReferencia");
+  for (const aliquota of aliquotas) {
+    const onde = `aliquota ${aliquota.tributo} ${aliquota.inicio}`;
+    exigir(tributos[aliquota.tributo] !== undefined, `${onde}: tributo desconhecido`);
+    conferirPercentual(aliquota.valor, onde);
+    conferirVigencia(aliquota, onde);
+    conferirAdiamento(aliquota, onde);
+    conferirFonte(aliquota.fonte, onde);
+    confrontarComReferencia(aliquota, referencias);
   }
 }
 
-const oficiais = [
-  ['aliquotasAdValoremProduto', 'aliquotasAdValorem', 'ncm', 'adValorem'],
-  ['aliquotasAdRemProduto', 'aliquotasAdRem', 'ncm', 'adRem'],
-  ['aliquotasAdValoremServico', 'aliquotasAdValorem', 'nbs', 'adValorem']
-].map(([ligacao, valores, tipo, campo]) => {
-  const porId = new Map(base(valores).map(v => [v.id, v]))
-  return { tipo, campo, linhas: base(ligacao).map(l => ({ ...l, taxa: porId.get(l.aliquota) })).filter(l => l.taxa?.tributo === tributos.IS && l.taxa.valor !== null) }
-})
-const porClassificacao = [['aliquotasAdValorem', 'adValorem'], ['aliquotasAdRem', 'adRem']]
-  .flatMap(([nome, campo]) => base(nome).filter(v => v.tributo === tributos.IS && v.valor !== null && v.classificacao != null).map(v => ({ ...v, campo })))
+const doSeletivoComValor = (aliquota) => aliquota?.tributo === tributos.IS && aliquota.valor !== null;
 
-const seletivo = complementos.seletivo ?? []
-exigir(seletivo.length > 0, 'seletivo: lista vazia')
-const cobertura = new Map()
-for (const s of seletivo) {
-  const tipo = s.ncm === undefined ? 'nbs' : 'ncm'
-  const prefixo = s[tipo]
-  const onde = `seletivo ${tipo} ${prefixo}`
-  const forma = tipo === 'ncm' ? /^\d{2,8}$/ : /^\d{9}$/
-  exigir(typeof prefixo === 'string' && forma.test(prefixo), `${onde}: código mal escrito`)
-  const existentes = tipos[tipo].filter(c => c.startsWith(prefixo))
-  exigir(existentes.length > 0, `${onde}: código não existe no catálogo em ${DATA}`)
-  for (const e of s.excecoes) exigir(e.startsWith(prefixo) && existentes.some(c => c.startsWith(e)), `${onde}: exceção ${e} não existe dentro do prefixo`)
-  const cobertos = existentes.filter(c => !s.excecoes.some(e => c.startsWith(e)))
-  exigir(cobertos.length > 0, `${onde}: exceções não deixam nenhum código`)
-  vigencia(s, onde)
-  adiado(s, onde)
-  fonte(s.fonte, onde)
-  exigir(texto(s.fonte?.trecho), `${onde}: fonte sem trecho`)
-  exigir(texto(s.descricao), `${onde}: falta descrição`)
-  exigir(s.condicional === texto(s.condicao), `${onde}: condicional e condicao não combinam`)
-  for (const c of [s, ...(s.variantes ?? [])]) {
-    percentual(c.adValorem, onde)
-    taxaEspecifica(c, onde)
+function oficiaisDoSeletivoPorProduto() {
+  return tabelasPorProduto.map(({ ligacao, aliquotas, tipo, campo }) => {
+    const porId = new Map(base(aliquotas).map((aliquota) => [aliquota.id, aliquota]));
+    const vinculos = base(ligacao)
+      .map((vinculo) => ({ ...vinculo, oficial: porId.get(vinculo.aliquota) }))
+      .filter(({ oficial }) => doSeletivoComValor(oficial));
+    return { tipo, campo, vinculos };
+  });
+}
+
+function oficiaisDoSeletivoPorClassificacao() {
+  return tabelasPorClassificacao.flatMap(({ aliquotas, campo }) =>
+    base(aliquotas)
+      .filter((aliquota) => doSeletivoComValor(aliquota) && aliquota.classificacao != null)
+      .map((aliquota) => ({ ...aliquota, campo })),
+  );
+}
+
+function codigosCobertos(linha, tipo, onde) {
+  const prefixo = linha[tipo];
+  exigir(typeof prefixo === "string" && formaDoPrefixo[tipo].test(prefixo), `${onde}: código mal escrito`);
+  const existentes = codigosPorNomenclatura[tipo].filter((codigo) => codigo.startsWith(prefixo));
+  exigir(existentes.length > 0, `${onde}: código não existe no catálogo em ${DATA}`);
+  for (const excecao of linha.excecoes) {
+    const dentro = excecao.startsWith(prefixo) && existentes.some((codigo) => codigo.startsWith(excecao));
+    exigir(dentro, `${onde}: exceção ${excecao} não existe dentro do prefixo`);
   }
-  for (const c of cobertos) {
-    const outro = (cobertura.get(c) ?? []).find(o => sobrepoe(o, s))
-    exigir(!outro, `${onde}: ${c} também está em ${outro?.ncm ?? outro?.nbs}`)
-    cobertura.set(c, [...(cobertura.get(c) ?? []), s])
+  const cobertos = existentes.filter((codigo) => !linha.excecoes.some((excecao) => codigo.startsWith(excecao)));
+  exigir(cobertos.length > 0, `${onde}: exceções não deixam nenhum código`);
+  return cobertos;
+}
+
+function conferirLinhaDoSeletivo(linha, onde) {
+  conferirVigencia(linha, onde);
+  conferirAdiamento(linha, onde);
+  conferirFonte(linha.fonte, onde);
+  exigir(preenchido(linha.fonte?.trecho), `${onde}: fonte sem trecho`);
+  exigir(preenchido(linha.descricao), `${onde}: falta descrição`);
+  exigir(linha.condicional === preenchido(linha.condicao), `${onde}: condicional e condicao não combinam`);
+  for (const taxa of [linha, ...(linha.variantes ?? [])]) {
+    conferirPercentual(taxa.adValorem, onde);
+    conferirTaxaEspecifica(taxa, onde);
   }
-  for (const o of oficiais.filter(o => o.tipo === tipo)) {
-    for (const l of o.linhas) {
-      if (cobertos.some(c => c.startsWith(l[tipo])) && sobrepoe(s, l) && sobrepoe(s, l.taxa)) comparar(`Imposto Seletivo ${tipo} ${l[tipo]}`, s, l.taxa, o.campo, s[o.campo], l.taxa.valor)
+}
+
+function registrarCobertura(cobertura, cobertos, linha, onde) {
+  for (const codigo of cobertos) {
+    const anteriores = cobertura.get(codigo) ?? [];
+    const outra = anteriores.find((anterior) => sobrepoe(anterior, linha));
+    exigir(!outra, `${onde}: ${codigo} também está em ${outra?.ncm ?? outra?.nbs}`);
+    cobertura.set(codigo, [...anteriores, linha]);
+  }
+}
+
+function confrontarPorProduto(linha, tipo, cobertos, tabelasOficiais) {
+  for (const { campo, vinculos } of tabelasOficiais.filter((tabela) => tabela.tipo === tipo)) {
+    for (const vinculo of vinculos) {
+      const atinge = cobertos.some((codigo) => codigo.startsWith(vinculo[tipo]));
+      if (!atinge || !sobrepoe(linha, vinculo) || !sobrepoe(linha, vinculo.oficial)) continue;
+      confrontarComOficial({
+        tributo: nomeNoSeletivo(tipo, vinculo[tipo]),
+        complemento: linha,
+        oficial: vinculo.oficial,
+        campo,
+        valor: linha[campo],
+        valorOficial: vinculo.oficial.valor,
+      });
     }
   }
-  for (const v of porClassificacao.filter(v => sobrepoe(s, v))) comparar(`Imposto Seletivo ${tipo} ${prefixo}`, s, v, v.campo, s[v.campo], v.valor)
 }
 
-const semFixo = complementos.seletivoSemPercentualFixo ?? []
-exigir(semFixo.length > 0, 'seletivoSemPercentualFixo: lista vazia')
-for (const s of semFixo) {
-  const onde = `seletivoSemPercentualFixo ${s.descricao}`
-  vigencia(s, onde)
-  adiado(s, onde)
-  fonte(s.fonte, onde)
-  exigir(texto(s.texto), `${onde}: falta o motivo`)
-  exigir(Array.isArray(s.ncm) && s.ncm.length > 0 && Array.isArray(s.excecoes), `${onde}: faltam os códigos`)
-  for (const prefixo of s.ncm ?? []) {
-    const existentes = tipos.ncm.filter(c => c.startsWith(prefixo))
-    exigir(/^\d{2,8}$/.test(prefixo) && existentes.length > 0, `${onde}: código ${prefixo} não existe no catálogo em ${DATA}`)
-    for (const c of existentes) exigir(!(cobertura.get(c) ?? []).some(o => sobrepoe(o, s)), `${onde}: ${c} também tem percentual no seletivo`)
+function confrontarPorClassificacao(linha, tributo, aliquotasOficiais) {
+  for (const oficial of aliquotasOficiais.filter((aliquota) => sobrepoe(linha, aliquota))) {
+    const { campo, valor: valorOficial } = oficial;
+    confrontarComOficial({ tributo, complemento: linha, oficial, campo, valor: linha[campo], valorOficial });
   }
 }
 
-function textos(valor, onde) {
-  if (typeof valor === 'string') exigir(!/[\u2012-\u2015\u2212]|\p{Extended_Pictographic}|\uFE0F/u.test(valor), `${onde}: travessão ou emoji`)
-  else if (valor && typeof valor === 'object') for (const [chave, v] of Object.entries(valor)) textos(v, `${onde}.${chave}`)
+function conferirSeletivo(seletivo) {
+  exigir(seletivo.length > 0, "seletivo: lista vazia");
+  const porProduto = oficiaisDoSeletivoPorProduto();
+  const porClassificacao = oficiaisDoSeletivoPorClassificacao();
+  const cobertura = new Map();
+  for (const linha of seletivo) {
+    const tipo = linha.ncm === undefined ? "nbs" : "ncm";
+    const onde = `seletivo ${tipo} ${linha[tipo]}`;
+    const cobertos = codigosCobertos(linha, tipo, onde);
+    conferirLinhaDoSeletivo(linha, onde);
+    registrarCobertura(cobertura, cobertos, linha, onde);
+    confrontarPorProduto(linha, tipo, cobertos, porProduto);
+    confrontarPorClassificacao(linha, nomeNoSeletivo(tipo, linha[tipo]), porClassificacao);
+  }
+  return cobertura;
 }
-textos(complementos, 'complementos')
 
-for (const aviso of new Set(avisos)) console.warn(`aviso: ${aviso}`)
-if (erros.length) {
-  console.error([...new Set(erros)].join('\n'))
-  process.exit(1)
+function conferirCodigoSemPercentual(prefixo, linha, cobertura, onde) {
+  const existentes = codigosPorNomenclatura.ncm.filter((codigo) => codigo.startsWith(prefixo));
+  const existe = formaDoPrefixo.ncm.test(prefixo) && existentes.length > 0;
+  exigir(existe, `${onde}: código ${prefixo} não existe no catálogo em ${DATA}`);
+  for (const codigo of existentes) {
+    const comPercentual = (cobertura.get(codigo) ?? []).some((coberta) => sobrepoe(coberta, linha));
+    exigir(!comPercentual, `${onde}: ${codigo} também tem percentual no seletivo`);
+  }
 }
-console.log(`complementos conferidos: ${complementos.aliquotas.length} alíquotas, ${seletivo.length} linhas do seletivo, ${cobertura.size} códigos cobertos`)
+
+function conferirSemPercentualFixo(linhas, cobertura) {
+  exigir(linhas.length > 0, "seletivoSemPercentualFixo: lista vazia");
+  for (const linha of linhas) {
+    const onde = `seletivoSemPercentualFixo ${linha.descricao}`;
+    conferirVigencia(linha, onde);
+    conferirAdiamento(linha, onde);
+    conferirFonte(linha.fonte, onde);
+    exigir(preenchido(linha.texto), `${onde}: falta o motivo`);
+    const comCodigos = Array.isArray(linha.ncm) && linha.ncm.length > 0 && Array.isArray(linha.excecoes);
+    exigir(comCodigos, `${onde}: faltam os códigos`);
+    for (const prefixo of linha.ncm ?? []) conferirCodigoSemPercentual(prefixo, linha, cobertura, onde);
+  }
+}
+
+conferirCobranca();
+conferirAliquotas(complementos.aliquotas ?? []);
+const seletivo = complementos.seletivo ?? [];
+const cobertura = conferirSeletivo(seletivo);
+conferirSemPercentualFixo(complementos.seletivoSemPercentualFixo ?? [], cobertura);
+
+for (const aviso of new Set(avisos)) console.warn(`aviso: ${aviso}`);
+if (erros.length) {
+  console.error([...new Set(erros)].join("\n"));
+  process.exit(1);
+}
+console.log(
+  `complementos conferidos: ${complementos.aliquotas.length} alíquotas, ` +
+    `${seletivo.length} linhas do seletivo, ${cobertura.size} códigos cobertos`,
+);

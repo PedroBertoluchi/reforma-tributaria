@@ -2,6 +2,11 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Bertoluchi.ReformaTributaria.Motor.BaseDeCalculo;
+using Bertoluchi.ReformaTributaria.Motor.Observabilidade;
+using Bertoluchi.ReformaTributaria.Motor.Pedagio;
+using Bertoluchi.ReformaTributaria.Motor.RegimeGeral;
+using Bertoluchi.ReformaTributaria.Motor.SimplesNacional;
 
 namespace Bertoluchi.ReformaTributaria;
 
@@ -31,103 +36,108 @@ internal sealed partial class ContextoTipado : JsonSerializerContext
 
 public sealed partial class Calculadora
 {
-    private const string Base = "/api/calculadora/base-calculo/";
-
-    /// <summary>Calcula uma operação do regime geral.</summary>
+    /// <summary>Calcula uma operação do regime geral, com no máximo 2000 itens.</summary>
     /// <param name="operacao">Operação com os itens.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public Roc Calcular(Operacao operacao) =>
-        Tipado(Motor.RegimeGeral.Rota, operacao, ContextoTipado.Oficial.Operacao, ContextoTipado.Oficial.Roc);
+    public Roc Calcular(Operacao operacao) => CalcularPeloLeitorDeJson(
+        CalculoGeral.Rota,
+        operacao,
+        ContextoTipado.Oficial.Operacao,
+        CalculoGeral.Calcular);
 
-    /// <summary>Calcula item a item, apontando os erros de cada um.</summary>
+    /// <summary>Calcula item a item, apontando os erros de cada um; no máximo 2000 itens.</summary>
     /// <param name="operacao">Operação com os itens.</param>
     /// <exception cref="ErroDeCalculo">A operação inteira foi recusada.</exception>
-    public Observacao Observar(Operacao operacao) =>
-        Tipado(Motor.Observabilidade.Rota, operacao, ContextoTipado.Oficial.Operacao, ContextoTipado.Oficial.Observacao);
+    public Observacao Observar(Operacao operacao) => CalcularPeloLeitorDeJson(
+        ObservacaoDoRegimeGeral.Rota,
+        operacao,
+        ContextoTipado.Oficial.Operacao,
+        ObservacaoDoRegimeGeral.Calcular);
 
-    /// <summary>Calcula CBS e IBS do pedágio por trecho.</summary>
+    /// <summary>Calcula CBS e IBS do pedágio por trecho, com no máximo 2000 trechos.</summary>
     /// <param name="operacao">Operação de pedágio.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public PedagioCalculado CalcularPedagio(OperacaoDePedagio operacao) => Tipado(
-        "/api/calculadora/pedagio", operacao, ContextoTipado.Oficial.OperacaoDePedagio, ContextoTipado.Oficial.PedagioCalculado);
+    public PedagioCalculado CalcularPedagio(OperacaoDePedagio operacao) => CalcularPeloLeitorDeJson(
+        CalculoDoPedagio.Rota,
+        operacao,
+        ContextoTipado.Oficial.OperacaoDePedagio,
+        CalculoDoPedagio.Calcular);
 
     /// <summary>Calcula as bases unificadas de NF-e e NFC-e.</summary>
     /// <param name="entrada">Componentes do documento.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public BaseUnificadaCalculada CalcularBase(EntradaBaseUnificada entrada) => Tipado(
-        Base + "base-calculo-unificada",
+    public BaseUnificadaCalculada CalcularBase(EntradaBaseUnificada entrada) => CalcularPeloLeitorDeJson(
+        BaseUnificada.Rota,
         entrada,
         ContextoTipado.Oficial.EntradaBaseUnificada,
-        ContextoTipado.Oficial.BaseUnificadaCalculada);
+        BaseUnificada.Calcular);
 
-    /// <summary>Calcula as bases unificadas de NFS-e.</summary>
+    /// <summary>Calcula as bases unificadas de NFS-e, com no máximo 2000 documentos.</summary>
     /// <param name="entrada">Componentes do documento.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public BaseNfseCalculada CalcularBase(EntradaBaseNfse entrada) => Tipado(
-        Base + "base-calculo-unificada-nfse",
+    public BaseNfseCalculada CalcularBase(EntradaBaseNfse entrada) => CalcularPeloLeitorDeJson(
+        BaseDaNfse.Rota,
         entrada,
         ContextoTipado.Oficial.EntradaBaseNfse,
-        ContextoTipado.Oficial.BaseNfseCalculada);
+        BaseDaNfse.Calcular);
 
     /// <summary>Calcula a base de CBS e IBS sobre mercadorias.</summary>
     /// <param name="entrada">Valores da mercadoria.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public BaseMercadoriaCalculada CalcularBase(EntradaBaseCbsIbsMercadorias entrada) => Tipado(
-        Base + "cbs-ibs-mercadorias",
+    public BaseMercadoriaCalculada CalcularBase(EntradaBaseCbsIbsMercadorias entrada) => CalcularPeloLeitorDeJson(
+        BaseDeMercadorias.RotaCbsIbs,
         entrada,
         ContextoTipado.Oficial.EntradaBaseCbsIbsMercadorias,
-        ContextoTipado.Oficial.BaseMercadoriaCalculada);
+        BaseDeMercadorias.CalcularCbsIbs);
 
     /// <summary>Calcula a base do Imposto Seletivo sobre mercadorias.</summary>
     /// <param name="entrada">Valores da mercadoria.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public BaseMercadoriaCalculada CalcularBase(EntradaBaseSeletivoMercadorias entrada) => Tipado(
-        Base + "is-mercadorias",
+    public BaseMercadoriaCalculada CalcularBase(EntradaBaseSeletivoMercadorias entrada) => CalcularPeloLeitorDeJson(
+        BaseDeMercadorias.RotaSeletivo,
         entrada,
         ContextoTipado.Oficial.EntradaBaseSeletivoMercadorias,
-        ContextoTipado.Oficial.BaseMercadoriaCalculada);
+        BaseDeMercadorias.CalcularSeletivo);
 
-    /// <summary>Calcula IBS e CBS do Simples Nacional.</summary>
+    /// <summary>Calcula IBS e CBS do Simples Nacional, com no máximo 2000 itens.</summary>
     /// <param name="operacao">Operação com os itens.</param>
     /// <param name="apuracao">Se o motor resolve as alíquotas ou se elas vêm na entrada.</param>
     /// <exception cref="ErroDeCalculo">Entrada ou regra recusada.</exception>
-    public SimplesCalculado CalcularSimplesNacional(OperacaoDoSimples operacao, Apuracao apuracao = Apuracao.Assistida) => Tipado(
-        Motor.SimplesServico.Rotas[apuracao == Apuracao.Assistida ? 0 : 1],
-        operacao,
-        ContextoTipado.Oficial.OperacaoDoSimples,
-        ContextoTipado.Oficial.SimplesCalculado);
-
-    private TSaida Tipado<TEntrada, TSaida>(
-        string rota, TEntrada entrada, JsonTypeInfo<TEntrada> tipoDaEntrada, JsonTypeInfo<TSaida> tipoDaSaida)
+    /// <exception cref="ArgumentOutOfRangeException">Apuração fora dos valores de Apuracao.</exception>
+    public SimplesCalculado CalcularSimplesNacional(
+        OperacaoDoSimples operacao, Apuracao apuracao = Apuracao.Assistida)
     {
-        ArgumentNullException.ThrowIfNull(entrada);
-        var resposta = Tratar(rota, JsonSerializer.Serialize(entrada, tipoDaEntrada));
-        if (resposta.Status != 200)
+        ArgumentNullException.ThrowIfNull(operacao);
+        var rota = apuracao switch
         {
-            throw Recusa(resposta);
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(resposta.Corpo, tipoDaSaida)!;
-        }
-        catch (JsonException)
-        {
-            throw ErroDeCalculo.NaoPrevisto("Saída fora do formato esperado", 500);
-        }
+            Apuracao.Assistida => CalculoDaOperacao.Assistido,
+            Apuracao.NaoAssistida => CalculoDaOperacao.NaoAssistido,
+            _ => throw new ArgumentOutOfRangeException(nameof(apuracao)),
+        };
+        var corpo = JsonSerializer.Serialize(operacao, ContextoTipado.Oficial.OperacaoDoSimples);
+        return SemPrefixoDeLeitura(() => CalcularSimples(rota, corpo));
     }
 
-    private static ErroDeCalculo Recusa(RespostaDeServico resposta)
+    private TSaida CalcularPeloLeitorDeJson<TEntrada, TSaida>(
+        string rota,
+        TEntrada entrada,
+        JsonTypeInfo<TEntrada> tipoDaEntrada,
+        Func<Nucleo, ObjetoDeEntrada, TSaida> calculo)
     {
-        using var documento = JsonDocument.Parse(resposta.Corpo);
-        var raiz = documento.RootElement;
-        string Texto(string nome) => raiz.TryGetProperty(nome, out var v) ? v.GetString() ?? "" : "";
-        var tipo = Texto("type");
-        return new ErroDeCalculo("", Texto("detail"), resposta.Status, Texto("title"), tipo[(tipo.LastIndexOf('/') + 1)..])
+        ArgumentNullException.ThrowIfNull(entrada);
+        var corpo = JsonSerializer.Serialize(entrada, tipoDaEntrada);
+        return SemPrefixoDeLeitura(() => CalcularObjeto(rota, corpo, calculo));
+    }
+
+    private static TSaida SemPrefixoDeLeitura<TSaida>(Func<TSaida> calculo)
+    {
+        try
         {
-            Erros = raiz.TryGetProperty("errors", out var erros)
-                ? erros.Deserialize(ContextoTipado.Oficial.IReadOnlyListViolacao)!
-                : [],
-        };
+            return calculo();
+        }
+        catch (ErroDeCalculo erro) when (erro.FalaDaLeitura)
+        {
+            throw erro.SemPrefixoDeLeitura();
+        }
     }
 }

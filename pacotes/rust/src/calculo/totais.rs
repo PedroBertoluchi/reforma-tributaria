@@ -1,65 +1,106 @@
-use super::*;
+use super::parcela::Parcela;
+use crate::decimal::Decimal;
+use crate::json::Json;
+use crate::saida::{moeda, objeto};
+use crate::tributo::PorTributo;
+
+#[derive(Default, Clone)]
+pub(super) struct ValoresMonofasicos {
+    pub(super) ibs: Decimal,
+    pub(super) cbs: Decimal,
+}
+
+impl ValoresMonofasicos {
+    pub(super) fn mais(&self, outros: &Self) -> Self {
+        Self { ibs: self.ibs.mais(&outros.ibs), cbs: self.cbs.mais(&outros.cbs) }
+    }
+
+    pub(super) fn menos(&self, outros: &Self) -> Self {
+        Self { ibs: self.ibs.menos(&outros.ibs), cbs: self.cbs.menos(&outros.cbs) }
+    }
+}
+
+#[derive(Default, Clone)]
+pub(super) struct TotaisMonofasia {
+    pub(super) padrao: ValoresMonofasicos,
+    pub(super) retencao: ValoresMonofasicos,
+    pub(super) retido: ValoresMonofasicos,
+}
 
 #[derive(Default, Clone)]
 pub(super) struct Totais {
-    pub(super) base: Decimal,
-    pub(super) seletivo: Option<Decimal>,
-    pub(super) dif: [Decimal; 3],
-    pub(super) valor: [Decimal; 3],
-    pub(super) vibs: Decimal,
-    pub(super) mono: [Decimal; 6],
+    base: Decimal,
+    seletivo: Option<Decimal>,
+    valor_ibs: Decimal,
+    diferido: PorTributo<Decimal>,
+    devido: PorTributo<Decimal>,
+    pub(super) monofasia: TotaisMonofasia,
 }
 
-pub(super) fn monofasia(parcelas: &[Option<Parcela>; 3], totais: &mut Totais) -> Option<Json> {
-    let [cbs, uf, _] = parcelas;
-    let nada = Mono::default();
-    let a = cbs.as_ref().map_or(&nada, |p| &p.mono);
-    let b = uf.as_ref().map_or(&nada, |p| &p.mono);
-    let z = (zero(), zero(), zero());
-    let etapa = |c: &Option<(Decimal, Decimal, Decimal)>, u: &Option<(Decimal, Decimal, Decimal)>, nomes: [&str; 5], cbs_junto: bool| {
-        (c.is_some() || u.is_some()).then(|| {
-            let cv = c.clone().unwrap_or_else(|| z.clone());
-            let uv = u.clone().unwrap_or_else(|| z.clone());
-            let q = if u.is_some() { &uv.0 } else { &cv.0 };
-            let [nq, ai, vi, ac, vc] = nomes;
-            let mut campos = vec![(nq, Some(quantidade(q))), (ai, Some(aliquota(&uv.1)))];
-            if cbs_junto {
-                campos.extend([(ac, Some(aliquota(&cv.1))), (vi, Some(moeda(&uv.2)))]);
-            } else {
-                campos.extend([(vi, Some(moeda(&uv.2))), (ac, Some(aliquota(&cv.1)))]);
-            }
-            campos.push((vc, Some(moeda(&cv.2))));
-            (objeto(campos), uv.2, cv.2)
-        })
-    };
-    let padrao = etapa(&a.padrao, &b.padrao, ["qBCMono", "adRemIBS", "vIBSMono", "adRemCBS", "vCBSMono"], true);
-    let reten = etapa(&a.reten, &b.reten, ["qBCMonoReten", "adRemIBSReten", "vIBSMonoReten", "adRemCBSReten", "vCBSMonoReten"], false);
-    let retido = etapa(&a.retido, &b.retido, ["qBCMonoRet", "adRemIBSRet", "vIBSMonoRet", "adRemCBSRet", "vCBSMonoRet"], false);
-    let dif = (a.diferido.is_some() || b.diferido.is_some()).then(|| {
-        let c = a.diferido.clone().unwrap_or_default();
-        let u = b.diferido.clone().unwrap_or_default();
-        let json = objeto(vec![
-            ("pDifIBS", Some(aliquota(&u.0))),
-            ("vIBSMonoDif", Some(moeda(&u.1))),
-            ("pDifCBS", Some(aliquota(&c.0))),
-            ("vCBSMonoDif", Some(moeda(&c.1))),
+impl Totais {
+    pub(super) fn somar_seletivo(&mut self, valor: &Decimal) {
+        self.seletivo = Some(self.seletivo.clone().unwrap_or_default().mais(valor));
+    }
+
+    pub(super) fn somar_parcelas(&mut self, base: &Decimal, valor_ibs: &Decimal, parcelas: &PorTributo<Parcela>) {
+        self.base = self.base.mais(base);
+        self.valor_ibs = self.valor_ibs.mais(valor_ibs);
+        let diferidos = [&mut self.diferido.cbs, &mut self.diferido.ibs_uf, &mut self.diferido.ibs_mun];
+        let devidos = [&mut self.devido.cbs, &mut self.devido.ibs_uf, &mut self.devido.ibs_mun];
+        for ((diferido, devido), parcela) in diferidos.into_iter().zip(devidos).zip(parcelas.todos()) {
+            let diferimento = parcela.diferimento.as_ref().map(|diferimento| diferimento.valor.clone());
+            *diferido = diferido.mais(&diferimento.unwrap_or_default());
+            *devido = devido.mais(&parcela.devido);
+        }
+    }
+
+    pub(super) fn json(&self) -> Json {
+        let seletivo = self.seletivo.as_ref().map(|valor| objeto(vec![("vIS", Some(moeda(valor)))]));
+        let ibscbs = objeto(vec![
+            ("vBCIBSCBS", Some(moeda(&self.base))),
+            ("gIBS", Some(self.ibs_json())),
+            ("gCBS", Some(self.cbs_json())),
+            ("gMono", Some(self.monofasia_json())),
         ]);
-        (json, u.1, c.1)
-    });
-    if padrao.is_none() && reten.is_none() && retido.is_none() && dif.is_none() {
-        return None;
+        objeto(vec![("ISTot", seletivo), ("IBSCBSTot", Some(ibscbs))])
     }
-    let par = |g: &Option<(Json, Decimal, Decimal)>| g.as_ref().map_or_else(|| (zero(), zero()), |g| (g.1.clone(), g.2.clone()));
-    let (p, r, t, d) = (par(&padrao), par(&reten), par(&retido), par(&dif));
-    for (total, v) in totais.mono.iter_mut().zip([&p.0, &p.1, &r.0, &r.1, &t.0, &t.1]) {
-        *total = total.mais(v);
+
+    fn ibs_json(&self) -> Json {
+        let do_ente = |diferido: &Decimal, nome_valor: &str, devido: &Decimal| {
+            objeto(vec![("vDif", Some(moeda(diferido))), ("vDevTrib", zerado()), (nome_valor, Some(moeda(devido)))])
+        };
+        objeto(vec![
+            ("gIBSUF", Some(do_ente(&self.diferido.ibs_uf, "vIBSUF", &self.devido.ibs_uf))),
+            ("gIBSMun", Some(do_ente(&self.diferido.ibs_mun, "vIBSMun", &self.devido.ibs_mun))),
+            ("vIBS", Some(moeda(&self.valor_ibs))),
+            ("vCredPres", zerado()),
+            ("vCredPresCondSus", zerado()),
+        ])
     }
-    Some(objeto(vec![
-        ("gMonoPadrao", padrao.map(|g| g.0)),
-        ("gMonoReten", reten.map(|g| g.0)),
-        ("gMonoRet", retido.map(|g| g.0)),
-        ("gMonoDif", dif.map(|g| g.0)),
-        ("vTotIBSMonoItem", Some(moeda(&p.0.mais(&r.0).menos(&d.0)))),
-        ("vTotCBSMonoItem", Some(moeda(&p.1.mais(&r.1).menos(&d.1)))),
-    ]))
+
+    fn cbs_json(&self) -> Json {
+        objeto(vec![
+            ("vDif", Some(moeda(&self.diferido.cbs))),
+            ("vDevTrib", zerado()),
+            ("vCBS", Some(moeda(&self.devido.cbs))),
+            ("vCredPres", zerado()),
+            ("vCredPresCondSus", zerado()),
+        ])
+    }
+
+    fn monofasia_json(&self) -> Json {
+        let TotaisMonofasia { padrao, retencao, retido } = &self.monofasia;
+        objeto(vec![
+            ("vIBSMono", Some(moeda(&padrao.ibs))),
+            ("vCBSMono", Some(moeda(&padrao.cbs))),
+            ("vIBSMonoReten", Some(moeda(&retencao.ibs))),
+            ("vCBSMonoReten", Some(moeda(&retencao.cbs))),
+            ("vIBSMonoRet", Some(moeda(&retido.ibs))),
+            ("vCBSMonoRet", Some(moeda(&retido.cbs))),
+        ])
+    }
+}
+
+fn zerado() -> Option<Json> {
+    Some(moeda(&Decimal::default()))
 }

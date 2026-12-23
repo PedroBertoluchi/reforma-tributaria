@@ -1,19 +1,27 @@
-use crate::Resposta;
-use crate::base_calculo::numero;
-use crate::calculo::abrir;
+use crate::calculo::{Sessao, abrir};
 use crate::decimal::Decimal;
-use crate::entrada::{Lida, converter_inteiro, inteiro_de, ler};
-use crate::erro::ErroDeCalculo;
+use crate::entrada::{
+    FalhaDeCampo, ItemLido, LeituraDaOperacao, OperacaoLida, TipoInteiro, converter_inteiro, inteiro_de, ler,
+    raiz_da_operacao,
+};
+use crate::erro::{ErroDeCalculo, Resultado};
 use crate::json::Json;
-use crate::saida::objeto;
+use crate::saida::{numero, objeto};
+use crate::serializacao::Serializavel;
 use crate::tabelas::Base;
-use std::sync::Arc;
+use crate::{Servico, Violacao};
 
 pub(crate) const ROTA: &str = "/api/calculadora/observabilidade/regime-geral";
+pub(crate) const SERVICO: Servico = Servico { ler: |corpo| raiz_da_operacao(corpo, ASSINATURA), calcular };
+const TITULO_DA_RECUSA: &str = "Erros no processamento do cálculo";
 
-const ASSINATURA: &str = "org.springframework.http.ResponseEntity<br.gov.serpro.rtc.api.model.roc.ObservabilidadeROCDomain> br.gov.serpro.rtc.api.controller.ObservabilidadeController.calcularTributosObservabilidade(br.gov.serpro.rtc.api.model.input.OperacaoInput)";
+const ASSINATURA: &str = "org.springframework.http.ResponseEntity<\
+    br.gov.serpro.rtc.api.model.roc.ObservabilidadeROCDomain> \
+    br.gov.serpro.rtc.api.controller.ObservabilidadeController.calcularTributosObservabilidade(\
+    br.gov.serpro.rtc.api.model.input.OperacaoInput)";
 
-const SERVIDOR: &str = "http://localhost";
+const ERROS_DO_CORPO: &str = "http://localhost/calculadora/observabilidade/erros";
+const ERROS_DO_ITEM: &str = "http://localhost/api/calculadora/observabilidade/erros";
 
 const VALIDACOES: [(&str, &str, &str); 10] = [
     ("não deve ser nulo", "VAL-001", "Campo obrigatório não informado"),
@@ -31,164 +39,174 @@ const VALIDACOES: [(&str, &str, &str); 10] = [
 const TEXTUAIS: [&str; 8] = ["id", "versao", "uf", "cst", "cClassTrib", "ncm", "nbs", "unidade"];
 const INTEIROS: [&str; 3] = ["numero", "municipio", "tpDoc"];
 
-struct Detalhe {
-    tipo: String,
-    titulo: String,
-    codigo: String,
-    ponteiro: String,
-    detalhe: String,
+struct Apontamento {
+    estado: String,
+    violacao: Violacao,
 }
 
-impl Detalhe {
+#[derive(Clone, Copy)]
+struct ItemRecebido<'a> {
+    indice: usize,
+    item: Option<&'a ItemLido>,
+    falhas: &'a [FalhaDeCampo],
+    bruto: &'a Json,
+}
+
+struct ItemObservado {
+    numero: i64,
+    estado: String,
+    tributos: Option<Json>,
+    erros: Option<Vec<Violacao>>,
+}
+
+impl ItemObservado {
     fn json(self) -> Json {
-        Json::Obj(vec![
-            ("type".into(), Json::Texto(self.tipo)),
-            ("title".into(), Json::Texto(self.titulo)),
-            ("code".into(), Json::Texto(self.codigo)),
-            ("pointer".into(), Json::Texto(self.ponteiro)),
-            ("detail".into(), Json::Texto(self.detalhe)),
+        objeto(vec![
+            ("nObj", Some(Json::Num(self.numero.to_string()))),
+            ("estadoItem", Some(Json::Texto(self.estado))),
+            ("tribCalc", self.tributos),
+            ("erros", self.erros.map(|erros| erros.escrever())),
         ])
     }
 }
 
-fn recebido(origem: &Json, caminho: &str) -> Option<String> {
-    let valor = caminho.split('.').try_fold(origem, |o, nome| o.campo(nome))?;
+fn valor_recebido(origem: &Json, caminho: &str) -> Option<String> {
+    let valor = caminho.split('.').try_fold(origem, |objeto, nome| objeto.campo(nome))?;
     let nome = caminho.rsplit('.').next().unwrap_or(caminho);
     let textual = TEXTUAIS.contains(&nome);
     match valor {
-        Json::Texto(t) | Json::Num(t) if textual => Some(t.clone()),
-        Json::Bool(b) if textual => Some(b.to_string()),
-        Json::Texto(t) if matches!(t.trim(), "" | "null") => None,
-        v if INTEIROS.contains(&nome) => converter_inteiro(v, "java.lang.Long", 63).ok().map(|n| n.to_string()),
-        Json::Texto(t) | Json::Num(t) => Decimal::ler(t.trim()).map(|d| numero(&d).para_texto()),
-        Json::Lista(l) if l.is_empty() => Some("[]".into()),
+        Json::Texto(texto) | Json::Num(texto) if textual => Some(texto.clone()),
+        Json::Bool(logico) if textual => Some(logico.to_string()),
+        Json::Texto(texto) if matches!(texto.trim(), "" | "null") => None,
+        inteiro if INTEIROS.contains(&nome) => {
+            converter_inteiro(inteiro, TipoInteiro::Long).ok().map(|lido| lido.to_string())
+        }
+        Json::Texto(texto) | Json::Num(texto) => {
+            Decimal::ler(texto.trim()).map(|decimal| numero(&decimal).para_texto())
+        }
+        Json::Lista(itens) if itens.is_empty() => Some("[]".into()),
         _ => None,
     }
 }
 
-fn violacoes(campos: &[(String, String)], origem: &Json, endereco: &str, ponteiro: &dyn Fn(&str) -> String) -> Vec<Json> {
-    let mut erros: Vec<Detalhe> = campos
+fn violacoes(
+    falhas: &[FalhaDeCampo],
+    origem: &Json,
+    endereco: &str,
+    ponteiro: &dyn Fn(&str) -> String,
+) -> Vec<Violacao> {
+    let mut violacoes: Vec<Violacao> = falhas
         .iter()
-        .map(|(caminho, mensagem)| {
+        .map(|FalhaDeCampo { caminho, mensagem }| {
             let (codigo, titulo) = VALIDACOES
                 .iter()
                 .find(|(prefixo, _, _)| mensagem.starts_with(prefixo))
-                .map_or(("VAL-000", "Erro de validação não categorizado"), |(_, c, t)| (*c, *t));
+                .map_or(("VAL-000", "Erro de validação não categorizado"), |&(_, codigo, titulo)| (codigo, titulo));
             let mut detalhe = format!("Campo '{caminho}' {mensagem}");
-            if let Some(v) = recebido(origem, caminho) {
-                detalhe.push_str(&format!(", recebido: '{v}'"));
+            if let Some(recebido) = valor_recebido(origem, caminho) {
+                detalhe.push_str(&format!(", recebido: '{recebido}'"));
             }
-            Detalhe {
-                tipo: format!("{endereco}?codigo={codigo}"),
-                titulo: titulo.into(),
-                codigo: codigo.into(),
-                ponteiro: ponteiro(caminho),
-                detalhe,
+            Violacao {
+                r#type: format!("{endereco}?codigo={codigo}"),
+                title: titulo.into(),
+                code: codigo.into(),
+                pointer: ponteiro(caminho),
+                detail: detalhe,
             }
         })
         .collect();
-    erros.sort_by_cached_key(|e| format!("{}|{}|{}", e.ponteiro, e.codigo, e.detalhe));
-    erros.into_iter().map(Detalhe::json).collect()
+    violacoes.sort_by_cached_key(|violacao| format!("{}|{}|{}", violacao.pointer, violacao.code, violacao.detail));
+    violacoes
 }
 
-fn excecao(base: &Base, erro: ErroDeCalculo, indice: &str) -> (String, Json) {
-    let problema = base.problema(&erro.codigo);
-    let dado = |nome: &str| match problema.and_then(|p| p.campo(nome)) {
-        Some(Json::Texto(t)) => Some(t.as_str()),
-        _ => None,
-    };
-    let codigo = if problema.is_some() { erro.codigo.as_str() } else { "CAL-999" };
-    let ponteiro = match dado("campo") {
+fn excecao(base: &Base, erro: ErroDeCalculo, indice: &str) -> Apontamento {
+    let problema = erro.codigo.as_deref().and_then(|codigo| base.problema(codigo));
+    let codigo = problema.and_then(|problema| problema.codigo.as_deref()).unwrap_or("CAL-999");
+    let ponteiro = match problema.and_then(|problema| problema.campo.as_deref()) {
         Some(campo) => format!("#/itens/{indice}/{campo}"),
         None => format!("#/itens/{indice}"),
     };
-    let estado = dado("estado").unwrap_or("FALHA_TECNICA").to_string();
-    let detalhe = Detalhe {
-        tipo: format!("{SERVIDOR}/api/calculadora/observabilidade/erros?codigo={codigo}"),
-        titulo: erro.titulo,
-        codigo: codigo.into(),
-        ponteiro,
-        detalhe: erro.mensagem,
+    let violacao = Violacao {
+        r#type: format!("{ERROS_DO_ITEM}?codigo={codigo}"),
+        title: erro.titulo,
+        code: codigo.into(),
+        pointer: ponteiro,
+        detail: erro.mensagem,
     };
-    (estado, detalhe.json())
+    let estado = problema.and_then(|problema| problema.estado.as_deref()).unwrap_or("FALHA_TECNICA");
+    Apontamento { estado: estado.to_string(), violacao }
 }
 
-fn recusada(erros: Vec<Json>) -> (u16, Json) {
-    let corpo = Json::Obj(vec![
-        ("detail".into(), Json::Texto(format!("O cálculo contém {} erro(s).", erros.len()))),
-        ("instance".into(), Json::texto(ROTA)),
-        ("status".into(), Json::Num("422".into())),
-        ("title".into(), Json::texto("Erros no processamento do cálculo")),
-        ("type".into(), Json::texto("about:blank")),
-        ("errors".into(), Json::Lista(erros)),
-    ]);
-    (422, corpo)
+fn recusada_na_entrada(falhas: &[FalhaDeCampo], raiz: &Json) -> ErroDeCalculo {
+    let ponteiro = |caminho: &str| format!("#/{}", caminho.replace('[', "/").replace(']', "").replace('.', "/"));
+    ErroDeCalculo::recusa_de_itens(TITULO_DA_RECUSA, violacoes(falhas, raiz, ERROS_DO_CORPO, &ponteiro))
 }
 
-fn calcular(base: &Base, corpo: &str) -> Result<(u16, Json), ErroDeCalculo> {
-    let Lida { raiz, operacao, campos, itens } = ler(corpo, ASSINATURA)?;
-    if !campos.is_empty() {
-        let endereco = format!("{SERVIDOR}/calculadora/observabilidade/erros");
-        let ponteiro = |c: &str| format!("#/{}", c.replace('[', "/").replace(']', "").replace('.', "/"));
-        return Ok(recusada(violacoes(&campos, &raiz, &endereco, &ponteiro)));
+fn processar_item(base: &Base, sessao: &mut Sessao, recebido: ItemRecebido) -> Resultado<ItemObservado> {
+    let ItemRecebido { indice, item, falhas, bruto } = recebido;
+    let Some(item) = item else {
+        return Err(ErroDeCalculo::interno(
+            "java.lang.IllegalArgumentException: HV000116: The object to be validated must not be null.",
+        ));
+    };
+    let posicao = i64::try_from(indice).unwrap_or(i64::MAX).saturating_add(1);
+    let numero = inteiro_de(bruto, "numero", TipoInteiro::Integer).ok().flatten().unwrap_or(posicao);
+    if !falhas.is_empty() {
+        let erros = violacoes(falhas, bruto, ERROS_DO_ITEM, &|caminho| format!("#/itens/{indice}/{caminho}"));
+        let estado = "INCONSISTENCIA_ENTRADA".to_string();
+        return Ok(ItemObservado { numero, estado, tributos: None, erros: Some(erros) });
+    }
+    Ok(match sessao.item(item) {
+        Ok(tributos) => {
+            let estado = if item.aliquotas.is_some() { "CALCULO_SIMULADO" } else { "CALCULADO" };
+            ItemObservado { numero, estado: estado.to_string(), tributos: Some(tributos), erros: None }
+        }
+        Err(erro) => {
+            let apontamento = excecao(base, erro, &indice.to_string());
+            let erros = Some(vec![apontamento.violacao]);
+            ItemObservado { numero, estado: apontamento.estado, tributos: None, erros }
+        }
+    })
+}
+
+fn calculada(sessao: &Sessao, operacao: &OperacaoLida, mut observados: Vec<ItemObservado>) -> Resultado<Json> {
+    observados.sort_by_key(|observado| observado.numero);
+    let algum_calculado = observados.iter().any(|observado| observado.tributos.is_some());
+    let total = algum_calculado.then(|| objeto(vec![("tribCalc", Some(sessao.total()))]));
+    Ok(objeto(vec![
+        ("oper", sessao.oper(operacao)?),
+        ("objetos", Some(Json::Lista(observados.into_iter().map(ItemObservado::json).collect()))),
+        ("total", total),
+    ]))
+}
+
+fn calcular(base: &Base, raiz: &Json) -> Resultado<Json> {
+    let LeituraDaOperacao { operacao, falhas, falhas_dos_itens } = ler(raiz)?;
+    if !falhas.is_empty() {
+        return Err(recusada_na_entrada(&falhas, raiz));
     }
     let mut sessao = match abrir(base, &operacao) {
         Ok(sessao) => sessao,
-        Err(erro) if erro.codigo.is_empty() => return Err(erro),
-        Err(erro) => return Ok(recusada(vec![excecao(base, erro, "-1").1])),
+        Err(erro) if erro.codigo.is_none() => return Err(erro),
+        Err(erro) => {
+            let violacoes = vec![excecao(base, erro, "-1").violacao];
+            return Err(ErroDeCalculo::recusa_de_itens(TITULO_DA_RECUSA, violacoes));
+        }
     };
     let brutos = match raiz.campo("itens") {
-        Some(Json::Lista(l)) => l.as_slice(),
+        Some(Json::Lista(itens)) => itens.as_slice(),
         _ => &[],
     };
-    let mut objetos = Vec::new();
-    let mut calculados = false;
-    for (indice, ((item, campos), bruto)) in operacao.itens.iter().zip(&itens).zip(brutos).enumerate() {
-        if item.nulo {
-            return Err(ErroDeCalculo::interno(
-                "java.lang.IllegalArgumentException: HV000116: The object to be validated must not be null.",
-            ));
-        }
-        let posicao = i64::try_from(indice).unwrap_or(i64::MAX).saturating_add(1);
-        let numero = inteiro_de(bruto, "numero", "java.lang.Integer", 31).ok().flatten().unwrap_or(posicao);
-        let (estado, tributos, erros) = if campos.is_empty() {
-            match sessao.item(item) {
-                Ok(tributos) => {
-                    calculados = true;
-                    let estado = if item.aliquotas.is_some() { "CALCULO_SIMULADO" } else { "CALCULADO" };
-                    (estado.to_string(), Some(tributos), None)
-                }
-                Err(erro) => {
-                    let (estado, detalhe) = excecao(base, erro, &indice.to_string());
-                    (estado, None, Some(Json::Lista(vec![detalhe])))
-                }
-            }
-        } else {
-            let endereco = format!("{SERVIDOR}/api/calculadora/observabilidade/erros");
-            let erros = violacoes(campos, bruto, &endereco, &|c| format!("#/itens/{indice}/{c}"));
-            ("INCONSISTENCIA_ENTRADA".to_string(), None, Some(Json::Lista(erros)))
-        };
-        let saida = objeto(vec![
-            ("nObj", Some(Json::Num(numero.to_string()))),
-            ("estadoItem", Some(Json::Texto(estado))),
-            ("tribCalc", tributos),
-            ("erros", erros),
-        ]);
-        objetos.push((numero, saida));
-    }
-    objetos.sort_by_key(|o| o.0);
-    let total = calculados.then(|| objeto(vec![("tribCalc", Some(sessao.total()))]));
-    let corpo = objeto(vec![
-        ("oper", sessao.oper(&operacao)),
-        ("objetos", Some(Json::Lista(objetos.into_iter().map(|o| o.1).collect()))),
-        ("total", total),
-    ]);
-    Ok((200, corpo))
-}
-
-pub(crate) fn executar(base: Result<Arc<Base>, ErroDeCalculo>, corpo: &str) -> Resposta {
-    match base.and_then(|base| calcular(&base, corpo)) {
-        Ok((status, valor)) => Resposta { status, corpo: valor.para_texto() },
-        Err(erro) => Resposta { status: erro.status, corpo: erro.para_json(ROTA).para_texto() },
-    }
+    let observados = operacao
+        .itens
+        .iter()
+        .zip(&falhas_dos_itens)
+        .zip(brutos)
+        .enumerate()
+        .map(|(indice, ((item, falhas), bruto))| {
+            let item = item.as_ref();
+            processar_item(base, &mut sessao, ItemRecebido { indice, item, falhas, bruto })
+        })
+        .collect::<Resultado<Vec<_>>>()?;
+    calculada(&sessao, &operacao, observados)
 }

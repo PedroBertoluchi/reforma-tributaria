@@ -3,6 +3,7 @@ use std::cmp::Ordering;
 const DIGITOS_MAXIMOS: usize = 200;
 const ESCALA_MAXIMA: i64 = 200;
 const PRECISAO: usize = 34;
+const CASAS_MAXIMAS: i64 = 2 * ESCALA_MAXIMA;
 
 /// Número decimal exato, sem ponto flutuante; arredonda por `HALF_EVEN`.
 #[derive(Debug, Clone, Default)]
@@ -12,59 +13,76 @@ pub struct Decimal {
     escala: i64,
 }
 
-fn aparar(mut d: Vec<u8>) -> Vec<u8> {
-    while d.last() == Some(&0) {
-        d.pop();
+struct Alinhados {
+    deste: Vec<u8>,
+    do_outro: Vec<u8>,
+    escala: i64,
+}
+
+struct Quociente {
+    digitos: Vec<u8>,
+    resto: Vec<u8>,
+}
+
+fn aparar(mut digitos: Vec<u8>) -> Vec<u8> {
+    while digitos.last() == Some(&0) {
+        digitos.pop();
     }
-    d
+    digitos
 }
 
-fn comparar(a: &[u8], b: &[u8]) -> Ordering {
-    a.len().cmp(&b.len()).then_with(|| a.iter().rev().cmp(b.iter().rev()))
+fn comparar(primeiro: &[u8], segundo: &[u8]) -> Ordering {
+    primeiro.len().cmp(&segundo.len()).then_with(|| primeiro.iter().rev().cmp(segundo.iter().rev()))
 }
 
-fn somar(a: &[u8], b: &[u8]) -> Vec<u8> {
-    let mut r = Vec::with_capacity(a.len().max(b.len()).saturating_add(1));
+fn somar(primeiro: &[u8], segundo: &[u8]) -> Vec<u8> {
+    let tamanho = primeiro.len().max(segundo.len());
+    let algarismo = |numero: &[u8], posicao: usize| numero.get(posicao).copied().unwrap_or(0);
+    let mut soma = Vec::with_capacity(tamanho.saturating_add(1));
     let mut vai = 0_u8;
-    for i in 0..a.len().max(b.len()) {
-        let s = a.get(i).copied().unwrap_or(0).saturating_add(b.get(i).copied().unwrap_or(0)).saturating_add(vai);
-        r.push(s % 10);
-        vai = s / 10;
+    for i in 0..tamanho {
+        let coluna = algarismo(primeiro, i).saturating_add(algarismo(segundo, i)).saturating_add(vai);
+        soma.push(coluna % 10);
+        vai = coluna / 10;
     }
-    r.push(vai);
-    aparar(r)
+    soma.push(vai);
+    aparar(soma)
 }
 
-fn tirar(a: &[u8], b: &[u8]) -> Vec<u8> {
-    let mut r = Vec::with_capacity(a.len());
+fn tirar(maior: &[u8], menor: &[u8]) -> Vec<u8> {
+    let mut diferenca = Vec::with_capacity(maior.len());
     let mut emprestimo = 0_u8;
-    for (i, &x) in a.iter().enumerate() {
-        let y = b.get(i).copied().unwrap_or(0).saturating_add(emprestimo);
-        emprestimo = u8::from(x < y);
-        r.push(x.saturating_add(emprestimo.saturating_mul(10)).saturating_sub(y));
+    for (i, &de_cima) in maior.iter().enumerate() {
+        let de_baixo = menor.get(i).copied().unwrap_or(0).saturating_add(emprestimo);
+        emprestimo = u8::from(de_cima < de_baixo);
+        diferenca.push(de_cima.saturating_add(emprestimo.saturating_mul(10)).saturating_sub(de_baixo));
     }
-    aparar(r)
+    aparar(diferenca)
 }
 
-fn deslocar(d: &[u8], casas: i64) -> Vec<u8> {
-    if d.is_empty() {
+fn quantas(casas: i64) -> usize {
+    usize::try_from(casas.max(0)).unwrap_or(usize::MAX)
+}
+
+fn deslocar(digitos: &[u8], casas: i64) -> Vec<u8> {
+    if digitos.is_empty() {
         return Vec::new();
     }
-    let mut r = vec![0; usize::try_from(casas).unwrap_or(0).min(2000)];
-    r.extend_from_slice(d);
-    r
+    let mut deslocados = vec![0; quantas(casas)];
+    deslocados.extend_from_slice(digitos);
+    deslocados
 }
 
 impl Decimal {
     /// Cria um inteiro.
-    pub fn inteiro(n: u64) -> Self {
-        let mut d = Vec::new();
-        let mut resto = n;
+    pub fn inteiro(valor: u64) -> Self {
+        let mut digitos = Vec::new();
+        let mut resto = valor;
         while resto > 0 {
-            d.push(u8::try_from(resto % 10).unwrap_or(0));
+            digitos.push(u8::try_from(resto % 10).unwrap_or(0));
             resto /= 10;
         }
-        Self { negativo: false, digitos: d, escala: 0 }
+        Self { negativo: false, digitos, escala: 0 }
     }
 
     /// O número 1.
@@ -75,11 +93,14 @@ impl Decimal {
     /// Lê um texto como `-12.50` ou `1E+3`; devolve `None` se for inválido ou grande demais.
     pub fn ler(texto: &str) -> Option<Self> {
         let (negativo, resto) = match texto.strip_prefix('-') {
-            Some(r) => (true, r),
+            Some(modulo) => (true, modulo),
             None => (false, texto.strip_prefix('+').unwrap_or(texto)),
         };
         let (mantissa, expoente) = match resto.split_once(['e', 'E']) {
-            Some((m, e)) => (m, e.parse::<i64>().ok().filter(|e| e.unsigned_abs() <= ESCALA_MAXIMA.unsigned_abs())?),
+            Some((mantissa, expoente)) => {
+                let no_limite = |lido: &i64| lido.unsigned_abs() <= ESCALA_MAXIMA.unsigned_abs();
+                (mantissa, expoente.parse::<i64>().ok().filter(no_limite)?)
+            }
             None => (resto, 0),
         };
         let (antes, depois) = mantissa.split_once('.').unwrap_or((mantissa, ""));
@@ -92,13 +113,13 @@ impl Decimal {
         Some(Self { negativo: negativo && !digitos.is_empty(), digitos, escala })
     }
 
-    /// Quantidade de casas decimais.
+    /// Quantidade de casas decimais; negativa quando o último algarismo guardado está à esquerda da
+    /// vírgula, como em `1E+3`.
     pub fn escala(&self) -> i64 {
         self.escala
     }
 
-    /// Quantidade de algarismos antes da vírgula.
-    pub fn casas_inteiras(&self) -> i64 {
+    pub(crate) fn casas_inteiras(&self) -> i64 {
         i64::try_from(self.digitos.len().max(1)).unwrap_or(0).saturating_sub(self.escala)
     }
 
@@ -112,20 +133,24 @@ impl Decimal {
         self.negativo
     }
 
-    fn alinhar(&self, outro: &Self) -> (Vec<u8>, Vec<u8>, i64) {
+    fn alinhar(&self, outro: &Self) -> Alinhados {
         let escala = self.escala.max(outro.escala);
-        (deslocar(&self.digitos, escala.saturating_sub(self.escala)), deslocar(&outro.digitos, escala.saturating_sub(outro.escala)), escala)
+        Alinhados {
+            deste: deslocar(&self.digitos, escala.saturating_sub(self.escala)),
+            do_outro: deslocar(&outro.digitos, escala.saturating_sub(outro.escala)),
+            escala,
+        }
     }
 
     /// Soma exata.
     pub fn mais(&self, outro: &Self) -> Self {
-        let (a, b, escala) = self.alinhar(outro);
+        let Alinhados { deste, do_outro, escala } = self.alinhar(outro);
         let (negativo, digitos) = if self.negativo == outro.negativo {
-            (self.negativo, somar(&a, &b))
-        } else if comparar(&a, &b) == Ordering::Less {
-            (outro.negativo, tirar(&b, &a))
+            (self.negativo, somar(&deste, &do_outro))
+        } else if comparar(&deste, &do_outro) == Ordering::Less {
+            (outro.negativo, tirar(&do_outro, &deste))
         } else {
-            (self.negativo, tirar(&a, &b))
+            (self.negativo, tirar(&deste, &do_outro))
         };
         Self { negativo: negativo && !digitos.is_empty(), digitos, escala }
     }
@@ -140,30 +165,34 @@ impl Decimal {
     /// Multiplicação exata.
     pub fn vezes(&self, outro: &Self) -> Self {
         let mut acumulado = vec![0_u32; self.digitos.len().saturating_add(outro.digitos.len()).saturating_add(1)];
-        for (i, &a) in self.digitos.iter().enumerate() {
-            for (casa, &b) in acumulado.iter_mut().skip(i).zip(outro.digitos.iter()) {
-                *casa = casa.saturating_add(u32::from(a).saturating_mul(u32::from(b)));
+        for (i, &deste) in self.digitos.iter().enumerate() {
+            for (casa, &do_outro) in acumulado.iter_mut().skip(i).zip(outro.digitos.iter()) {
+                *casa = casa.saturating_add(u32::from(deste).saturating_mul(u32::from(do_outro)));
             }
         }
         let mut vai = 0_u32;
         let digitos = aparar(
             acumulado
                 .into_iter()
-                .map(|v| {
-                    let s = v.saturating_add(vai);
-                    vai = s / 10;
-                    u8::try_from(s % 10).unwrap_or(0)
+                .map(|parcial| {
+                    let coluna = parcial.saturating_add(vai);
+                    vai = coluna / 10;
+                    u8::try_from(coluna % 10).unwrap_or(0)
                 })
                 .collect(),
         );
-        Self { negativo: self.negativo != outro.negativo && !digitos.is_empty(), digitos, escala: self.escala.saturating_add(outro.escala) }
+        Self {
+            negativo: self.negativo != outro.negativo && !digitos.is_empty(),
+            digitos,
+            escala: self.escala.saturating_add(outro.escala),
+        }
     }
 
-    /// Multiplica por 10 elevado a `casas`.
-    pub fn mover(&self, casas: i64) -> Self {
-        let mut r = self.clone();
-        r.escala = r.escala.saturating_add(casas);
-        r
+    /// Desloca a vírgula `casas` posições para a esquerda (divide por 10 elevado a `casas`).
+    pub(crate) fn mover(&self, casas: i64) -> Self {
+        let mut movido = self.clone();
+        movido.escala = movido.escala.saturating_add(casas);
+        movido
     }
 
     /// Divide com 34 algarismos de precisão; `None` na divisão por zero.
@@ -176,102 +205,140 @@ impl Decimal {
         }
         let extra = outro.digitos.len().saturating_add(PRECISAO).saturating_add(2).saturating_sub(self.digitos.len());
         let extra = i64::try_from(extra).ok()?;
-        let dividendo = deslocar(&self.digitos, extra);
-        let mut resto: Vec<u8> = Vec::new();
-        let mut quociente = Vec::with_capacity(dividendo.len());
-        for &d in dividendo.iter().rev() {
-            resto.insert(0, d);
-            resto = aparar(resto);
-            let mut q = 0_u8;
-            while comparar(&resto, &outro.digitos) != Ordering::Less {
-                resto = tirar(&resto, &outro.digitos);
-                q = q.saturating_add(1);
-            }
-            quociente.push(q);
-        }
-        quociente.reverse();
-        let mut q = aparar(quociente);
+        let Quociente { digitos: mut quociente, resto } =
+            divisao_longa(&deslocar(&self.digitos, extra), &outro.digitos);
         let mut escala = self.escala.saturating_sub(outro.escala).saturating_add(extra);
-        let sobra = q.len().saturating_sub(PRECISAO);
+        let sobra = quociente.len().saturating_sub(PRECISAO);
         if sobra > 0 {
             if !resto.is_empty() {
-                q.insert(0, 1);
+                quociente.insert(0, 1);
                 escala = escala.saturating_add(1);
             }
             let casas = sobra.saturating_add(usize::from(!resto.is_empty()));
             escala = escala.saturating_sub(i64::try_from(casas).ok()?);
-            q = arredondar(&q, casas);
+            quociente = arredondar(&quociente, casas);
         }
-        let negativo = self.negativo != outro.negativo && !q.is_empty();
-        Some(Self { negativo, digitos: q, escala }.enxuto())
+        let negativo = self.negativo != outro.negativo && !quociente.is_empty();
+        Some(Self { negativo, digitos: quociente, escala }.enxuto())
     }
 
     /// Remove os zeros à direita.
     pub fn enxuto(&self) -> Self {
-        let zeros = self.digitos.iter().take_while(|&&d| d == 0).count();
+        let zeros = self.digitos.iter().take_while(|&&digito| digito == 0).count();
         let digitos: Vec<u8> = self.digitos.iter().skip(zeros).copied().collect();
         let escala = if digitos.is_empty() { 0 } else { self.escala.saturating_sub(i64::try_from(zeros).unwrap_or(0)) };
         Self { negativo: self.negativo, digitos, escala }
     }
 
     /// Ajusta a quantidade de casas decimais.
-    pub fn com_escala(&self, escala: i64) -> Self {
+    pub(crate) fn com_escala(&self, escala: i64) -> Self {
         let digitos = if escala >= self.escala {
             deslocar(&self.digitos, escala.saturating_sub(self.escala))
         } else {
-            arredondar(&self.digitos, usize::try_from(self.escala.saturating_sub(escala)).unwrap_or(0))
+            arredondar(&self.digitos, quantas(self.escala.saturating_sub(escala)))
         };
         Self { negativo: self.negativo && !digitos.is_empty(), digitos, escala }
     }
 
     /// Texto sem notação científica, com ponto decimal.
     pub fn texto(&self) -> String {
-        let escala = usize::try_from(self.escala).unwrap_or(0).min(2000);
-        let cheio = if self.escala < 0 { deslocar(&self.digitos, self.escala.saturating_neg()) } else { self.digitos.clone() };
+        let escala = quantas(self.escala);
+        let cheio =
+            if self.escala < 0 { deslocar(&self.digitos, self.escala.saturating_neg()) } else { self.digitos.clone() };
         let total = cheio.len().max(escala.saturating_add(1));
-        let mut s = String::from(if self.negativo { "-" } else { "" });
+        let mut texto = String::from(if self.negativo { "-" } else { "" });
         for i in (0..total).rev() {
-            s.push(char::from(b'0'.saturating_add(cheio.get(i).copied().unwrap_or(0))));
+            texto.push(char::from(b'0'.saturating_add(cheio.get(i).copied().unwrap_or(0))));
             if i == escala && i > 0 {
-                s.push('.');
+                texto.push('.');
             }
         }
-        s
+        texto
     }
 
-    /// Texto no formato brasileiro, como `1.234,50`.
+    /// Texto no formato brasileiro, como `1.234,50`: arredonda para até `maximo` casas e completa até
+    /// `minimo`.
+    ///
+    /// Acima de 400, o maior número de casas que [`Decimal::ler`] produz, os dois limites valem 400.
     pub fn brasileiro(&self, minimo: i64, maximo: i64) -> String {
-        let mut v = self.com_escala(maximo).enxuto();
-        if v.escala < minimo {
-            v = v.com_escala(minimo);
+        let (minimo, maximo) = (minimo.min(CASAS_MAXIMAS), maximo.min(CASAS_MAXIMAS));
+        let mut ajustado = self.com_escala(maximo).enxuto();
+        if ajustado.escala < minimo {
+            ajustado = ajustado.com_escala(minimo);
         }
-        let texto = v.texto();
+        let texto = ajustado.texto();
         let (sinal, sem_sinal) = match texto.strip_prefix('-') {
-            Some(r) => ("-", r),
+            Some(modulo) => ("-", modulo),
             None => ("", texto.as_str()),
         };
         let (inteiro, fracao) = sem_sinal.split_once('.').unwrap_or((sem_sinal, ""));
         let mut agrupado = String::new();
-        for (i, c) in inteiro.chars().enumerate() {
+        for (i, algarismo) in inteiro.chars().enumerate() {
             if i > 0 && inteiro.len().saturating_sub(i) % 3 == 0 {
                 agrupado.push('.');
             }
-            agrupado.push(c);
+            agrupado.push(algarismo);
         }
         let virgula = if fracao.is_empty() { "" } else { "," };
         format!("{sinal}{agrupado}{virgula}{fracao}")
     }
 }
 
-fn arredondar(d: &[u8], casas: usize) -> Vec<u8> {
-    let mantidos: Vec<u8> = d.iter().skip(casas).copied().collect();
+fn divisao_longa(dividendo: &[u8], divisor: &[u8]) -> Quociente {
+    let mut resto: Vec<u8> = Vec::new();
+    let mut quociente = Vec::with_capacity(dividendo.len());
+    for &digito in dividendo.iter().rev() {
+        resto.insert(0, digito);
+        resto = aparar(resto);
+        let mut vezes = 0_u8;
+        while comparar(&resto, divisor) != Ordering::Less {
+            resto = tirar(&resto, divisor);
+            vezes = vezes.saturating_add(1);
+        }
+        quociente.push(vezes);
+    }
+    quociente.reverse();
+    Quociente { digitos: aparar(quociente), resto }
+}
+
+fn arredondar(digitos: &[u8], casas: usize) -> Vec<u8> {
+    let mantidos: Vec<u8> = digitos.iter().skip(casas).copied().collect();
     let Some(posicao) = casas.checked_sub(1) else {
         return mantidos;
     };
-    let primeiro = d.get(posicao).copied().unwrap_or(0);
-    let resto = d.iter().take(posicao).any(|&x| x != 0);
-    let impar = mantidos.first().is_some_and(|x| x % 2 == 1);
+    let primeiro = digitos.get(posicao).copied().unwrap_or(0);
+    let resto = digitos.iter().take(posicao).any(|&digito| digito != 0);
+    let impar = mantidos.first().is_some_and(|digito| digito % 2 == 1);
     if primeiro > 5 || (primeiro == 5 && (resto || impar)) { somar(&mantidos, &[1]) } else { mantidos }
+}
+
+/// Com precisão (`{:.2}`), arredonda por `HALF_EVEN` ou completa com zeros.
+impl std::fmt::Display for Decimal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let ajustado = f.precision().map(|casas| self.com_escala(i64::try_from(casas).unwrap_or(i64::MAX)));
+        let exibido = ajustado.as_ref().unwrap_or(self);
+        f.pad_integral(!exibido.negativo, "", exibido.texto().trim_start_matches('-'))
+    }
+}
+
+/// Texto que [`Decimal::ler`] recusa.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DecimalInvalido;
+
+impl std::fmt::Display for DecimalInvalido {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Número decimal inválido ou grande demais")
+    }
+}
+
+impl std::error::Error for DecimalInvalido {}
+
+impl std::str::FromStr for Decimal {
+    type Err = DecimalInvalido;
+
+    fn from_str(texto: &str) -> Result<Self, Self::Err> {
+        Self::ler(texto).ok_or(DecimalInvalido)
+    }
 }
 
 impl PartialEq for Decimal {
@@ -290,13 +357,45 @@ impl PartialOrd for Decimal {
 
 impl Ord for Decimal {
     fn cmp(&self, outro: &Self) -> Ordering {
-        let d = self.menos(outro);
-        if d.eh_zero() {
+        let diferenca = self.menos(outro);
+        if diferenca.eh_zero() {
             Ordering::Equal
-        } else if d.negativo {
+        } else if diferenca.negativo {
             Ordering::Less
         } else {
             Ordering::Greater
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Decimal;
+
+    fn escala(texto: &str, casas: i64) -> Option<String> {
+        Decimal::ler(texto).map(|lido| lido.com_escala(casas).texto())
+    }
+
+    #[test]
+    fn empates_vao_para_o_par() {
+        for (entrada, saida) in [("2.5", "2"), ("3.5", "4"), ("1.005", "1"), ("2.5000001", "3"), ("-2.5", "-2")] {
+            assert_eq!(escala(entrada, 0).as_deref(), Some(saida), "{entrada}");
+        }
+        for (entrada, saida) in [("1.005", "1.00"), ("1.015", "1.02"), ("999.995", "1000.00")] {
+            assert_eq!(escala(entrada, 2).as_deref(), Some(saida), "{entrada}");
+        }
+        assert_eq!(escala("-1.015", 2).as_deref(), Some("-1.02"));
+        assert_eq!(escala("-0.004", 2).as_deref(), Some("0.00"));
+    }
+
+    #[test]
+    fn escala_grande_nao_e_cortada() {
+        let zeros = |quantos: usize| "0".repeat(quantos);
+        let um = Decimal::um();
+        assert_eq!(um.mover(-2001).texto(), format!("1{}", zeros(2001)));
+        assert_eq!(um.mover(2001).texto(), format!("0.{}1", zeros(2000)));
+        assert_eq!(um.mover(-2001).mais(&um).texto(), format!("1{}1", zeros(2000)));
+        assert_eq!(um.mover(1500).vezes(&um.mover(1500)).texto(), format!("0.{}1", zeros(2999)));
+        assert_eq!(um.com_escala(2001).texto(), format!("1.{}", zeros(2001)));
     }
 }

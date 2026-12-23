@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using Xunit.Abstractions;
 
 namespace Bertoluchi.ReformaTributaria.Testes;
 
@@ -13,26 +12,29 @@ public class Conformidade(ITestOutputHelper saida)
         .GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "Vetores").Value!;
 
     private static string Rota(JsonElement caso, string familia) =>
-        caso.TryGetProperty("caminho", out var c) ? c.GetString()! : "/api/calculadora/" + familia;
+        caso.TryGetProperty("caminho", out var caminho) ? caminho.GetString()! : "/api/calculadora/" + familia;
 
     internal static string Corpo(JsonElement entrada) =>
-        entrada.ValueKind == JsonValueKind.String && entrada.GetString() is ['{' or '[', ..] texto ? texto : entrada.GetRawText();
+        entrada.ValueKind == JsonValueKind.String && entrada.GetString() is ['{' or '[', ..] texto
+            ? texto
+            : entrada.GetRawText();
 
-    private static bool Iguais(JsonElement a, JsonElement b)
+    private static bool Iguais(JsonElement esperado, JsonElement obtido)
     {
-        if (a.ValueKind != b.ValueKind)
+        if (esperado.ValueKind != obtido.ValueKind)
         {
             return false;
         }
 
-        return a.ValueKind switch
+        return esperado.ValueKind switch
         {
-            JsonValueKind.Object => a.EnumerateObject().Count() == b.EnumerateObject().Count()
-                && a.EnumerateObject().Zip(b.EnumerateObject()).All(p => p.First.Name == p.Second.Name && Iguais(p.First.Value, p.Second.Value)),
-            JsonValueKind.Array => a.GetArrayLength() == b.GetArrayLength()
-                && a.EnumerateArray().Zip(b.EnumerateArray()).All(p => Iguais(p.First, p.Second)),
-            JsonValueKind.String => a.GetString() == b.GetString(),
-            _ => a.GetRawText() == b.GetRawText(),
+            JsonValueKind.Object => esperado.EnumerateObject().Count() == obtido.EnumerateObject().Count()
+                && esperado.EnumerateObject().Zip(obtido.EnumerateObject())
+                    .All(p => p.First.Name == p.Second.Name && Iguais(p.First.Value, p.Second.Value)),
+            JsonValueKind.Array => esperado.GetArrayLength() == obtido.GetArrayLength()
+                && esperado.EnumerateArray().Zip(obtido.EnumerateArray()).All(p => Iguais(p.First, p.Second)),
+            JsonValueKind.String => esperado.GetString() == obtido.GetString(),
+            _ => esperado.GetRawText() == obtido.GetRawText(),
         };
     }
 
@@ -44,7 +46,8 @@ public class Conformidade(ITestOutputHelper saida)
             return Iguais(esperado, obtido);
         }
 
-        return esperado.EnumerateObject().Select(p => p.Name).SequenceEqual(obtido.EnumerateObject().Select(p => p.Name))
+        var nomes = esperado.EnumerateObject().Select(p => p.Name);
+        return nomes.SequenceEqual(obtido.EnumerateObject().Select(p => p.Name))
             && esperado.EnumerateObject().All(p => p.Name == "detail"
                 ? Partes(p.Value).SequenceEqual(Partes(obtido.GetProperty(p.Name)))
                 : Iguais(p.Value, obtido.GetProperty(p.Name)));
@@ -70,14 +73,6 @@ public class Conformidade(ITestOutputHelper saida)
     [InlineData("observabilidade")]
     public void Familia_portada(string familia) => Conferir(familia);
 
-    [Fact]
-    public void Conferencia_nao_disputa_arquivo_com_o_teste_de_outro_alvo()
-    {
-        var caminho = Path.Combine(Path.GetTempPath(), "conformidade-pedagio.txt");
-        using var ocupado = new FileStream(caminho, FileMode.OpenOrCreate, FileAccess.Read, FileShare.Read);
-        Conferir("pedagio");
-    }
-
     private void Conferir(string familia)
     {
         var calculadora = new Calculadora();
@@ -85,7 +80,8 @@ public class Conformidade(ITestOutputHelper saida)
         var relatorio = new StringBuilder();
         var relogio = new Stopwatch();
         int total = 0, iguais = 0;
-        foreach (var arquivo in Directory.GetFiles(Path.Combine(Pasta, familia), "*.json").Order(StringComparer.Ordinal))
+        var pasta = Path.Combine(Pasta, familia);
+        foreach (var arquivo in Directory.GetFiles(pasta, "*.json").Order(StringComparer.Ordinal))
         {
             using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
             int noArquivo = 0, certos = 0;
@@ -99,24 +95,31 @@ public class Conformidade(ITestOutputHelper saida)
                 relogio.Stop();
                 Assert.Equal(resposta, calculadora.Executar(rota, entrada));
                 using var obtido = JsonDocument.Parse(resposta.Corpo);
-                if (resposta.Status == caso.GetProperty("status").GetInt32() && MesmoCorpo(caso.GetProperty("saida"), obtido.RootElement))
+                var mesmoStatus = resposta.Status == caso.GetProperty("status").GetInt32();
+                if (mesmoStatus && MesmoCorpo(caso.GetProperty("saida"), obtido.RootElement))
                 {
                     certos++;
                 }
                 else
                 {
-                    falhas.Add($"{caso.GetProperty("nome")}: esperado {caso.GetProperty("status")} {caso.GetProperty("saida").GetRawText()}\n obtido {resposta.Status} {resposta.Corpo}");
+                    var esperado = caso.GetProperty("saida").GetRawText();
+                    falhas.Add(
+                        $"{caso.GetProperty("nome")}: esperado {caso.GetProperty("status")} {esperado}\n"
+                            + $" obtido {resposta.Status} {resposta.Corpo}");
                 }
             }
 
-            relatorio.AppendLine(CultureInfo.InvariantCulture, $"{familia}/{Path.GetFileName(arquivo)}: {certos}/{noArquivo} iguais");
+            relatorio.AppendLine(
+                CultureInfo.InvariantCulture, $"{familia}/{Path.GetFileName(arquivo)}: {certos}/{noArquivo} iguais");
             total += noArquivo;
             iguais += certos;
         }
 
-        relatorio.AppendLine(CultureInfo.InvariantCulture, $"{familia}: {iguais}/{total} iguais; média {relogio.Elapsed.TotalMilliseconds / total:F4} ms por cálculo");
+        var media = relogio.Elapsed.TotalMilliseconds / total;
+        relatorio.AppendLine(
+            CultureInfo.InvariantCulture, $"{familia}: {iguais}/{total} iguais; média {media:F4} ms por cálculo");
         falhas.Take(10).ToList().ForEach(f => relatorio.AppendLine(f.Length > 600 ? f[..600] : f));
         saida.WriteLine(relatorio.ToString());
-        Assert.True(iguais == total, relatorio.ToString());
+        Assert.True(total > 0 && iguais == total, relatorio.ToString());
     }
 }

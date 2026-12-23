@@ -69,7 +69,7 @@ public sealed record ItemDaOperacao
     [JsonPropertyName("nbs")]
     public string? Nbs { get; init; }
 
-    /// <summary>Quantidade.</summary>
+    /// <summary>Quantidade, com até 11 dígitos inteiros e 4 casas; sem ela, o cálculo usa 1.</summary>
     [JsonPropertyName("quantidade")]
     public DecimalExato? Quantidade { get; init; }
 
@@ -85,7 +85,9 @@ public sealed record ItemDaOperacao
     [JsonPropertyName("cClassTrib")]
     public string? CClassTrib { get; init; }
 
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>
+    /// Base de cálculo (baseCalculo) em reais, não negativa, com até 13 dígitos inteiros e 2 casas.
+    /// </summary>
     [JsonPropertyName("baseCalculo")]
     public DecimalExato? BaseCalculo { get; init; }
 
@@ -117,11 +119,13 @@ public sealed record ImpostoSeletivoDoItem
     [JsonPropertyName("cClassTrib")]
     public string? CClassTrib { get; init; }
 
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>
+    /// Base de cálculo do Imposto Seletivo em reais, com até 13 dígitos inteiros e 2 casas; obrigatória.
+    /// </summary>
     [JsonPropertyName("baseCalculo")]
     public DecimalExato? BaseCalculo { get; init; }
 
-    /// <summary>Quantidade.</summary>
+    /// <summary>Quantidade na unidade informada, com até 11 dígitos inteiros e 4 casas.</summary>
     [JsonPropertyName("quantidade")]
     public DecimalExato? Quantidade { get; init; }
 

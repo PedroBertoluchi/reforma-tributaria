@@ -1,10 +1,13 @@
 use std::sync::Barrier;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use comum::{casos, corpo_da_entrada, do_pacote, listar};
 use reforma_tributaria::Calculadora;
 use reforma_tributaria::json::Json;
 
-const LINHAS: usize = 16;
+mod comum;
+
+const THREADS: usize = 16;
 const CALCULOS: usize = 5000;
 
 type Trabalho = Box<dyn Fn(&Calculadora) -> String + Send + Sync>;
@@ -12,23 +15,15 @@ type Trabalho = Box<dyn Fn(&Calculadora) -> String + Send + Sync>;
 fn compartilhavel<T: Send + Sync + 'static>() {}
 
 fn vetores(trabalhos: &mut Vec<Trabalho>) -> Result<(), String> {
-    let raiz = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vetores");
+    let raiz = do_pacote("../../vetores");
     for familia in ["base-calculo", "observabilidade", "pedagio", "regime-geral", "regressao", "simples-nacional"] {
-        let mut arquivos: Vec<_> = std::fs::read_dir(raiz.join(familia)).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
-        arquivos.sort();
-        for arquivo in arquivos {
-            let lido = std::fs::read_to_string(&arquivo).map_err(|e| e.to_string())?;
-            let Json::Lista(casos) = Json::ler(&lido)? else { return Err("vetor invalido".into()) };
-            for caso in &casos {
+        for arquivo in listar(&raiz.join(familia))? {
+            for caso in &casos(&arquivo)? {
                 let rota = match caso.campo("caminho").or_else(|| caso.campo("rota")) {
                     Some(Json::Texto(t)) => t.clone(),
                     _ => format!("/api/calculadora/{familia}"),
                 };
-                let entrada = match caso.campo("entrada") {
-                    Some(Json::Texto(t)) if t.starts_with(['{', '[']) => t.clone(),
-                    Some(v) => v.para_texto(),
-                    None => "null".into(),
-                };
+                let entrada = corpo_da_entrada(caso);
                 trabalhos.push(Box::new(move |c| {
                     let resposta = c.executar(&rota, &entrada);
                     format!("{} {}", resposta.status, resposta.corpo)
@@ -54,7 +49,7 @@ fn consultas(trabalhos: &mut Vec<Trabalho>) {
             trabalhos.push(Box::new(move |c| format!("{:?}", c.aliquota_do_seletivo(codigo, data))));
         }
     }
-    trabalhos.push(Box::new(|c| format!("{:?} {:?}", c.versao(), c.cobranca())));
+    trabalhos.push(Box::new(|c| format!("{:?} {:?}", Calculadora::versao_embutida(), c.cobranca())));
 }
 
 #[cfg(feature = "catalogo")]
@@ -74,9 +69,6 @@ fn catalogo(trabalhos: &mut Vec<Trabalho>) {
 #[test]
 fn uma_calculadora_compartilhada_responde_como_em_sequencia() -> Result<(), String> {
     compartilhavel::<Calculadora>();
-    if std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml.orig").exists() {
-        return Ok(());
-    }
     let mut trabalhos = Vec::new();
     vetores(&mut trabalhos)?;
     consultas(&mut trabalhos);
@@ -85,9 +77,9 @@ fn uma_calculadora_compartilhada_responde_como_em_sequencia() -> Result<(), Stri
     let total = CALCULOS.max(trabalhos.len());
     let calculadora = Calculadora::new();
     let proximo = AtomicUsize::new(0);
-    let largada = Barrier::new(LINHAS);
+    let largada = Barrier::new(THREADS);
     let obtidas: Vec<(usize, String)> = std::thread::scope(|escopo| {
-        let linhas: Vec<_> = (0..LINHAS)
+        let threads: Vec<_> = (0..THREADS)
             .map(|_| {
                 escopo.spawn(|| {
                     largada.wait();
@@ -103,7 +95,10 @@ fn uma_calculadora_compartilhada_responde_como_em_sequencia() -> Result<(), Stri
                 })
             })
             .collect();
-        linhas.into_iter().map(|l| l.join().map_err(|_| "linha interrompida".to_string())).collect::<Result<Vec<_>, _>>()
+        threads
+            .into_iter()
+            .map(|thread| thread.join().map_err(|_| "thread interrompida".to_string()))
+            .collect::<Result<Vec<_>, _>>()
     })?
     .into_iter()
     .flatten()

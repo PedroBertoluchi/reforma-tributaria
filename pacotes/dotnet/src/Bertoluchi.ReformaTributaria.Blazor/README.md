@@ -1,6 +1,6 @@
 # Bertoluchi.ReformaTributaria.Blazor
 
-Calculadora da CBS, do IBS e do Imposto Seletivo como componente Blazor (.NET 10). Os cálculos acontecem no navegador de quem usa. Projeto independente, sem vínculo com a Receita Federal.
+Calculadora da CBS, do IBS e do Imposto Seletivo como componente Blazor (.NET 10 ou 11). Os cálculos acontecem no navegador de quem usa. Projeto independente, sem vínculo com a Receita Federal.
 
 ## Instalar
 
@@ -26,7 +26,7 @@ O pacote ainda não está no nuget.org. Salve este `nuget.config` na pasta do pr
 ```
 
 ```sh
-dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 1.0.1
+dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 2.0.0
 ```
 
 Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org poderia ser restaurado no lugar deste. O `<clear />` tira as outras fontes: se o projeto usa alguma, ou já tem um `nuget.config`, junte tudo, com um mapeamento para cada fonte. Versione o `nuget.config` com o projeto. Os mesmos arquivos `.nupkg` ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com a soma de verificação, para quem prefere guardar uma cópia.
@@ -36,7 +36,7 @@ Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org 
 ```razor
 @using Bertoluchi.ReformaTributaria.Blazor
 
-<Calculadora Tema="auto" AoCalcular="Registrar" />
+<CalculadoraDaReforma Tema="TemaDaCalculadora.Auto" AoCalcular="Registrar" />
 
 @code {
     private void Registrar(CalculoRealizado calculo) => Console.WriteLine(calculo.Resumo.Total);
@@ -60,8 +60,8 @@ Em página estática sem `blazor.web.js`, inclua o módulo à mão:
 
 | Parâmetro | Tipo |
 |---|---|
-| `Tema` | `"auto"` (padrão), `"claro"` ou `"escuro"` |
-| `Modo` | `"simples"` ou `"completo"` |
+| `Tema` | `TemaDaCalculadora`: `Auto` (padrão), `Claro` ou `Escuro` |
+| `Modo` | `ModoDaCalculadora?`: `Simples` ou `Completo` |
 | `Codigo` | NCM ou NBS inicial |
 | `Valor` | `decimal?` |
 | `Data` | `DateOnly?` |
@@ -69,4 +69,4 @@ Em página estática sem `blazor.web.js`, inclua o módulo à mão:
 | `Exemplos` | mostra os exemplos prontos |
 | `AoCalcular` | `CalculoRealizado` com `Entrada`, `Saida` e `Resumo` |
 
-O detalhe que vem do navegador é limitado a 30 mil caracteres. Acima disso só o `Resumo` chega, com `Entrada` e `Saida` vazias.
+O detalhe que vem do navegador é limitado a 30 mil bytes em UTF-8. Acima disso só o `Resumo` chega, com `Entrada` e `Saida` vazias.

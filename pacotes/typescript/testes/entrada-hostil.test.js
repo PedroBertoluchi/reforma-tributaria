@@ -4,7 +4,14 @@ import { Calculadora } from "../dist/index.js";
 import { Calculadora as CalculadoraSimples } from "../dist/simples/index.js";
 
 const calc = new Calculadora();
-const ROTAS = ["regime-geral", "observabilidade/regime-geral", "base-calculo/base-calculo-unificada", "base-calculo/base-calculo-unificada-nfse", "base-calculo/is-mercadorias", "base-calculo/cbs-ibs-mercadorias"];
+const ROTAS = [
+  "regime-geral",
+  "observabilidade/regime-geral",
+  "base-calculo/base-calculo-unificada",
+  "base-calculo/base-calculo-unificada-nfse",
+  "base-calculo/is-mercadorias",
+  "base-calculo/cbs-ibs-mercadorias",
+];
 const base = { anoFatoGerador: 2027, valorBem: 100 };
 const CIBS = "base-calculo/cbs-ibs-mercadorias";
 
@@ -52,7 +59,21 @@ test("tipo trocado é recusado", () => {
 });
 
 test("corpo vazio, nulo ou truncado é recusado", () => {
-  for (const corpo of ["", "   ", "null", "{", '{"a"', '{"a":', '{"a":"', "{,}", '{"a":1,}', "NaN", "Infinity", "\u0000"]) recusada(corpo);
+  for (const corpo of [
+    "",
+    "   ",
+    "null",
+    "{",
+    '{"a"',
+    '{"a":',
+    '{"a":"',
+    "{,}",
+    '{"a":1,}',
+    "NaN",
+    "Infinity",
+    "\u0000",
+  ])
+    recusada(corpo);
 });
 
 test("campo repetido vale o último", () => {
@@ -69,22 +90,42 @@ test("__proto__, constructor e toString não contaminam objetos", () => {
 });
 
 test("rota com nome de propriedade herdada não existe", () => {
-  for (const rota of ["__proto__", "constructor", "toString", "hasOwnProperty", ""]) assert.equal(calc.executar(rota, "{}").status, 404, rota);
+  for (const rota of ["__proto__", "constructor", "toString", "hasOwnProperty", ""])
+    assert.equal(calc.executar(rota, "{}").status, 404, rota);
 });
 
 test("item nulo na lista responde sem lançar", () => {
-  const corpo = '{"id":"a","versao":"1","dhFatoGerador":"2026-01-01T00:00:00-03:00","municipio":4314902,"uf":"RS","itens":[null]}';
-  for (const rota of ["regime-geral", "observabilidade/regime-geral"]) assert.ok(calc.executar(rota, corpo).status >= 400, rota);
+  const corpo =
+    '{"id":"a","versao":"1","dhFatoGerador":"2026-01-01T00:00:00-03:00","municipio":4314902,"uf":"RS","itens":[null]}';
+  for (const rota of ["regime-geral", "observabilidade/regime-geral"])
+    assert.ok(calc.executar(rota, corpo).status >= 400, rota);
 });
 
-test("384 KB de chave repetida são lidos em menos de 2 s", () => {
+const segundosDeCpu = (acao) => {
+  const antes = process.cpuUsage();
+  acao();
+  return process.cpuUsage(antes).user / 1e6;
+};
+
+test("384 KB de chave repetida gastam menos de 2 s de CPU", () => {
   const corpo = `{${'"a":1,'.repeat(65_536)}"a":1}`;
-  const inicio = performance.now();
-  recusada(corpo, ["regime-geral"]);
-  assert.ok(performance.now() - inicio < 2000);
+  assert.ok(segundosDeCpu(() => recusada(corpo, ["regime-geral"])) < 2);
 });
 
-const comItens = (quantidade) => JSON.stringify({ id: "1", versao: "1.0.0", dhFatoGerador: "2026-05-05T10:00:00-03:00", municipio: 4314902, uf: "RS", itens: Array.from({ length: quantidade }, (_, i) => ({ numero: i + 1, cst: "000", cClassTrib: "000001", baseCalculo: 1 })) });
+const comItens = (quantidade) =>
+  JSON.stringify({
+    id: "1",
+    versao: "1.0.0",
+    dhFatoGerador: "2026-05-05T10:00:00-03:00",
+    municipio: 4314902,
+    uf: "RS",
+    itens: Array.from({ length: quantidade }, (_, i) => ({
+      numero: i + 1,
+      cst: "000",
+      cClassTrib: "000001",
+      baseCalculo: 1,
+    })),
+  });
 
 test("2.001 itens são recusados e 2.000 aceitos", () => {
   for (const rota of ["regime-geral", "observabilidade/regime-geral"]) {
@@ -106,8 +147,24 @@ const recusadaPor = (calculadora, rota, corpo, detalhe) => {
 const vazios = (quantidade) => `[${Array(quantidade).fill("{}").join(",")}]`;
 const lista = (quantidade, item) => Array.from({ length: quantidade }, (_, i) => item(i));
 
-const nfse = (quantidade) => JSON.stringify({ anoFatoGerador: 2027, opSimpNac: 1, situacao: "comum", vServ: 1000, documentos: lista(quantidade, () => ({ tpAjusteBC: "101", vAjusteAplic: "0.01" })) });
-const pedagio = (quantidade) => JSON.stringify({ dataHoraEmissao: "2026-10-07T12:00:00-03:00", codigoMunicipioOrigem: 2703403, ufMunicipioOrigem: "AL", cst: "000", cClassTrib: "000001", baseCalculo: 44.19, trechos: lista(quantidade, (i) => ({ numero: i + 1, municipio: 2701100, uf: "AL", extensao: 1 })) });
+const nfse = (quantidade) =>
+  JSON.stringify({
+    anoFatoGerador: 2027,
+    opSimpNac: 1,
+    situacao: "comum",
+    vServ: 1000,
+    documentos: lista(quantidade, () => ({ tpAjusteBC: "101", vAjusteAplic: "0.01" })),
+  });
+const pedagio = (quantidade) =>
+  JSON.stringify({
+    dataHoraEmissao: "2026-10-07T12:00:00-03:00",
+    codigoMunicipioOrigem: 2703403,
+    ufMunicipioOrigem: "AL",
+    cst: "000",
+    cClassTrib: "000001",
+    baseCalculo: 44.19,
+    trechos: lista(quantidade, (i) => ({ numero: i + 1, municipio: 2701100, uf: "AL", extensao: 1 })),
+  });
 
 test("2.000 documentos são calculados e 2.001 recusados", () => {
   const rota = "base-calculo/base-calculo-unificada-nfse";
@@ -131,26 +188,41 @@ test("Simples Nacional aceita 2.000 itens e recusa 2.001", () => {
 
 test("o teto vale para a soma das chaves repetidas", () => {
   const repetida = (nome) => `{"${nome}":${vazios(1001)},"${nome}":${vazios(1000)}}`;
-  for (const rota of ["regime-geral", "observabilidade/regime-geral"]) recusadaPor(calc, rota, repetida("itens"), "Quantidade de itens acima do limite");
-  for (const rota of [SIMPLES, `${SIMPLES}/nao-assistido`]) recusadaPor(simples, rota, repetida("itens"), "Quantidade de itens acima do limite");
+  for (const rota of ["regime-geral", "observabilidade/regime-geral"])
+    recusadaPor(calc, rota, repetida("itens"), "Quantidade de itens acima do limite");
+  for (const rota of [SIMPLES, `${SIMPLES}/nao-assistido`])
+    recusadaPor(simples, rota, repetida("itens"), "Quantidade de itens acima do limite");
   recusadaPor(calc, "pedagio", repetida("trechos"), "Quantidade de trechos acima do limite");
   recusadaPor(calc, "base-calculo/base-calculo-unificada-nfse", repetida("documentos"), "Lista de documentos inválida");
 });
 
-test("4 MiB de itens repetidos são recusados em menos de 5 s", () => {
-  const corpo = `{${Array(697).fill(`"itens":${vazios(2000)}`).join(",")}}`;
-  for (const [calculadora, rota] of [[calc, "regime-geral"], [calc, "observabilidade/regime-geral"], [simples, SIMPLES]]) {
-    const inicio = performance.now();
-    recusadaPor(calculadora, rota, corpo, "Quantidade de itens acima do limite");
-    assert.ok(performance.now() - inicio < 5000, rota);
+test("4 MiB de itens repetidos são recusados com menos de 5 s de CPU", () => {
+  const corpo = `{${Array(697)
+    .fill(`"itens":${vazios(2000)}`)
+    .join(",")}}`;
+  for (const [calculadora, rota] of [
+    [calc, "regime-geral"],
+    [calc, "observabilidade/regime-geral"],
+    [simples, SIMPLES],
+  ]) {
+    const recusar = () => recusadaPor(calculadora, rota, corpo, "Quantidade de itens acima do limite");
+    assert.ok(segundosDeCpu(recusar) < 5, rota);
   }
 });
 
 test("o corpo é limitado a 4 MiB em UTF-8", () => {
   const corpo = (texto) => `{"enchimento":"${texto}"}`;
   const folga = 4 * 1024 * 1024 - corpo("").length;
-  for (const [calculadora, rota] of [[calc, "regime-geral"], [calc, "pedagio"], [simples, SIMPLES]]) {
-    assert.doesNotMatch(String(calculadora.executar(rota, corpo("x".repeat(folga))).corpo.detail), /grande demais/, rota);
+  for (const [calculadora, rota] of [
+    [calc, "regime-geral"],
+    [calc, "pedagio"],
+    [simples, SIMPLES],
+  ]) {
+    assert.doesNotMatch(
+      String(calculadora.executar(rota, corpo("x".repeat(folga))).corpo.detail),
+      /grande demais/,
+      rota,
+    );
     recusadaPor(calculadora, rota, corpo("x".repeat(folga + 1)), "Corpo da requisição grande demais");
     recusadaPor(calculadora, rota, corpo("é".repeat(folga / 2 + 1)), "Corpo da requisição grande demais");
   }

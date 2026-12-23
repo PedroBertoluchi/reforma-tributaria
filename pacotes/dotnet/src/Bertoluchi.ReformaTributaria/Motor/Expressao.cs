@@ -1,7 +1,3 @@
-using System.Runtime.CompilerServices;
-
-[assembly: InternalsVisibleTo("Bertoluchi.ReformaTributaria.Testes")]
-
 namespace Bertoluchi.ReformaTributaria.Motor;
 
 internal sealed class Expressao
@@ -31,6 +27,25 @@ internal sealed class Expressao
         return leitor.Olhar() is null ? valor : null;
     }
 
+    public static bool Usa(string formula, string variavel)
+    {
+        var inicio = 0;
+        for (var i = 0; i <= formula.Length; i++)
+        {
+            if (i == formula.Length || !char.IsAsciiLetterOrDigit(formula[i]))
+            {
+                if (formula.AsSpan(inicio, i - inicio).SequenceEqual(variavel))
+                {
+                    return true;
+                }
+
+                inicio = i + 1;
+            }
+        }
+
+        return false;
+    }
+
     private char? Olhar()
     {
         while (_posicao < _texto.Length && char.IsWhiteSpace(_texto[_posicao]))
@@ -43,29 +58,39 @@ internal sealed class Expressao
 
     private DecimalExato? Soma(int nivel)
     {
-        var v = Produto(nivel);
-        while (v is { } atual && Olhar() is '+' or '-')
+        var acumulado = Produto(nivel);
+        while (acumulado is { } atual && Olhar() is '+' or '-')
         {
             var operador = _texto[_posicao++];
-            v = Produto(nivel) is not { } d ? null : operador == '+' ? atual + d : atual - d;
+            acumulado = Produto(nivel) is { } parcela ? SomarOuSubtrair(atual, operador, parcela) : null;
         }
 
-        return v;
+        return acumulado;
     }
 
     private DecimalExato? Produto(int nivel)
     {
-        var v = Fator(nivel);
-        while (v is { } atual && Olhar() is '*' or '/')
+        var acumulado = Fator(nivel);
+        while (acumulado is { } atual && Olhar() is '*' or '/')
         {
             var operador = _texto[_posicao++];
-            v = Fator(nivel) is not { } d ? null
-                : operador == '*' ? atual * d
-                : d.Sinal == 0 ? null
-                : atual / d;
+            acumulado = Fator(nivel) is { } fator ? MultiplicarOuDividir(atual, operador, fator) : null;
         }
 
-        return v;
+        return acumulado;
+    }
+
+    private static DecimalExato SomarOuSubtrair(DecimalExato atual, char operador, DecimalExato parcela) =>
+        operador == '+' ? atual + parcela : atual - parcela;
+
+    private static DecimalExato? MultiplicarOuDividir(DecimalExato atual, char operador, DecimalExato fator)
+    {
+        if (operador == '*')
+        {
+            return atual * fator;
+        }
+
+        return fator.Sinal == 0 ? null : atual / fator;
     }
 
     private DecimalExato? Fator(int nivel)
@@ -95,7 +120,8 @@ internal sealed class Expressao
         }
 
         var inicio = _posicao;
-        while (_posicao < _texto.Length && (char.IsAsciiLetterOrDigit(_texto[_posicao]) || _texto[_posicao] is '.' or '_'))
+        while (_posicao < _texto.Length
+            && (char.IsAsciiLetterOrDigit(_texto[_posicao]) || _texto[_posicao] is '.' or '_'))
         {
             _posicao++;
         }
@@ -105,5 +131,9 @@ internal sealed class Expressao
     }
 
     private static DecimalExato? Numero(string palavra) =>
-        palavra.AsSpan().IndexOfAny('e', 'E') < 0 && palavra[^1] != '.' && DecimalExato.TentarLer(palavra, out var n) ? n : null;
+        palavra.AsSpan().IndexOfAny('e', 'E') < 0
+        && palavra[^1] != '.'
+        && DecimalExato.TentarLer(palavra, out var numero)
+            ? numero
+            : null;
 }

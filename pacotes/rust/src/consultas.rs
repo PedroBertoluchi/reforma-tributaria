@@ -1,14 +1,39 @@
 use crate::Calculadora;
-use crate::aliquota_propria::aliquota_aplicavel;
-use crate::decimal::Decimal;
-use crate::erro::ErroDeCalculo;
-use crate::json::Json;
-use crate::saida::aliquota;
-use crate::tabelas::{Base, Linha};
+use crate::aliquota_propria::{Ente, aliquota_aplicavel, referencia_vigente};
+use crate::erro::{ErroDeCalculo, Resultado};
+use crate::localidade::{exigir_municipio_da_uf, uf_da_sigla};
+use crate::saida::texto_da_aliquota;
+use crate::tabelas::{Base, ClassificacaoTributaria};
 
-type R<T> = Result<T, ErroDeCalculo>;
+mod complementos;
+mod itens;
 
-const COMPLEMENTOS: &str = include_str!("../dados/complementos.json");
+pub use crate::nomenclatura::Nomenclatura;
+pub use crate::tributo::{TipoAliquota, Tributo};
+
+/// Grau de certeza do início da cobrança; `Display` devolve `provisoria` ou `confirmada`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SituacaoDaCobranca {
+    /// Data que ainda depende de ato posterior.
+    Provisoria,
+    /// Data já fixada.
+    Confirmada,
+}
+
+impl SituacaoDaCobranca {
+    const fn texto(self) -> &'static str {
+        match self {
+            Self::Provisoria => "provisoria",
+            Self::Confirmada => "confirmada",
+        }
+    }
+}
+
+impl std::fmt::Display for SituacaoDaCobranca {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.pad(self.texto())
+    }
+}
 
 /// Classificação tributária (`cClassTrib`) vigente.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,9 +43,9 @@ pub struct Classificacao {
     /// Situação tributária vinculada.
     pub cst: String,
     /// Tipo de alíquota.
-    pub tipo_aliquota: String,
-    /// Nomenclatura aceita, quando restrita.
-    pub nomenclatura: Option<String>,
+    pub tipo_aliquota: TipoAliquota,
+    /// Nomenclaturas aceitas; vazia quando a base não vincula nenhuma.
+    pub nomenclaturas: Vec<Nomenclatura>,
     /// Início da vigência.
     pub inicio: String,
     /// Fim da vigência.
@@ -52,17 +77,6 @@ pub struct Situacao {
     pub fim: Option<String>,
 }
 
-/// Fonte de uma alíquota que não está na base oficial.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Fonte {
-    /// Título do documento.
-    pub titulo: String,
-    /// Data do documento.
-    pub data: String,
-    /// Endereço do documento.
-    pub url: String,
-}
-
 /// De onde vem a alíquota de referência.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Origem {
@@ -76,7 +90,7 @@ pub enum Origem {
         /// Alíquota em percentual.
         valor: String,
         /// Documento que a fixa.
-        fonte: Fonte,
+        fonte: FonteDoComplemento,
     },
     /// Ainda não fixada.
     Indefinida,
@@ -85,8 +99,8 @@ pub enum Origem {
 /// Alíquota de referência de um tributo em uma data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AliquotaVigente {
-    /// `CBS`, `IBSUF` ou `IBSMun`.
-    pub tributo: &'static str,
+    /// CBS, parcela estadual do IBS ou parcela municipal; nunca o Imposto Seletivo.
+    pub tributo: Tributo,
     /// Origem e valor.
     pub origem: Origem,
 }
@@ -98,8 +112,8 @@ pub struct TratamentoDoItem {
     pub c_class_trib: String,
     /// Situação tributária.
     pub cst: String,
-    /// `ncm` ou `nbs`.
-    pub nomenclatura: &'static str,
+    /// Nomenclatura do código em que o vínculo foi encontrado.
+    pub nomenclatura: Nomenclatura,
     /// Trecho do código em que o vínculo foi encontrado.
     pub prefixo: String,
 }
@@ -122,8 +136,8 @@ pub struct FonteDoComplemento {
 pub struct Cobranca {
     /// Início da cobrança (`AAAA-MM-DD`).
     pub inicio: String,
-    /// `provisoria` ou `confirmada`.
-    pub situacao: String,
+    /// Se a data já está fixada.
+    pub situacao: SituacaoDaCobranca,
     /// Explicação da data.
     pub texto: String,
     /// O que vale antes dela.
@@ -184,175 +198,88 @@ pub enum SeletivoDoItem {
     SemPercentualFixo(SemPercentualFixo),
 }
 
-pub(crate) fn exigir_data(data: &str) -> R<()> {
-    if data.len() == 10 && crate::entrada::data_hora(&format!("{data}T00:00:00Z")) {
+pub(crate) fn exigir_data(data: &str) -> Resultado<()> {
+    if crate::entrada::data_valida(data) {
         return Ok(());
     }
-    Err(invalido(format!("Data inválida: {}", data.chars().take(40).collect::<String>())))
+    Err(ErroDeCalculo::consulta_invalida(format!("Data inválida: {}", data.chars().take(40).collect::<String>())))
 }
 
-fn invalido(mensagem: String) -> ErroDeCalculo {
-    ErroDeCalculo {
-        status: 400,
-        codigo: "CampoInvalido".into(),
-        mensagem,
-        titulo: "Campos inválidos.".into(),
-        caminho: "erro-de-sistema-nao-previsto".into(),
-        erros: Box::default(),
-    }
+fn cst_da_situacao(base: &Base, id: &str) -> Resultado<String> {
+    let situacoes = &base.tabelas.situacoes_tributarias;
+    let situacao = situacoes.por(id).next().ok_or_else(|| {
+        let motivo = format!("não tem a situação {id}");
+        ErroDeCalculo::tabela_invalida(situacoes.nome(), &motivo)
+    })?;
+    Ok(situacao.cst.clone())
 }
 
-fn codigo_uf<'a>(base: &'a Base, uf: &str) -> R<&'a str> {
-    let sigla = uf.to_uppercase();
-    base.por("ufs", &sigla).next().map(|u| u.s("codigo")).ok_or_else(|| base.erro("UfNaoEncontrada", "MESSAGE", &[uf]))
-}
-
-fn opcional(linha: &Linha, coluna: &str) -> Option<String> {
-    Some(linha.s(coluna)).filter(|v| !v.is_empty()).map(str::to_string)
-}
-
-fn formatada(valor: &Decimal) -> String {
-    match aliquota(valor) {
-        Json::Texto(t) => t,
-        _ => String::new(),
-    }
-}
-
-fn texto(o: &Json, nome: &str) -> String {
-    match o.campo(nome) {
-        Some(Json::Texto(t)) => t.clone(),
-        _ => String::new(),
-    }
-}
-
-fn base_invalida() -> ErroDeCalculo {
-    ErroDeCalculo::interno("Base de dados invalida")
-}
-
-fn complementos() -> R<Json> {
-    Json::ler(COMPLEMENTOS).map_err(|_| base_invalida())
-}
-
-fn lista<'a>(o: &'a Json, nome: &str) -> &'a [Json] {
-    match o.campo(nome) {
-        Some(Json::Lista(itens)) => itens,
-        _ => &[],
-    }
-}
-
-fn texto_opcional(o: &Json, nome: &str) -> Option<String> {
-    match o.campo(nome) {
-        Some(Json::Texto(t)) => Some(t.clone()),
-        _ => None,
-    }
-}
-
-fn fonte_do_complemento(o: &Json) -> R<FonteDoComplemento> {
-    let fonte = o.campo("fonte").ok_or_else(base_invalida)?;
-    Ok(FonteDoComplemento {
-        titulo: texto(fonte, "titulo"),
-        data: texto(fonte, "data"),
-        url: texto(fonte, "url"),
-        trecho: texto_opcional(fonte, "trecho"),
+fn nomenclaturas_aceitas(base: &Base, linha: &ClassificacaoTributaria) -> Resultado<Vec<Nomenclatura>> {
+    let Some(texto) = linha.nomenclatura.as_deref() else { return Ok(Vec::new()) };
+    Nomenclatura::aceitas(texto).map(<[_]>::to_vec).ok_or_else(|| {
+        let motivo = format!("tem a nomenclatura desconhecida {texto}");
+        ErroDeCalculo::tabela_invalida(base.tabelas.classificacoes.nome(), &motivo)
     })
-}
-
-fn casa(linha: &Json, prefixo: &str, codigo: &str, data: &str) -> bool {
-    let fim = texto(linha, "fim");
-    codigo.starts_with(prefixo)
-        && texto(linha, "inicio").as_str() <= data
-        && (fim.is_empty() || data <= fim.as_str())
-        && !lista(linha, "excecoes").iter().any(|e| matches!(e, Json::Texto(e) if codigo.starts_with(e.as_str())))
-}
-
-fn aliquota_da_linha(linha: &Json, data: &str) -> R<AliquotaDoSeletivo> {
-    let variantes = lista(linha, "variantes")
-        .iter()
-        .map(|v| VarianteDoSeletivo {
-            condicao: texto(v, "condicao"),
-            ad_valorem: texto(v, "adValorem"),
-            ad_rem: texto_opcional(v, "adRem"),
-            unidade: texto_opcional(v, "unidade"),
-            conta: texto(v, "conta"),
-            fim: texto_opcional(v, "fim"),
-        })
-        .filter(|v| v.fim.as_deref().is_none_or(|fim| data <= fim))
-        .collect();
-    Ok(AliquotaDoSeletivo {
-        ad_valorem: texto(linha, "adValorem"),
-        ad_rem: texto_opcional(linha, "adRem"),
-        unidade: texto_opcional(linha, "unidade"),
-        variantes,
-        condicao: texto_opcional(linha, "condicao"),
-        fonte: fonte_do_complemento(linha)?,
-    })
-}
-
-fn complemento(tributo: &str, data: &str) -> R<Option<Origem>> {
-    let raiz = complementos()?;
-    let Some(Json::Lista(itens)) = raiz.campo("aliquotas") else { return Err(base_invalida()) };
-    let achado = itens.iter().find(|c| {
-        let fim = texto(c, "fim");
-        texto(c, "tributo") == tributo && texto(c, "inicio").as_str() <= data && (fim.is_empty() || fim.as_str() >= data)
-    });
-    let Some(c) = achado else { return Ok(None) };
-    let valor = Decimal::ler(&texto(c, "valor")).ok_or_else(base_invalida)?;
-    let fonte = c.campo("fonte").ok_or_else(base_invalida)?;
-    Ok(Some(Origem::Complemento {
-        valor: formatada(&valor),
-        fonte: Fonte { titulo: texto(fonte, "titulo"), data: texto(fonte, "data"), url: texto(fonte, "url") },
-    }))
 }
 
 impl Calculadora {
     /// Códigos dos municípios de uma UF, em ordem crescente.
-    pub fn municipios(&self, uf: &str) -> R<Vec<u32>> {
+    pub fn municipios(&self, uf: &str) -> Resultado<Vec<u32>> {
         let base = self.base()?;
-        let codigo = codigo_uf(&base, uf)?;
-        let mut lista: Vec<u32> =
-            base.todas("municipios").filter(|m| m.s("uf") == codigo).filter_map(|m| m.s("codigo").parse().ok()).collect();
+        let estado = uf_da_sigla(&base, uf)?;
+        let mut lista: Vec<u32> = base
+            .tabelas
+            .municipios
+            .todas()
+            .filter(|municipio| municipio.uf == estado.codigo)
+            .filter_map(|municipio| municipio.codigo.parse().ok())
+            .collect();
         lista.sort_unstable();
         Ok(lista)
     }
 
     /// Classificações tributárias vigentes na data (`AAAA-MM-DD`).
-    pub fn classificacoes(&self, data: &str) -> R<Vec<Classificacao>> {
+    pub fn classificacoes(&self, data: &str) -> Resultado<Vec<Classificacao>> {
         exigir_data(data)?;
         let base = self.base()?;
         let mut lista: Vec<Classificacao> = base
-            .todas("classificacoes")
-            .filter(|c| c.vigente(data))
-            .map(|c| Classificacao {
-                codigo: c.s("codigo").to_string(),
-                cst: base.por("situacoesTributarias", c.s("situacao")).next().map_or("", |s| s.s("cst")).to_string(),
-                tipo_aliquota: c.s("tipoAliquota").to_string(),
-                nomenclatura: opcional(&c, "nomenclatura"),
-                inicio: c.s("inicio").to_string(),
-                fim: opcional(&c, "fim"),
+            .tabelas
+            .classificacoes
+            .vigentes(data)
+            .map(|linha| {
+                Ok(Classificacao {
+                    codigo: linha.codigo.clone(),
+                    cst: cst_da_situacao(&base, &linha.situacao)?,
+                    tipo_aliquota: TipoAliquota::da_base(&base, &linha.tipo_aliquota)?,
+                    nomenclaturas: nomenclaturas_aceitas(&base, linha)?,
+                    inicio: linha.inicio.clone(),
+                    fim: linha.fim.clone(),
+                })
             })
-            .collect();
+            .collect::<Resultado<_>>()?;
         lista.sort_by(|a, b| a.codigo.cmp(&b.codigo));
         Ok(lista)
     }
 
     /// Situações tributárias vigentes na data (`AAAA-MM-DD`).
-    pub fn situacoes(&self, data: &str) -> R<Vec<Situacao>> {
+    pub fn situacoes(&self, data: &str) -> Resultado<Vec<Situacao>> {
         exigir_data(data)?;
         let base = self.base()?;
         let mut lista: Vec<Situacao> = base
-            .todas("situacoesTributarias")
-            .filter(|s| s.vigente(data))
-            .map(|s| Situacao {
-                cst: s.s("cst").to_string(),
-                g_ibs_cbs: s.b("gIBSCBS"),
-                g_ibs_cbs_mono: s.b("gIBSCBSMono"),
-                g_red: s.b("gRed"),
-                g_dif: s.b("gDif"),
-                g_transf_cred: s.b("gTransfCred"),
-                g_cred_pres_ibs_zfm: s.b("gCredPresIBSZFM"),
-                g_ajuste_compet: s.b("gAjusteCompet"),
-                inicio: s.s("inicio").to_string(),
-                fim: opcional(&s, "fim"),
+            .tabelas
+            .situacoes_tributarias
+            .vigentes(data)
+            .map(|linha| Situacao {
+                cst: linha.cst.clone(),
+                g_ibs_cbs: linha.g_ibs_cbs,
+                g_ibs_cbs_mono: linha.g_ibs_cbs_mono,
+                g_red: linha.g_red,
+                g_dif: linha.g_dif,
+                g_transf_cred: linha.g_transf_cred,
+                g_cred_pres_ibs_zfm: linha.g_cred_pres_ibs_zfm,
+                g_ajuste_compet: linha.g_ajuste_compet,
+                inicio: linha.inicio.clone(),
+                fim: linha.fim.clone(),
             })
             .collect();
         lista.sort_by(|a, b| a.cst.cmp(&b.cst));
@@ -366,35 +293,31 @@ impl Calculadora {
         data: &str,
         uf: impl Into<Option<&'a str>>,
         municipio: impl Into<Option<u32>>,
-    ) -> R<Vec<AliquotaVigente>> {
+    ) -> Resultado<Vec<AliquotaVigente>> {
         exigir_data(data)?;
         let base = self.base()?;
         let uf = uf.into();
-        let estado = uf.map(|u| codigo_uf(&base, u)).transpose()?;
-        let codigo = municipio.into().map(|m| m.to_string());
+        let estado = uf.map(|sigla| uf_da_sigla(&base, sigla)).transpose()?;
+        let codigo = municipio.into().map(|numero| numero.to_string());
         if let Some(codigo) = &codigo {
-            let Some(m) = base.por("municipios", codigo).next() else {
-                return Err(base.erro("MunicipioNaoEncontrado", "MESSAGE", &[codigo]));
-            };
-            if estado.is_some_and(|e| m.s("uf") != e) {
-                return Err(base.erro("MunicipioNaoPertencente", "MESSAGE", &[codigo, uf.unwrap_or_default()]));
-            }
+            exigir_municipio_da_uf(&base, codigo, uf.unwrap_or_default(), |do_municipio| {
+                estado.is_none_or(|estado| estado.codigo == do_municipio)
+            })?;
         }
-        [("CBS", "2"), ("IBSUF", "3"), ("IBSMun", "4")]
+        [Tributo::Cbs, Tributo::IbsUf, Tributo::IbsMun]
             .into_iter()
-            .map(|(tributo, id)| {
-                let ente = match tributo {
-                    "IBSUF" => estado.map(|e| (e, "")),
-                    "IBSMun" => codigo.as_deref().map(|m| ("", m)),
-                    _ => Some(("", "")),
-                };
-                let oficial = match ente {
-                    Some((uf, municipio)) => aliquota_aplicavel(&base, id, data, uf, municipio)?,
-                    None => base.por("aliquotasReferencia", id).find(|a| a.vigente(data)).and_then(|a| a.d("valor")),
+            .map(|tributo| {
+                let uf = estado.map(|estado| estado.codigo.as_str());
+                let ente = Ente::do_tributo(tributo, uf, codigo.as_deref());
+                let so_referencia = tributo != Tributo::Cbs && ente == Ente::default();
+                let oficial = if so_referencia {
+                    referencia_vigente(&base, tributo, data)
+                } else {
+                    aliquota_aplicavel(&base, tributo, data, ente)?
                 };
                 let origem = match oficial {
-                    Some(v) => Origem::Oficial { valor: formatada(&v) },
-                    None => complemento(tributo, data)?.unwrap_or(Origem::Indefinida),
+                    Some(valor) => Origem::Oficial { valor: texto_da_aliquota(&valor) },
+                    None => complementos::aliquota_de_referencia(tributo, data)?.unwrap_or(Origem::Indefinida),
                 };
                 Ok(AliquotaVigente { tributo, origem })
             })
@@ -402,97 +325,10 @@ impl Calculadora {
     }
 
     /// Indica se o local muda o valor calculado na data.
-    pub fn local_muda_valor(&self, data: &str) -> R<bool> {
+    pub fn local_muda_valor(&self, data: &str) -> Resultado<bool> {
         exigir_data(data)?;
         let base = self.base()?;
-        Ok(base.todas("aliquotasPadrao").any(|l| l.vigente(data) && (!l.s("uf").is_empty() || !l.s("municipio").is_empty())))
-    }
-
-    /// Data em que a cobrança da CBS, do novo IBS e do Imposto Seletivo começa.
-    pub fn cobranca(&self) -> R<Cobranca> {
-        let raiz = complementos()?;
-        let dado = raiz.campo("cobranca").ok_or_else(base_invalida)?;
-        Ok(Cobranca {
-            inicio: texto(dado, "inicio"),
-            situacao: texto(dado, "situacao"),
-            texto: texto(dado, "texto"),
-            antes: texto(dado, "antes"),
-            fonte: fonte_do_complemento(dado)?,
-        })
-    }
-
-    /// Imposto Seletivo de um NCM ou NBS na data, pelo prefixo mais específico; `None` quando não há.
-    pub fn aliquota_do_seletivo(&self, codigo: &str, data: &str) -> R<Option<SeletivoDoItem>> {
-        exigir_data(data)?;
-        let limpo: String = codigo.chars().take(20).filter(|c| *c != '.' && !c.is_whitespace()).collect();
-        if codigo.chars().nth(20).is_some() || !(2..=9).contains(&limpo.len()) || !limpo.bytes().all(|b| b.is_ascii_digit()) {
-            return Ok(None);
-        }
-        let nomenclatura = if limpo.len() == 9 { "nbs" } else { "ncm" };
-        let raiz = complementos()?;
-        let mut tamanho = 0;
-        let mut achado = None;
-        for linha in lista(&raiz, "seletivo") {
-            let Some(prefixo) = texto_opcional(linha, nomenclatura) else { continue };
-            if prefixo.len() <= tamanho || !casa(linha, &prefixo, &limpo, data) {
-                continue;
-            }
-            tamanho = prefixo.len();
-            achado = Some(SeletivoDoItem::Aliquota(aliquota_da_linha(linha, data)?));
-        }
-        if nomenclatura == "ncm" {
-            for linha in lista(&raiz, "seletivoSemPercentualFixo") {
-                for prefixo in lista(linha, "ncm") {
-                    let Json::Texto(prefixo) = prefixo else { continue };
-                    if prefixo.len() <= tamanho || !casa(linha, prefixo, &limpo, data) {
-                        continue;
-                    }
-                    tamanho = prefixo.len();
-                    let sem = SemPercentualFixo { texto: texto(linha, "texto"), fonte: fonte_do_complemento(linha)? };
-                    achado = Some(SeletivoDoItem::SemPercentualFixo(sem));
-                }
-            }
-        }
-        Ok(achado)
-    }
-
-    /// Classificações que a base vincula a um NCM ou NBS na data, do prefixo mais longo ao mais curto.
-    pub fn tratamentos_do_item(&self, codigo: &str, data: &str) -> R<Vec<TratamentoDoItem>> {
-        exigir_data(data)?;
-        let limpo: String = codigo.chars().take(20).filter(|c| *c != '.' && !c.is_whitespace()).collect();
-        if !(2..=9).contains(&limpo.len()) || !limpo.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(invalido(format!("Código NCM ou NBS inválido: {}", codigo.chars().take(40).collect::<String>())));
-        }
-        let base = self.base()?;
-        let tipos: Vec<_> = [("ncm", "ncmAplicavel"), ("nbs", "nbsAplicavel")]
-            .into_iter()
-            .filter(|(tipo, _)| base.por(tipo, &limpo).any(|l| l.vigente(data)))
-            .collect();
-        if tipos.is_empty() {
-            let erro = if limpo.len() == 9 { "NbsNaoEncontrada" } else { "NcmNaoEncontrada" };
-            return Err(base.erro(erro, "MESSAGE", &[&limpo, data]));
-        }
-        let mut lista: Vec<TratamentoDoItem> = Vec::new();
-        for (tipo, tabela) in tipos {
-            let mut vinculos: Vec<Linha> =
-                base.todas(tabela).filter(|l| !l.s(tipo).is_empty() && limpo.starts_with(l.s(tipo)) && l.vigente(data)).collect();
-            vinculos.sort_by_key(|l| std::cmp::Reverse(l.s(tipo).len()));
-            for vinculo in vinculos {
-                let id = vinculo.s("classificacao");
-                let Some(c) = base.todas("classificacoes").find(|c| c.s("id") == id && c.vigente(data)) else { continue };
-                let repetida = lista.iter().any(|t| t.nomenclatura == tipo && t.c_class_trib == c.s("codigo"));
-                if repetida || !crate::calculo::anexo_aceita(&base, tipo, &limpo, &c, data) {
-                    continue;
-                }
-                lista.push(TratamentoDoItem {
-                    c_class_trib: c.s("codigo").to_string(),
-                    cst: base.por("situacoesTributarias", c.s("situacao")).next().map_or("", |s| s.s("cst")).to_string(),
-                    nomenclatura: tipo,
-                    prefixo: vinculo.s(tipo).to_string(),
-                });
-            }
-        }
-        lista.sort_by(|a, b| b.prefixo.len().cmp(&a.prefixo.len()).then_with(|| a.c_class_trib.cmp(&b.c_class_trib)));
-        Ok(lista)
+        let mut proprias = base.tabelas.aliquotas_padrao.vigentes(data);
+        Ok(proprias.any(|linha| linha.uf.is_some() || linha.municipio.is_some()))
     }
 }
