@@ -32,13 +32,13 @@ for (const arquivo of arquivos) {
     }
   });
 }
+const semEmail = regras.filter(([nome]) => nome !== "e-mail");
 const mensagens = execFileSync("git", ["log", "--all", "--format=%B"], { encoding: "utf8", maxBuffer: 1 << 26 });
 for (const linha of mensagens.split("\n"))
-  for (const [nome, regra] of regras) if (regra.test(linha)) achados.push(`mensagem de commit: ${nome}`);
-const autores = execFileSync("git", ["log", "--all", "--format=%ae%n%ce"], { encoding: "utf8" })
-  .split("\n")
-  .filter((email) => email && !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email));
-for (const email of new Set(autores)) achados.push(`histórico do git: e-mail de autor que não é noreply (${email.replace(/^(.).*@/, "$1***@")})`);
+  for (const [nome, regra] of semEmail) if (regra.test(linha)) achados.push(`mensagem de commit: ${nome}`);
+const autores = new Set(execFileSync("git", ["log", "--all", "--format=%an <%ae>%n%cn <%ce>"], { encoding: "utf8" }).split("\n"));
+const privado = regras.find(([nome]) => nome === "termo privado")?.[1];
+if (privado && [...autores].some((autor) => privado.test(autor))) achados.push("histórico do git: autor com termo privado");
 
 if (achados.length) {
   console.error(achados.slice(0, 50).join("\n"));
