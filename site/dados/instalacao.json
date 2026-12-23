@@ -1,9 +1,9 @@
 {
   "html": "<script type=\"module\" src=\"https://pedrobertoluchi.github.io/reforma-tributaria/v1/calculadora.js\"></script>",
-  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.0/bertoluchi-reforma-tributaria-react-1.0.0.tgz",
-  "blazor": "dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 1.0.0",
-  "dotnet": "dotnet add package Bertoluchi.ReformaTributaria --version 1.0.0",
-  "rust": "cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v1.0.0",
-  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.0/bertoluchi-reforma-tributaria-1.0.0.tgz",
+  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-react-1.0.1.tgz",
+  "blazor": "dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 1.0.1",
+  "dotnet": "dotnet add package Bertoluchi.ReformaTributaria --version 1.0.1",
+  "rust": "cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v1.0.1",
+  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-1.0.1.tgz",
   "nugetConfig": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" />\n    <add key=\"reforma\" value=\"https://pedrobertoluchi.github.io/reforma-tributaria/nuget/index.json\" />\n  </packageSources>\n  <packageSourceMapping>\n    <packageSource key=\"nuget.org\">\n      <package pattern=\"*\" />\n    </packageSource>\n    <packageSource key=\"reforma\">\n      <package pattern=\"Bertoluchi.*\" />\n    </packageSource>\n  </packageSourceMapping>\n</configuration>"
 }

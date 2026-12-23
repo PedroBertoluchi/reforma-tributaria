@@ -7,7 +7,7 @@ Calculadora da CBS, do IBS e do Imposto Seletivo como componente React (18 ou ma
 O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.0/bertoluchi-reforma-tributaria-react-1.0.0.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-react-1.0.1.tgz
 ```
 
 O pacote já traz o motor e a tag, com os tipos. O `react` (18 ou mais novo) é o do seu projeto.

@@ -28,7 +28,7 @@ O pacote ainda não está no nuget.org. Salve este `nuget.config` na pasta do pr
 ```
 
 ```sh
-dotnet add package Bertoluchi.ReformaTributaria --version 1.0.0
+dotnet add package Bertoluchi.ReformaTributaria --version 1.0.1
 ```
 
 Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org poderia ser restaurado no lugar deste. O `<clear />` tira as outras fontes: se o projeto usa alguma, ou já tem um `nuget.config`, junte tudo, com um mapeamento para cada fonte. Versione o `nuget.config` com o projeto. Os mesmos arquivos `.nupkg` ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com a soma de verificação, para quem prefere guardar uma cópia.

@@ -11,7 +11,7 @@ Rotas: regime geral, observabilidade, pedágio, as quatro de base de cálculo e 
 O crate ainda não está no crates.io: instale pelo git, na etiqueta de uma versão da página de [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases):
 
 ```sh
-cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v1.0.0
+cargo add reforma-tributaria --git https://github.com/PedroBertoluchi/reforma-tributaria --tag v1.0.1
 ```
 
 Requer a edição 2024.
@@ -299,7 +299,7 @@ fn main() -> Result<(), ErroDeCalculo> {
 Nomes de municípios, descrições de NCM e NBS e busca por texto, sem acento nem caixa. Fica fora do binário enquanto a feature não é ligada.
 
 ```toml
-reforma-tributaria = { git = "https://github.com/PedroBertoluchi/reforma-tributaria", tag = "v1.0.0", features = ["catalogo"] }
+reforma-tributaria = { git = "https://github.com/PedroBertoluchi/reforma-tributaria", tag = "v1.0.1", features = ["catalogo"] }
 ```
 
 O exemplo abaixo é o arquivo `examples/catalogo.rs` (`cargo run --release --features catalogo --example catalogo`).

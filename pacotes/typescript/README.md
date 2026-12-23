@@ -9,7 +9,7 @@ Cobre regime geral, observabilidade, pedágio, base de cálculo, Simples Naciona
 O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.0/bertoluchi-reforma-tributaria-1.0.0.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.1/bertoluchi-reforma-tributaria-1.0.1.tgz
 ```
 
 Requer Node 20 ou mais novo. O pacote é ESM: use `"type": "module"` no `package.json` do projeto ou arquivos `.mjs`.
