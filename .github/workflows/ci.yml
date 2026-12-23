@@ -56,6 +56,17 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
+      - name: Fonte do Android, para medir a tela como no celular
+        run: |
+          sudo apt-get install -y --no-install-recommends fonts-roboto
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'FONTES'
+          <fontconfig>
+            <alias binding="strong"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias>
+            <alias binding="strong"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias>
+          </fontconfig>
+          FONTES
+          fc-match system-ui | grep -i roboto
       - run: npm run test:tela -w site
       - run: npm audit --omit=dev --audit-level=low
 
