@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Simulador da reforma tributária: calculadora CBS e IBS 2027</title>
+<meta name="description" content="Simulador da reforma tributária: calculadora CBS e IBS 2027 e Imposto Seletivo por produto ou serviço. Grátis, no navegador, nada sai do seu aparelho.">
+<link rel="canonical" href="{{URL}}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:title" content="Simulador da reforma tributária: calculadora CBS e IBS 2027">
+<meta property="og:description" content="Quanto de CBS, IBS e Imposto Seletivo cai na sua venda. Grátis e no navegador.">
+<meta property="og:image" content="{{URL}}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quanto de imposto cai nesta venda? Ao lado, o recibo de uma venda com CBS e IBS.">
+<meta name="twitter:card" content="summary_large_image">
+<script src="tema.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="v1/calculadora.js"></script>
+<script type="module" src="site.js"></script>
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+<a class="pular" href="#calculadora">Pular para a calculadora</a>
+<header class="topo">
+  <a class="marca" href="./"><img src="favicon.svg" alt="" width="28" height="28">Reforma Tributária</a>
+  <nav aria-label="Atalhos">
+    <a class="atalho" href="#coloque">No seu projeto</a>
+    <a href="https://github.com/PedroBertoluchi/reforma-tributaria">GitHub</a>
+    <button type="button" id="tema" aria-label="Tema: automático" data-tema="auto"><svg class="ic-auto" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><svg class="ic-claro" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="ic-escuro" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </nav>
+</header>
+<main>
+  <div class="abertura">
+    <h1>Quanto de imposto cai nesta venda?</h1>
+    <p class="linha-apoio">CBS, IBS e Imposto Seletivo da Reforma Tributária, calculados enquanto você digita.</p>
+    <ul class="fatos">{{FATOS}}</ul>
+    <p class="selo">Projeto independente, sem vínculo com a Receita Federal</p>
+  </div>
+  <calculadora-reforma-tributaria id="calculadora" exemplos foco-inicial></calculadora-reforma-tributaria>
+  <noscript><p>A calculadora precisa de JavaScript: as contas são feitas no seu navegador.</p></noscript>
+  <p class="compartilhar" id="compartilhar" hidden><button type="button" id="copiar-link">Copiar link deste cálculo</button></p>
+
+  <section id="coloque" aria-labelledby="titulo-coloque">
+    <h2 id="titulo-coloque">Coloque no seu projeto</h2>
+    <p class="apoio">Grátis, licença MIT. Os cálculos acontecem no navegador de quem usa.</p>
+    <div class="duas-colunas">
+      <div class="codigo">
+        <div class="abas" role="tablist" aria-label="Tecnologia">{{ABAS}}</div>
+        {{PAINEIS}}
+      </div>
+      <div class="previa">
+        <h3>Prévia ao vivo</h3>
+        <div class="controles">
+          <div><label for="previa-tema">Tema</label><select id="previa-tema"><option value="auto">Automático</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></div>
+          <div><label for="previa-modo">Modo</label><select id="previa-modo"><option value="simples">Simples</option><option value="completo">Completo</option></select></div>
+          <div><label for="previa-codigo">Produto inicial</label><select id="previa-codigo"><option value="">Nenhum</option><option value="10063021">Arroz</option><option value="122011200">Pré-escola</option><option value="22030000">Cerveja</option></select></div>
+        </div>
+        <div class="quadro" id="quadro-previa"><calculadora-reforma-tributaria id="previa" tema="auto"></calculadora-reforma-tributaria></div>
+      </div>
+    </div>
+  </section>
+  <section id="certo" aria-labelledby="titulo-certo">
+    <h2 id="titulo-certo">Como sabemos que está certo</h2>
+    {{CONFERIDO}}
+    <ol class="passos">
+      <li><h3>A calculadora oficial responde</h3><p>Os casos de teste são gerados pelo motor da própria Receita Federal.</p><a href="https://github.com/PedroBertoluchi/reforma-tributaria/tree/main/vetores">Ver os casos</a></li>
+      <li><h3>A nossa tem de dar igual</h3><p>Cada caso roda aqui e a resposta é comparada campo a campo. Um centavo de diferença reprova.</p><a href="https://github.com/PedroBertoluchi/reforma-tributaria/blob/main/docs/motor.md">Como o motor calcula</a></li>
+      <li><h3>Todo dia procuramos versão nova</h3><p>Uma rotina no GitHub olha se a Receita publicou outra base. Se publicou, refaz os casos e confere tudo de novo.</p><a href="https://github.com/PedroBertoluchi/reforma-tributaria/blob/main/.github/workflows/atualizar.yml">Ver a rotina diária</a></li>
+    </ol>
+  </section>
+  <section id="perguntas" aria-labelledby="titulo-perguntas">
+    <h2 id="titulo-perguntas">Perguntas frequentes</h2>
+    <div class="lista-perguntas">
+    {{PERGUNTAS}}
+    </div>
+  </section>
+</main>
+<footer class="rodape">
+  <div>
+    <p>Projeto independente, sem vínculo, apoio ou aval da Receita Federal ou do Comitê Gestor do IBS.</p>
+    <p>Resultado informativo, não substitui contador nem vale como apuração. Calculadora oficial: <a href="https://consumo.tributos.gov.br">consumo.tributos.gov.br</a></p>
+    <p>Base de dados: {{BASE}}, de {{DATA_BASE}}. CBS de 2027: Resolução do Senado 61, de 10/12/2026.</p>
+  </div>
+  <div>
+    <p>Feito a partir do código aberto da calculadora da Receita Federal (licença MIT), reescrito e conferido contra ela.</p>
+    <p>Calculadora original: Copyright (c) 2026 Receita Federal do Brasil, licença MIT.</p>
+    <p class="elos"><a href="https://github.com/PedroBertoluchi/reforma-tributaria">Código no GitHub</a><a href="v1/LICENSE">Licença MIT</a><a href="v1/AVISOS.md">Licenças</a></p>
+    <p>Feito e mantido por <a href="https://bertoluchi.dev">Bertoluchi Software</a></p>
+  </div>
+</footer>
+<button type="button" class="barra" id="barra" hidden></button>
+</body>
+</html>

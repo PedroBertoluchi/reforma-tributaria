@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.woff2 binary
+dados/*.json linguist-generated=true -diff
+vetores/**/*.json linguist-generated=true -diff
+pacotes/rust/dados/*.json linguist-generated=true -diff

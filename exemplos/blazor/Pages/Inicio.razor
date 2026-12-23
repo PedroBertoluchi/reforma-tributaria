@@ -1,0 +1,10 @@
+@page "/"
+@rendermode InteractiveServer
+@using Bertoluchi.ReformaTributaria.Blazor
+
+<Calculadora Tema="auto" AoCalcular="Registrar" />
+<p>Total: @total</p>
+@code {
+    private string? total;
+    private void Registrar(CalculoRealizado calculo) => total = calculo.Resumo.Total;
+}

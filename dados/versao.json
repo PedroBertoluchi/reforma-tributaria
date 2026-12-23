@@ -1,0 +1,25 @@
+{
+  "arquivos": {
+    "dados/catalogo.json": "b5351db6235f8090b0edc86c54d85835093dec3c674eda22c801cc5f4b42ef51",
+    "dados/nucleo.json": "c57936c60d31bc05c359606a13817e6cf410a9175964a786252fe87cd2eccbf6",
+    "dados/simples.json": "c2dc022c1ad96a249284609984759203786db68c3bca050349157b5b48085f98"
+  },
+  "base": "V0074",
+  "dataBase": "2026-11-26",
+  "motor": "1.7.3",
+  "motorSimples": "1.0.2",
+  "repositorios": [
+    {
+      "commit": "0d4b073da96db8d015e50736d1552bbc7623224e",
+      "data": "2026-11-26",
+      "nome": "calculadora-rtc-regime-regular",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git"
+    },
+    {
+      "commit": "a926d5a76095ac0295a6612a9a54db7ffead2396",
+      "data": "2026-11-19",
+      "nome": "calculadora-rtc-simples-nacional",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional.git"
+    }
+  ]
+}

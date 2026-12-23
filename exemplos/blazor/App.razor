@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exemplo Blazor</title>
+    <base href="/" />
+    <link rel="icon" href="data:," />
+</head>
+<body>
+    <main>
+        <Router AppAssembly="typeof(App).Assembly">
+            <Found Context="rota">
+                <RouteView RouteData="rota" />
+            </Found>
+        </Router>
+    </main>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

@@ -1,0 +1,1347 @@
+{
+  "cobranca": {
+    "inicio": "2027-03-01",
+    "situacao": "provisoria",
+    "texto": "Começa em 1º de março de 2027 por decisão do STF, ainda sujeita a confirmação do Plenário.",
+    "antes": "Nessa data a CBS, o novo IBS e o Imposto Seletivo ainda não são cobrados.",
+    "fonte": {
+      "titulo": "AGU: Ministro Toffoli homologa acordo e adia início da reforma tributária (ADIs 8.053 e 8.071)",
+      "data": "2026-12-21",
+      "url": "https://www.gov.br/agu/pt-br/comunicacao/noticias/ministro-toffoli-homologa-acordo-e-adia-inicio-da-reforma-tributaria-1",
+      "trecho": "O acordo estabelece 1º de março de 2027 como data excepcional e improrrogável para o início da cobrança da Contribuição sobre Bens e Serviços (CBS), das novas alíquotas do Imposto sobre Bens e Serviços (IBS) e do Imposto Seletivo (IS)."
+    }
+  },
+  "aliquotas": [
+    {
+      "tributo": "CBS",
+      "valor": "10.4",
+      "referencia": "10.5",
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-01-01",
+      "fim": "2027-12-31",
+      "explicacao": "Alíquota de referência de 10,5% menos 0,1 ponto percentual em 2027 (ADCT, art. 127)",
+      "fonte": {
+        "titulo": "Resolução do Senado Federal nº 61, de 2026",
+        "data": "2026-12-10",
+        "url": "https://legis.senado.gov.br/sdleg-getter/documento/download/7f4d3873-8d5d-4886-9fa6-c94f650ae982?disposition=inline&rendition_principal=S"
+      }
+    },
+    {
+      "tributo": "IBSUF",
+      "valor": "0.05",
+      "referencia": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-01-01",
+      "fim": "2028-12-31",
+      "explicacao": "Alíquota estadual do IBS de 0,05% em 2027 e 2028 (ADCT, art. 127)",
+      "fonte": {
+        "titulo": "ADCT, art. 127",
+        "data": "2023-12-20",
+        "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#adctart127"
+      }
+    },
+    {
+      "tributo": "IBSMun",
+      "valor": "0.05",
+      "referencia": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-01-01",
+      "fim": "2028-12-31",
+      "explicacao": "Alíquota municipal do IBS de 0,05% em 2027 e 2028 (ADCT, art. 127)",
+      "fonte": {
+        "titulo": "ADCT, art. 127",
+        "data": "2023-12-20",
+        "url": "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#adctart127"
+      }
+    }
+  ],
+  "seletivo": [
+    {
+      "ncm": "22021000",
+      "excecoes": [],
+      "descricao": "Refrigerantes e outras bebidas açucaradas",
+      "adValorem": "2.6",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "2,6% x 1,00 = 2,6% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "3.77",
+          "adRem": null,
+          "conta": "2,6% x 1,45 (fator de importação, art. 24)"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 1: bebidas açucaradas, código 2202.10.00"
+      }
+    },
+    {
+      "ncm": "2203",
+      "excecoes": [],
+      "descricao": "Cerveja de malte e chope",
+      "adValorem": "4.2",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "3,9% x 1,07 = 4,2% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45. Pequeno produtor de bebida alcoólica paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "6.09",
+          "adRem": null,
+          "conta": "4,2% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "2.52",
+          "adRem": null,
+          "conta": "4,2% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "3.36",
+          "adRem": null,
+          "conta": "4,2% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "3.78",
+          "adRem": null,
+          "conta": "4,2% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 2: cervejas de malte, posição 22.03"
+      }
+    },
+    {
+      "ncm": "2204",
+      "excecoes": [
+        "22042100",
+        "22042211",
+        "22042219",
+        "22042910"
+      ],
+      "descricao": "Vinhos, espumantes e mostos de uva",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45. Pequeno produtor de bebida alcoólica paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 3: bebidas da posição 22.04"
+      }
+    },
+    {
+      "ncm": "22042100",
+      "excecoes": [],
+      "descricao": "Vinhos de uva, inclusive da madeira, do porto e de xerez",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Vinho da madeira, do porto ou de xerez paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Vinho da madeira, do porto ou de xerez",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 3 e 5: posição 22.04 e vinhos da madeira, do porto e de xerez"
+      }
+    },
+    {
+      "ncm": "22042211",
+      "excecoes": [],
+      "descricao": "Vinhos de uva, inclusive da madeira, do porto e de xerez",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Vinho da madeira, do porto ou de xerez paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Vinho da madeira, do porto ou de xerez",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 3 e 5: posição 22.04 e vinhos da madeira, do porto e de xerez"
+      }
+    },
+    {
+      "ncm": "22042219",
+      "excecoes": [],
+      "descricao": "Vinhos de uva, inclusive da madeira, do porto e de xerez",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Vinho da madeira, do porto ou de xerez paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Vinho da madeira, do porto ou de xerez",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 3 e 5: posição 22.04 e vinhos da madeira, do porto e de xerez"
+      }
+    },
+    {
+      "ncm": "22042910",
+      "excecoes": [],
+      "descricao": "Vinhos de uva, inclusive da madeira, do porto e de xerez",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Vinho da madeira, do porto ou de xerez paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Vinho da madeira, do porto ou de xerez",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (vinho da madeira, do porto ou de xerez)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 3 e 5: posição 22.04 e vinhos da madeira, do porto e de xerez"
+      }
+    },
+    {
+      "ncm": "2205",
+      "excecoes": [],
+      "descricao": "Vermutes e outros vinhos aromatizados",
+      "adValorem": "12.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "9,75% x 1,23 = 12,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45. Pequeno produtor de bebida alcoólica paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "17.4",
+          "adRem": null,
+          "conta": "12,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "12,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "12,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "10.8",
+          "adRem": null,
+          "conta": "12,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 4: posição 22.05"
+      }
+    },
+    {
+      "ncm": "2206",
+      "excecoes": [
+        "22060090"
+      ],
+      "descricao": "Sidra e outras bebidas fermentadas",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45. Pequeno produtor de bebida alcoólica paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 3: bebidas da posição 22.06"
+      }
+    },
+    {
+      "ncm": "22060090",
+      "excecoes": [],
+      "descricao": "Outras bebidas fermentadas",
+      "adValorem": "8.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,23 = 8,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Com teor alcoólico acima de 14% paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Teor alcoólico acima de 14%",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "11.6",
+          "adRem": null,
+          "conta": "8,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (teor alcoólico acima de 14%)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "4.8",
+          "adRem": null,
+          "conta": "8,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "6.4",
+          "adRem": null,
+          "conta": "8,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "7.2",
+          "adRem": null,
+          "conta": "8,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (teor alcoólico acima de 14%)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (teor alcoólico acima de 14%)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (teor alcoólico acima de 14%)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 3 e 6: posição 22.06 e código 2206.00.90 acima de 14%"
+      }
+    },
+    {
+      "ncm": "2208",
+      "excecoes": [
+        "22084000",
+        "22089000"
+      ],
+      "descricao": "Destilados: uísque, vodca, gim, licor, conhaque e outros",
+      "adValorem": "24.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "19,5% x 1,23 = 24,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Importação multiplica por 1,45. Pequeno produtor de bebida alcoólica paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "34.8",
+          "adRem": null,
+          "conta": "24,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "24,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "19.2",
+          "adRem": null,
+          "conta": "24,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "21.6",
+          "adRem": null,
+          "conta": "24,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 9: demais bebidas da posição 22.08"
+      }
+    },
+    {
+      "ncm": "22084000",
+      "excecoes": [],
+      "descricao": "Cachaça, rum e outras aguardentes de cana",
+      "adValorem": "20.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "16,25% x 1,23 = 20,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Rum e aguardente feitos do melaço da cana pagam 24%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Rum ou aguardente obtida do melaço da cana",
+          "adValorem": "24.0",
+          "adRem": null,
+          "conta": "19,5% x 1,23 = 24,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "29.0",
+          "adRem": null,
+          "conta": "20,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (rum ou aguardente de melaço de cana)",
+          "adValorem": "34.8",
+          "adRem": null,
+          "conta": "24,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "12.0",
+          "adRem": null,
+          "conta": "20,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "20,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "18.0",
+          "adRem": null,
+          "conta": "20,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (rum ou aguardente de melaço de cana)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "24,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (rum ou aguardente de melaço de cana)",
+          "adValorem": "19.2",
+          "adRem": null,
+          "conta": "24,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (rum ou aguardente de melaço de cana)",
+          "adValorem": "21.6",
+          "adRem": null,
+          "conta": "24,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 8 e 9: código 2208.40.00"
+      }
+    },
+    {
+      "ncm": "22089000",
+      "excecoes": [],
+      "descricao": "Outras bebidas alcoólicas destiladas",
+      "adValorem": "24.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "19,5% x 1,23 = 24,0% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Bebida refrescante com menos de 8% de álcool paga 16%. Importação multiplica por 1,45. Pequeno produtor paga menos até 2027.",
+      "variantes": [
+        {
+          "condicao": "Bebida refrescante com teor alcoólico abaixo de 8%",
+          "adValorem": "16.0",
+          "adRem": null,
+          "conta": "13% x 1,23 = 16,0% (coluna Final do Anexo IV)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "34.8",
+          "adRem": null,
+          "conta": "24,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação (bebida refrescante com menos de 8% de álcool)",
+          "adValorem": "23.2",
+          "adRem": null,
+          "conta": "16,0% x 1,45 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "24,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior",
+          "adValorem": "19.2",
+          "adRem": null,
+          "conta": "24,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior",
+          "adValorem": "21.6",
+          "adRem": null,
+          "conta": "24,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com até 50.000 litros de álcool no ano anterior (bebida refrescante com menos de 8% de álcool)",
+          "adValorem": "9.6",
+          "adRem": null,
+          "conta": "16,0% menos 40% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 50.000 até 125.000 litros de álcool no ano anterior (bebida refrescante com menos de 8% de álcool)",
+          "adValorem": "12.8",
+          "adRem": null,
+          "conta": "16,0% menos 20% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Pequeno produtor com acima de 125.000 até 250.000 litros de álcool no ano anterior (bebida refrescante com menos de 8% de álcool)",
+          "adValorem": "14.4",
+          "adRem": null,
+          "conta": "16,0% menos 10% (art. 22, IV, e Anexo VI)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 7 e 9: código 2208.90.00"
+      }
+    },
+    {
+      "ncm": "2401",
+      "excecoes": [],
+      "descricao": "Fumo em folha e sobras de tabaco",
+      "adValorem": "37.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "A alíquota não incide sobre o preço cheio. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 11: demais produtos fumígenos das posições 24.01 a 24.04"
+      }
+    },
+    {
+      "ncm": "24021000",
+      "excecoes": [],
+      "descricao": "Charutos e cigarrilhas",
+      "adValorem": "37.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "Cigarrilha do Ex 01 paga 66,7% mais R$ 3,50 por 20 unidades. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "variantes": [
+        {
+          "condicao": "Cigarrilha (Ex 01 do código 2402.10.00)",
+          "adValorem": "66.7",
+          "adRem": "3.50",
+          "unidade": "VN",
+          "conta": "66,7% x 1,00 = 66,7% (coluna Final do Anexo IV), mais R$ 3,50 por 20 unidades"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linhas 10 e 11: código 2402.10.00; art. 19, § 1º, II"
+      }
+    },
+    {
+      "ncm": "24022000",
+      "excecoes": [],
+      "descricao": "Cigarros",
+      "adValorem": "66.7",
+      "adRem": "3.50",
+      "unidade": "VN",
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "66,7% x 1,00 = 66,7% (coluna Final do Anexo IV), mais R$ 3,50 por 20 unidades",
+      "condicional": true,
+      "condicao": "Cigarro feito à mão (Ex 01) paga 37,5% sem valor fixo. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "variantes": [
+        {
+          "condicao": "Cigarro feito à mão (Ex 01 do código 2402.20.00)",
+          "adValorem": "37.5",
+          "adRem": null,
+          "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 10: código 2402.20.00; art. 19, § 1º, II"
+      }
+    },
+    {
+      "ncm": "24029000",
+      "excecoes": [],
+      "descricao": "Outros charutos e cigarros, sem tabaco",
+      "adValorem": "37.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "A alíquota não incide sobre o preço cheio. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 11: demais produtos fumígenos das posições 24.01 a 24.04"
+      }
+    },
+    {
+      "ncm": "2403",
+      "excecoes": [],
+      "descricao": "Outros produtos de tabaco",
+      "adValorem": "37.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "A alíquota não incide sobre o preço cheio. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 11: demais produtos fumígenos das posições 24.01 a 24.04"
+      }
+    },
+    {
+      "ncm": "2404",
+      "excecoes": [],
+      "descricao": "Produtos com nicotina ou tabaco, como cigarro eletrônico",
+      "adValorem": "37.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "30,0% x 1,25 = 37,5% (coluna Final do Anexo IV)",
+      "condicional": true,
+      "condicao": "A alíquota não incide sobre o preço cheio. Até 2027 a base é 15% do preço de varejo tabelado ou, sem tabela, o valor líquido de venda.",
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo IV, linha 11: demais produtos fumígenos das posições 24.01 a 24.04"
+      }
+    },
+    {
+      "ncm": "8802",
+      "excecoes": [
+        "88026000"
+      ],
+      "descricao": "Aviões, helicópteros e outras aeronaves",
+      "adValorem": "6.8",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,04 = 6,8% (coluna final do Anexo V)",
+      "condicional": true,
+      "condicao": "Aeronave sem emissão direta de CO2, agrícola ou de linha regular pode ser zero. Táxi-aéreo paga metade. Importação multiplica por 1,17. Zero para uso operacional das Forças Armadas e da segurança pública.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "7.956",
+          "adRem": null,
+          "conta": "6,8% x 1,17 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Aeronave sustentável, sem emissão direta de CO2 (art. 20, IV)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero (art. 20, IV)"
+        },
+        {
+          "condicao": "Avião agrícola (NC 88-1, alínea c, da TIPI)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero até 2027 (art. 22, III, a)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Linha aérea regular ou aerofotogrametria (NC 88-1, alíneas a e b)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero até 2027 (art. 22, III, a)",
+          "fim": "2027-12-31"
+        },
+        {
+          "condicao": "Táxi-aéreo (NC 88-2 da TIPI)",
+          "adValorem": "3.4",
+          "adRem": null,
+          "conta": "6,8% menos 50% (art. 22, III, b)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo V, linha 3: posição 88.02, exceto 8802.60.00"
+      }
+    },
+    {
+      "ncm": "89033",
+      "excecoes": [],
+      "descricao": "Lanchas e iates a motor",
+      "adValorem": "12.0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "10,0% x 1,20 = 12,0% (coluna final do Anexo V)",
+      "condicional": true,
+      "condicao": "Sem emissão direta de CO2 ou de empresa de turismo pode ser zero. Importação multiplica por 1,17. Zero para uso operacional das Forças Armadas e da segurança pública.",
+      "variantes": [
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "14.04",
+          "adRem": null,
+          "conta": "12,0% x 1,17 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Embarcação sustentável, sem emissão direta de CO2 (art. 20, III)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero (art. 20, III)"
+        },
+        {
+          "condicao": "Adquirida ou arrendada por empresa de turismo (NC 89-1 da TIPI)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero até 2027 (art. 22, III, a)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo V, linha 4: barcos a motor da subposição 8903.3"
+      }
+    },
+    {
+      "ncm": "8903",
+      "excecoes": [
+        "89033",
+        "89031200"
+      ],
+      "descricao": "Outros barcos de recreio ou esporte com motor",
+      "adValorem": "7.8",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "6,5% x 1,20 = 7,8% (coluna final do Anexo V)",
+      "condicional": true,
+      "condicao": "Barco sem motor não paga. Sem emissão direta de CO2 ou de empresa de turismo pode ser zero. Importação multiplica por 1,17. Zero para uso operacional das Forças Armadas e da segurança pública.",
+      "variantes": [
+        {
+          "condicao": "Embarcação sem motor",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "fora da incidência (Anexo XVII da LC 214: só embarcações com motor)"
+        },
+        {
+          "condicao": "Importação, com base no valor aduaneiro mais o Imposto de Importação",
+          "adValorem": "9.126",
+          "adRem": null,
+          "conta": "7,8% x 1,17 (fator de importação, art. 24)"
+        },
+        {
+          "condicao": "Embarcação sustentável, sem emissão direta de CO2 (art. 20, III)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero (art. 20, III)"
+        },
+        {
+          "condicao": "Adquirida ou arrendada por empresa de turismo (NC 89-1 da TIPI, só barcos à vela, posição 8903.2)",
+          "adValorem": "0",
+          "adRem": null,
+          "conta": "zero até 2027 (art. 22, III, a)",
+          "fim": "2027-12-31"
+        }
+      ],
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo V, linha 5: demais embarcações a motor da posição 89.03"
+      }
+    },
+    {
+      "ncm": "2601",
+      "excecoes": [],
+      "descricao": "Minério de ferro",
+      "adValorem": "0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "zero até 31/12/2027 (art. 22, III, a, 3)",
+      "condicional": false,
+      "condicao": null,
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "art. 22, III, a, 3: bens minerais extraídos; NCM no Anexo XVII da LC 214"
+      }
+    },
+    {
+      "ncm": "27090010",
+      "excecoes": [],
+      "descricao": "Petróleo bruto",
+      "adValorem": "0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "zero até 31/12/2027 (art. 22, III, a, 3)",
+      "condicional": false,
+      "condicao": null,
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "art. 22, III, a, 3: bens minerais extraídos; NCM no Anexo XVII da LC 214"
+      }
+    },
+    {
+      "ncm": "27111100",
+      "excecoes": [],
+      "descricao": "Gás natural liquefeito",
+      "adValorem": "0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "zero até 31/12/2027 (art. 22, III, a, 3)",
+      "condicional": false,
+      "condicao": null,
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "art. 22, III, a, 3: bens minerais extraídos; NCM no Anexo XVII da LC 214"
+      }
+    },
+    {
+      "ncm": "27112100",
+      "excecoes": [],
+      "descricao": "Gás natural",
+      "adValorem": "0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "zero até 31/12/2027 (art. 22, III, a, 3)",
+      "condicional": false,
+      "condicao": null,
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "art. 22, III, a, 3: bens minerais extraídos; NCM no Anexo XVII da LC 214"
+      }
+    },
+    {
+      "ncm": "27011",
+      "excecoes": [],
+      "descricao": "Carvão mineral (hulha)",
+      "adValorem": "0",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "zero até 31/12/2027 (art. 22, III, a, 3)",
+      "condicional": false,
+      "condicao": null,
+      "fonte": {
+        "titulo": "Informe Técnico 2026.004, tabela de NCM do Imposto Seletivo",
+        "data": "2026-12-18",
+        "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=4IkCi0Sj3AY=",
+        "trecho": "linhas 2701.11.00, 2701.12.00 e 2701.19.00, marcadas como MIN; o Anexo XVII da LC 214 não cita a posição 27.01"
+      }
+    },
+    {
+      "nbs": "125080000",
+      "excecoes": [],
+      "descricao": "Concursos de prognósticos (loterias e apostas) e fantasy sport",
+      "adValorem": "0.5",
+      "adRem": null,
+      "unidade": null,
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": "2027-12-31",
+      "conta": "0,5% (art. 23)",
+      "condicional": true,
+      "condicao": "Vale só para concursos de prognósticos e fantasy sport. O código de serviço é amplo e não basta para identificar.",
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "art. 23; NBS 1.2508.00.00 ligado ao Imposto Seletivo na base oficial"
+      }
+    }
+  ],
+  "seletivoSemPercentualFixo": [
+    {
+      "ncm": [
+        "8703",
+        "870421",
+        "870431",
+        "87044100",
+        "87045100",
+        "87046000",
+        "87049000"
+      ],
+      "excecoes": [],
+      "descricao": "Automóveis de passageiros, picapes e furgões",
+      "texto": "A lei não fixa um percentual único para veículos: ele depende da potência, do peso e das emissões de cada modelo. Caminhão de carga não paga (art. 21, I).",
+      "inicio": "2027-03-01",
+      "inicioNaLei": "2027-02-02",
+      "fim": null,
+      "fonte": {
+        "titulo": "Lei nº 15.588, de 2026",
+        "data": "2026-12-15",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/l15588.htm",
+        "trecho": "Anexo V, linhas 1 e 2: posição 87.03 e subposições da posição 87.04; art. 21, I: não incide sobre caminhões"
+      }
+    }
+  ]
+}

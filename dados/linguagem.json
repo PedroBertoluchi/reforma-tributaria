@@ -1,0 +1,1992 @@
+{
+  "tratamentos": [
+    {
+      "cClassTrib": "000001",
+      "nome": "Venda comum, sem redução",
+      "condicional": false,
+      "base": {
+        "artigo": "LC 214/2025, art. 4º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art4"
+      }
+    },
+    {
+      "cClassTrib": "000002",
+      "nome": "Pedágio ou uso de via, sem redução",
+      "condicional": true,
+      "pergunta": "É cobrança de pedágio ou tarifa para usar uma via",
+      "base": {
+        "artigo": "LC 214/2025, art. 11, VIII",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art11"
+      }
+    },
+    {
+      "cClassTrib": "000003",
+      "nome": "Montadora com incentivo regional, sem redução",
+      "condicional": true,
+      "pergunta": "É venda de montadora com projeto incentivado do art. 311",
+      "base": {
+        "artigo": "LC 214/2025, art. 311",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art311"
+      }
+    },
+    {
+      "cClassTrib": "000004",
+      "nome": "Montadora com incentivo federal antigo, sem redução",
+      "condicional": true,
+      "pergunta": "É venda de montadora com projeto incentivado do art. 312",
+      "base": {
+        "artigo": "LC 214/2025, art. 312",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art312"
+      }
+    },
+    {
+      "cClassTrib": "000005",
+      "nome": "Etanol de mistura usado para outra coisa",
+      "condicional": true,
+      "pergunta": "É etanol comprado para misturar na gasolina e usado de outro jeito",
+      "base": {
+        "artigo": "LC 214/2025, art. 179, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art179"
+      }
+    },
+    {
+      "cClassTrib": "000006",
+      "nome": "Venda feita por autônomo, sem redução",
+      "condicional": true,
+      "pergunta": "Quem vende é um trabalhador autônomo",
+      "base": {
+        "artigo": "LC 214/2025, art. 4º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art4"
+      }
+    },
+    {
+      "cClassTrib": "011002",
+      "nome": "Plano de saúde, 60% de redução",
+      "condicional": true,
+      "pergunta": "É plano de assistência à saúde de pessoas",
+      "base": {
+        "artigo": "LC 214/2025, art. 237",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art237"
+      }
+    },
+    {
+      "cClassTrib": "200001",
+      "nome": "Frete ligado a zona de exportação (ZPE), sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É transporte de mercadoria que vai para uma ZPE ou exportação que sai dela",
+      "base": {
+        "artigo": "LC 214/2025, art. 103",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art103"
+      }
+    },
+    {
+      "cClassTrib": "200002",
+      "nome": "Trator ou caminhão para não contribuinte, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "O comprador é produtor rural ou caminhoneiro autônomo, ambos não contribuintes",
+      "base": {
+        "artigo": "LC 214/2025, art. 110",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art110"
+      }
+    },
+    {
+      "cClassTrib": "200003",
+      "nome": "Cesta básica, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É alimento da cesta básica, vendido para as pessoas comerem",
+      "base": {
+        "artigo": "LC 214/2025, art. 125",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art125"
+      },
+      "direto": [
+        "100620",
+        "100630",
+        "10064000",
+        "04051000",
+        "15171000",
+        "07133319",
+        "07133329",
+        "07133399",
+        "07133590",
+        "0901",
+        "21011",
+        "19030000",
+        "11022000",
+        "11031300",
+        "11042300",
+        "11010010",
+        "17011400",
+        "17019900",
+        "19021",
+        "11041200",
+        "11042200",
+        "0201",
+        "0202",
+        "02061000",
+        "02062",
+        "02102000",
+        "0203",
+        "02063000",
+        "02064",
+        "020910",
+        "02101",
+        "0204",
+        "02109920",
+        "0207",
+        "02099000",
+        "0210991",
+        "0302",
+        "0303",
+        "0304",
+        "04061010",
+        "0903"
+      ]
+    },
+    {
+      "cClassTrib": "200004",
+      "nome": "Dispositivo médico, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É um dispositivo médico da lista, que atende às regras da Anvisa",
+      "base": {
+        "artigo": "LC 214/2025, art. 144, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art144"
+      }
+    },
+    {
+      "cClassTrib": "200005",
+      "nome": "Dispositivo médico para órgão público, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "O comprador é órgão público ou entidade de saúde beneficente que atende o SUS",
+      "base": {
+        "artigo": "LC 214/2025, art. 144, II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art144"
+      }
+    },
+    {
+      "cClassTrib": "200006",
+      "nome": "Dispositivo médico em emergência de saúde, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É item liberado por ato oficial durante uma emergência de saúde pública",
+      "base": {
+        "artigo": "LC 214/2025, art. 144, § 3º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art144"
+      }
+    },
+    {
+      "cClassTrib": "200007",
+      "nome": "Acessibilidade para pessoa com deficiência, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É um item de acessibilidade da lista, que atende à norma oficial",
+      "base": {
+        "artigo": "LC 214/2025, art. 145, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art145"
+      }
+    },
+    {
+      "cClassTrib": "200008",
+      "nome": "Acessibilidade para órgão público, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "O comprador é órgão público ou entidade de saúde beneficente que atende o SUS",
+      "base": {
+        "artigo": "LC 214/2025, art. 145, II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art145"
+      }
+    },
+    {
+      "cClassTrib": "200009",
+      "nome": "Remédio de alíquota zero, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É remédio da lista oficial de imposto zero, com registro na Anvisa",
+      "base": {
+        "artigo": "LC 214/2025, art. 146",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art146"
+      }
+    },
+    {
+      "cClassTrib": "200010",
+      "nome": "Remédio para órgão público ou SUS, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É remédio registrado na Anvisa comprado por órgão público ou entidade do SUS",
+      "base": {
+        "artigo": "LC 214/2025, art. 146, § 1º, I e II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art146"
+      }
+    },
+    {
+      "cClassTrib": "200011",
+      "nome": "Nutrição especial para órgão público, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É fórmula nutricional comprada por órgão público ou entidade que atende o SUS",
+      "base": {
+        "artigo": "LC 214/2025, art. 146, § 2º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art146"
+      }
+    },
+    {
+      "cClassTrib": "200013",
+      "nome": "Cuidado menstrual, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É absorvente, tampão, coletor ou calcinha absorvente que segue a Anvisa",
+      "base": {
+        "artigo": "LC 214/2025, art. 147",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art147"
+      }
+    },
+    {
+      "cClassTrib": "200014",
+      "nome": "Frutas, verduras e ovos, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É fruta, verdura ou ovo da lista, sem açúcar adicionado",
+      "base": {
+        "artigo": "LC 214/2025, art. 148",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art148"
+      },
+      "direto": [
+        "04072",
+        "07019000",
+        "07020000",
+        "0703",
+        "0704",
+        "0705",
+        "0706",
+        "07070000",
+        "0708",
+        "07092",
+        "07093",
+        "07094",
+        "07096",
+        "07097",
+        "07099",
+        "07101000",
+        "07102",
+        "07103000",
+        "07104000",
+        "0714",
+        "0807",
+        "0808",
+        "0809",
+        "0810",
+        "08011",
+        "08061000"
+      ]
+    },
+    {
+      "cClassTrib": "200015",
+      "nome": "Carro para taxista ou PcD, sem CBS e IBS",
+      "condicional": true,
+      "pergunta": "É carro nacional para taxista ou pessoa com deficiência, nos limites da lei",
+      "base": {
+        "artigo": "LC 214/2025, art. 149",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art149"
+      },
+      "soCompleto": true
+    },
+    {
+      "cClassTrib": "200026",
+      "nome": "Aluguel em zona reabilitada, 80% de redução",
+      "condicional": true,
+      "pergunta": "É aluguel dentro de projeto aprovado de reabilitação urbana",
+      "base": {
+        "artigo": "LC 214/2025, art. 158, parágrafo único",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art158"
+      }
+    },
+    {
+      "cClassTrib": "200027",
+      "nome": "Aluguel de imóvel, 70% de redução",
+      "condicional": true,
+      "pergunta": "Quem aluga é contribuinte do IBS e da CBS no regime regular",
+      "base": {
+        "artigo": "LC 214/2025, art. 261, parágrafo único",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art261"
+      }
+    },
+    {
+      "cClassTrib": "200028",
+      "nome": "Serviço de educação, 60% de redução",
+      "condicional": true,
+      "pergunta": "É ensino regular, Libras, Braille ou língua de povo indígena",
+      "base": {
+        "artigo": "LC 214/2025, art. 129",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art129"
+      },
+      "direto": [
+        "122011",
+        "122012000",
+        "122013000",
+        "122020000",
+        "12203",
+        "12204"
+      ]
+    },
+    {
+      "cClassTrib": "200029",
+      "nome": "Serviço de saúde, 60% de redução",
+      "condicional": true,
+      "pergunta": "É um serviço de saúde que está na lista oficial",
+      "base": {
+        "artigo": "LC 214/2025, art. 130",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art130"
+      },
+      "direto": [
+        "123011100",
+        "123011200",
+        "123011300",
+        "123011400",
+        "123011500",
+        "123011900",
+        "123012100",
+        "123012200",
+        "123012300",
+        "123019100",
+        "123019200",
+        "123019300",
+        "123019400",
+        "123019500",
+        "123019600",
+        "123019700",
+        "123019800",
+        "12302",
+        "126030000"
+      ]
+    },
+    {
+      "cClassTrib": "200030",
+      "nome": "Dispositivo médico, 60% de redução",
+      "condicional": true,
+      "pergunta": "É um dispositivo médico da lista, regularizado na Anvisa",
+      "base": {
+        "artigo": "LC 214/2025, art. 131",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art131"
+      }
+    },
+    {
+      "cClassTrib": "200031",
+      "nome": "Acessibilidade para pessoa com deficiência, 60% de redução",
+      "condicional": true,
+      "pergunta": "É um item de acessibilidade da lista, que atende à norma oficial",
+      "base": {
+        "artigo": "LC 214/2025, art. 132",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art132"
+      }
+    },
+    {
+      "cClassTrib": "200032",
+      "nome": "Remédio registrado ou manipulado, 60% de redução",
+      "condicional": true,
+      "pergunta": "É outro remédio registrado na Anvisa ou de farmácia de manipulação",
+      "base": {
+        "artigo": "LC 214/2025, art. 133",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art133"
+      }
+    },
+    {
+      "cClassTrib": "200033",
+      "nome": "Nutrição especial da lista, 60% de redução",
+      "condicional": true,
+      "pergunta": "É fórmula de nutrição enteral, parenteral ou especial da lista oficial",
+      "base": {
+        "artigo": "LC 214/2025, art. 133, § 1º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art133"
+      }
+    },
+    {
+      "cClassTrib": "200034",
+      "nome": "Alimento da lista, 60% de redução",
+      "condicional": true,
+      "pergunta": "É alimento para pessoas, do tipo exigido na lista (ex.: suco sem açúcar)",
+      "base": {
+        "artigo": "LC 214/2025, art. 135",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art135"
+      },
+      "direto": [
+        "04090000",
+        "11031100",
+        "11031900",
+        "11081200",
+        "19022000",
+        "19023000",
+        "19059010"
+      ]
+    },
+    {
+      "cClassTrib": "200035",
+      "nome": "Higiene e limpeza essenciais, 60% de redução",
+      "condicional": true,
+      "pergunta": "É sabonete, sabão em barra, creme ou escova de dente, papel higiênico, água sanitária ou fralda",
+      "base": {
+        "artigo": "LC 214/2025, art. 136",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art136"
+      },
+      "direto": [
+        "34011190",
+        "34011900",
+        "33061000",
+        "96032100",
+        "48181000"
+      ]
+    },
+    {
+      "cClassTrib": "200036",
+      "nome": "Produto in natura, 60% de redução",
+      "condicional": true,
+      "pergunta": "É produto in natura, sem industrialização nem embalagem de apresentação",
+      "base": {
+        "artigo": "LC 214/2025, art. 137",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art137"
+      }
+    },
+    {
+      "cClassTrib": "200038",
+      "nome": "Insumo agropecuário, 60% de redução",
+      "condicional": true,
+      "pergunta": "É vendido como insumo para agricultura, pecuária ou aquicultura",
+      "base": {
+        "artigo": "LC 214/2025, art. 138",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art138"
+      }
+    },
+    {
+      "cClassTrib": "200039",
+      "nome": "Arte e cultura nacional, 60% de redução",
+      "condicional": true,
+      "pergunta": "É produção artística, cultural, jornalística ou audiovisual nacional",
+      "base": {
+        "artigo": "LC 214/2025, art. 139",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art139"
+      }
+    },
+    {
+      "cClassTrib": "200041",
+      "nome": "Educação esportiva, 60% de redução",
+      "condicional": true,
+      "pergunta": "São aulas de esporte, como educação desportiva",
+      "base": {
+        "artigo": "LC 214/2025, art. 141, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art141"
+      }
+    },
+    {
+      "cClassTrib": "200043",
+      "nome": "Segurança para órgão público, 60% de redução",
+      "condicional": true,
+      "pergunta": "O comprador é órgão público e o item é de segurança ou soberania nacional",
+      "base": {
+        "artigo": "LC 214/2025, art. 142, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art142"
+      }
+    },
+    {
+      "cClassTrib": "200044",
+      "nome": "Segurança digital com sócio brasileiro, 60% de redução",
+      "condicional": true,
+      "pergunta": "Quem vende tem sócio brasileiro com pelo menos 20% do capital",
+      "base": {
+        "artigo": "LC 214/2025, art. 142, II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art142"
+      }
+    },
+    {
+      "cClassTrib": "200046",
+      "nome": "Imóvel e construção civil, 50% de redução",
+      "condicional": true,
+      "pergunta": "É serviço de construção civil em imóvel, por empresa do regime regular",
+      "base": {
+        "artigo": "LC 214/2025, art. 261",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art261"
+      }
+    },
+    {
+      "cClassTrib": "200047",
+      "nome": "Bar e restaurante, 40% de redução",
+      "condicional": true,
+      "pergunta": "É comida ou bebida sem álcool preparada por bar, restaurante ou lanchonete",
+      "base": {
+        "artigo": "LC 214/2025, art. 275",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art275"
+      }
+    },
+    {
+      "cClassTrib": "200048",
+      "nome": "Hotel e parque, 40% de redução",
+      "condicional": true,
+      "pergunta": "É hospedagem em hotel, pousada ou imóvel mobiliado",
+      "base": {
+        "artigo": "LC 214/2025, art. 281",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art281"
+      }
+    },
+    {
+      "cClassTrib": "200049",
+      "nome": "Transporte coletivo entre cidades, 40% de redução",
+      "condicional": true,
+      "pergunta": "É transporte coletivo entre cidades ou estados, aberto a todos",
+      "base": {
+        "artigo": "LC 214/2025, art. 286",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art286"
+      }
+    },
+    {
+      "cClassTrib": "200050",
+      "nome": "Voo regional, 40% de redução",
+      "condicional": true,
+      "pergunta": "É voo regional (Amazônia Legal ou cidades menores, em rota definida)",
+      "base": {
+        "artigo": "LC 214/2025, art. 287",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art287"
+      }
+    },
+    {
+      "cClassTrib": "200052",
+      "nome": "Profissional com conselho, 30% de redução",
+      "condicional": true,
+      "pergunta": "É serviço de profissão com conselho, que cumpre os requisitos da lei",
+      "base": {
+        "artigo": "LC 214/2025, art. 127",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art127"
+      }
+    },
+    {
+      "cClassTrib": "400001",
+      "nome": "Transporte público urbano, isento de CBS e IBS",
+      "condicional": true,
+      "pergunta": "É ônibus ou metrô urbano ou metropolitano, com concessão ou permissão pública",
+      "base": {
+        "artigo": "LC 214/2025, art. 157",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art157"
+      }
+    },
+    {
+      "cClassTrib": "515001",
+      "nome": "Insumo agro com imposto adiado, 60% de redução",
+      "condicional": true,
+      "pergunta": "É insumo agro vendido a empresa do regime regular ou a produtor rural",
+      "base": {
+        "artigo": "LC 214/2025, art. 138, § 2º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art138"
+      }
+    }
+  ],
+  "tratamentosSeletivo": [
+    {
+      "cClassTrib": "000001",
+      "nome": "Primeira venda do produto",
+      "condicional": false,
+      "base": {
+        "artigo": "LC 214/2025, art. 412, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000002",
+      "nome": "Arrematação em leilão público",
+      "condicional": true,
+      "pergunta": "É arrematação em leilão público",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000003",
+      "nome": "Produto que você fez e passou adiante sem cobrar",
+      "condicional": true,
+      "pergunta": "É um bem que você produziu e transferiu sem pagamento",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, III",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000004",
+      "nome": "Produto que você fez e ficou como bem da empresa",
+      "condicional": true,
+      "pergunta": "O fabricante passou a usar o bem como patrimônio da empresa",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, IV",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000005",
+      "nome": "Produto consumido pelo próprio fabricante",
+      "condicional": true,
+      "pergunta": "O próprio fabricante consumiu o produto",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, VI",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000006",
+      "nome": "Venda direta da fábrica ao consumidor",
+      "condicional": true,
+      "pergunta": "É o fabricante vendendo direto ao consumidor final",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000007",
+      "nome": "Venda de produto enviado para industrialização",
+      "condicional": true,
+      "pergunta": "É produto que foi enviado a um terceiro para industrializar",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000008",
+      "nome": "Venda feita fora do estabelecimento",
+      "condicional": true,
+      "pergunta": "É mercadoria que saiu para ser vendida fora da loja ou fábrica",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000009",
+      "nome": "Importação",
+      "condicional": true,
+      "pergunta": "É importação",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, VIII",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "000010",
+      "nome": "Primeira venda de bem mineral",
+      "condicional": true,
+      "pergunta": "É a primeira venda de um minério extraído",
+      "base": {
+        "artigo": "LC 214/2025, art. 412, V",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "100001",
+      "nome": "Exportação",
+      "condicional": true,
+      "pergunta": "É exportação",
+      "base": {
+        "artigo": "LC 214/2025, art. 426",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "200001",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Remessa para filial ou depósito fechado",
+      "base": null
+    },
+    {
+      "cClassTrib": "200002",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Remessa para terceiro processar ou industrializar",
+      "base": null
+    },
+    {
+      "cClassTrib": "200003",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Remessa a um comprador por conta e ordem do fabricante",
+      "base": null
+    },
+    {
+      "cClassTrib": "200004",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Remessa para venda fora do estabelecimento",
+      "base": null
+    },
+    {
+      "cClassTrib": "200005",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Retorno de mercadoria enviada para industrialização",
+      "base": null
+    },
+    {
+      "cClassTrib": "200006",
+      "nome": null,
+      "condicional": true,
+      "pergunta": "Retorno de remessa enviada para venda fora do estabelecimento",
+      "base": null
+    },
+    {
+      "cClassTrib": "200007",
+      "nome": "Imposto Seletivo já cobrado antes",
+      "condicional": true,
+      "pergunta": "O Imposto Seletivo já foi cobrado numa venda anterior",
+      "base": {
+        "artigo": "LC 214/2025, art. 410",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "200008",
+      "nome": "Bebida ou fumo fora da embalagem de consumo",
+      "condicional": true,
+      "pergunta": "É bebida ou fumo ainda não embalado para o consumidor final",
+      "base": {
+        "artigo": "LC 214/2025, art. 409, § 2º",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "300001",
+      "nome": "Devolução com nota emitida pelo comprador",
+      "condicional": true,
+      "pergunta": "É devolução e quem emite a nota é o comprador",
+      "base": {
+        "artigo": "LC 214/2025, art. 418",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art418"
+      }
+    },
+    {
+      "cClassTrib": "300002",
+      "nome": "Devolução com nota emitida pelo vendedor",
+      "condicional": true,
+      "pergunta": "É devolução e quem emite a nota é o vendedor",
+      "base": {
+        "artigo": "LC 214/2025, art. 418",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art418"
+      }
+    },
+    {
+      "cClassTrib": "400001",
+      "nome": "Venda para empresa comercial exportadora",
+      "condicional": true,
+      "pergunta": "É venda para comercial exportadora, com o fim de exportar",
+      "base": {
+        "artigo": "LC 214/2025, art. 426",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "500001",
+      "nome": "Gás natural para indústria ou transporte, por extrator",
+      "condicional": true,
+      "pergunta": "Quem vende é o produtor e o gás vai para indústria ou transporte",
+      "base": {
+        "artigo": "LC 214/2025, art. 423",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "500003",
+      "nome": "Gás natural para indústria ou transporte, por importador",
+      "condicional": true,
+      "pergunta": "Quem vende é o importador e o gás vai para indústria ou transporte",
+      "base": {
+        "artigo": "LC 214/2025, art. 423",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "500004",
+      "nome": "Gás natural importado para indústria ou transporte",
+      "condicional": true,
+      "pergunta": "Distribuidor ou varejista importa o gás para indústria ou transporte",
+      "base": {
+        "artigo": "LC 214/2025, art. 423",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "500007",
+      "nome": "Carro nacional para taxista, sem Imposto Seletivo",
+      "condicional": true,
+      "pergunta": "O comprador é taxista com o benefício reconhecido pela Receita",
+      "base": {
+        "artigo": "LC 214/2025, art. 420",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art420"
+      }
+    },
+    {
+      "cClassTrib": "500008",
+      "nome": "Carro para PcD ou autista, sem Imposto Seletivo",
+      "condicional": true,
+      "pergunta": "O comprador é pessoa com deficiência ou autista, com benefício reconhecido",
+      "base": {
+        "artigo": "LC 214/2025, art. 420",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm#art420"
+      }
+    },
+    {
+      "cClassTrib": "600001",
+      "nome": "Bagagem de viajante, sem Imposto Seletivo",
+      "condicional": true,
+      "pergunta": "É bagagem de viajante ou tripulante no regime especial",
+      "base": {
+        "artigo": "LC 214/2025, art. 435, I",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    },
+    {
+      "cClassTrib": "600002",
+      "nome": "Remessa internacional simplificada, sem Imposto Seletivo",
+      "condicional": true,
+      "pergunta": "É remessa internacional no regime de tributação simplificada",
+      "base": {
+        "artigo": "LC 214/2025, art. 435, II",
+        "link": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+      }
+    }
+  ],
+  "populares": [
+    {
+      "nome": "Arroz",
+      "termos": [
+        "arroz branco",
+        "arroz integral",
+        "arroz parboilizado"
+      ],
+      "tipo": "ncm",
+      "codigo": "10063021"
+    },
+    {
+      "nome": "Feijão",
+      "termos": [
+        "feijão carioca",
+        "feijão preto",
+        "feijão branco"
+      ],
+      "tipo": "ncm",
+      "codigo": "07133399"
+    },
+    {
+      "nome": "Leite",
+      "termos": [
+        "leite integral",
+        "leite desnatado",
+        "leite de caixinha",
+        "leite UHT"
+      ],
+      "tipo": "ncm",
+      "codigo": "04012010"
+    },
+    {
+      "nome": "Pão",
+      "termos": [
+        "pão francês",
+        "pão de sal",
+        "pãozinho",
+        "pão de forma",
+        "padaria"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Pão francês",
+          "codigo": "19059090"
+        },
+        {
+          "rotulo": "Pão de forma",
+          "codigo": "19059010"
+        }
+      ]
+    },
+    {
+      "nome": "Carne de boi",
+      "termos": [
+        "carne",
+        "carne bovina",
+        "picanha",
+        "alcatra",
+        "carne moída",
+        "açougue"
+      ],
+      "tipo": "ncm",
+      "codigo": "02013000"
+    },
+    {
+      "nome": "Carne de porco",
+      "termos": [
+        "carne suína",
+        "porco",
+        "lombo",
+        "costelinha",
+        "pernil"
+      ],
+      "tipo": "ncm",
+      "codigo": "02032900"
+    },
+    {
+      "nome": "Frango",
+      "termos": [
+        "carne de frango",
+        "peito de frango",
+        "coxa",
+        "asa",
+        "galinha"
+      ],
+      "tipo": "ncm",
+      "codigo": "02071220"
+    },
+    {
+      "nome": "Peixe",
+      "termos": [
+        "peixe fresco",
+        "filé de peixe",
+        "tilápia",
+        "salmão",
+        "pescado"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Tilápia",
+          "codigo": "03027100"
+        },
+        {
+          "rotulo": "Salmão in natura, sem industrialização nem embalagem de apresentação",
+          "codigo": "03021400",
+          "cClassTrib": "200036"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "03021400",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Ovo",
+      "termos": [
+        "ovos",
+        "ovo de galinha",
+        "dúzia de ovos"
+      ],
+      "tipo": "ncm",
+      "codigo": "04072100"
+    },
+    {
+      "nome": "Queijo",
+      "termos": [
+        "mozarela",
+        "muçarela",
+        "queijo mussarela"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Mozarela",
+          "codigo": "04061010"
+        },
+        {
+          "rotulo": "Prato, coalho ou parmesão",
+          "codigo": "04069020"
+        },
+        {
+          "rotulo": "Gorgonzola e outros de mofo azul",
+          "codigo": "04064000"
+        }
+      ]
+    },
+    {
+      "nome": "Manteiga",
+      "termos": [
+        "manteiga de leite"
+      ],
+      "tipo": "ncm",
+      "codigo": "04051000"
+    },
+    {
+      "nome": "Café",
+      "termos": [
+        "café em pó",
+        "café torrado",
+        "café moído"
+      ],
+      "tipo": "ncm",
+      "codigo": "09012100"
+    },
+    {
+      "nome": "Açúcar",
+      "termos": [
+        "açúcar cristal",
+        "açúcar refinado",
+        "açúcar mascavo"
+      ],
+      "tipo": "ncm",
+      "codigo": "17019900"
+    },
+    {
+      "nome": "Sal",
+      "termos": [
+        "sal de cozinha",
+        "sal refinado"
+      ],
+      "tipo": "ncm",
+      "codigo": "25010020"
+    },
+    {
+      "nome": "Farinha de trigo",
+      "termos": [
+        "farinha",
+        "trigo"
+      ],
+      "tipo": "ncm",
+      "codigo": "11010010"
+    },
+    {
+      "nome": "Macarrão",
+      "termos": [
+        "massa",
+        "espaguete",
+        "massas"
+      ],
+      "tipo": "ncm",
+      "codigo": "19021900"
+    },
+    {
+      "nome": "Óleo de cozinha",
+      "termos": [
+        "óleo de soja",
+        "óleo"
+      ],
+      "tipo": "ncm",
+      "codigo": "15079011"
+    },
+    {
+      "nome": "Banana",
+      "termos": [
+        "banana prata",
+        "banana nanica"
+      ],
+      "tipo": "ncm",
+      "codigo": "08039000"
+    },
+    {
+      "nome": "Laranja",
+      "termos": [
+        "laranjas"
+      ],
+      "tipo": "ncm",
+      "codigo": "08051000"
+    },
+    {
+      "nome": "Tomate",
+      "termos": [
+        "tomates"
+      ],
+      "tipo": "ncm",
+      "codigo": "07020000"
+    },
+    {
+      "nome": "Batata",
+      "termos": [
+        "batata inglesa",
+        "batatas"
+      ],
+      "tipo": "ncm",
+      "codigo": "07019000"
+    },
+    {
+      "nome": "Cebola",
+      "termos": [
+        "cebolas"
+      ],
+      "tipo": "ncm",
+      "codigo": "07031019"
+    },
+    {
+      "nome": "Biscoito",
+      "termos": [
+        "bolacha",
+        "biscoito recheado",
+        "biscoito doce"
+      ],
+      "tipo": "ncm",
+      "codigo": "19053100"
+    },
+    {
+      "nome": "Chocolate",
+      "termos": [
+        "barra de chocolate",
+        "bombom"
+      ],
+      "tipo": "ncm",
+      "codigo": "18063210"
+    },
+    {
+      "nome": "Sorvete",
+      "termos": [
+        "picolé",
+        "gelato"
+      ],
+      "tipo": "ncm",
+      "codigo": "21050010"
+    },
+    {
+      "nome": "Suco de laranja",
+      "termos": [
+        "suco de laranja",
+        "suco de fruta",
+        "suco integral"
+      ],
+      "tipo": "ncm",
+      "codigo": "20091200"
+    },
+    {
+      "nome": "Água mineral",
+      "termos": [
+        "água",
+        "água com gás",
+        "garrafa de água"
+      ],
+      "tipo": "ncm",
+      "codigo": "22011000"
+    },
+    {
+      "nome": "Refrigerante",
+      "termos": [
+        "refri",
+        "cola",
+        "guaraná",
+        "bebida açucarada"
+      ],
+      "tipo": "ncm",
+      "codigo": "22021000"
+    },
+    {
+      "nome": "Cerveja",
+      "termos": [
+        "chope",
+        "chopp",
+        "breja"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Cerveja com álcool",
+          "codigo": "22030000"
+        },
+        {
+          "rotulo": "Cerveja sem álcool",
+          "codigo": "22029100"
+        }
+      ]
+    },
+    {
+      "nome": "Vinho",
+      "termos": [
+        "vinho tinto",
+        "vinho branco"
+      ],
+      "tipo": "ncm",
+      "codigo": "22042100"
+    },
+    {
+      "nome": "Cachaça",
+      "termos": [
+        "pinga",
+        "aguardente",
+        "caninha"
+      ],
+      "tipo": "ncm",
+      "codigo": "22084000"
+    },
+    {
+      "nome": "Cigarro",
+      "termos": [
+        "cigarros",
+        "maço de cigarro",
+        "tabaco"
+      ],
+      "tipo": "ncm",
+      "codigo": "24022000"
+    },
+    {
+      "nome": "Remédio",
+      "termos": [
+        "medicamento",
+        "remédios",
+        "farmácia"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Da lista oficial de imposto zero (câncer, diabetes, coração, HIV e outros)",
+          "codigo": "30049099",
+          "cClassTrib": "200009"
+        },
+        {
+          "rotulo": "Registrado na Anvisa e comprado por órgão público ou entidade do SUS",
+          "codigo": "30049099",
+          "cClassTrib": "200010"
+        },
+        {
+          "rotulo": "Outro remédio registrado na Anvisa (preço regulado pela CMED) ou manipulado",
+          "codigo": "30049099",
+          "cClassTrib": "200032"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "30049099",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Sabonete",
+      "termos": [
+        "sabonete de banho"
+      ],
+      "tipo": "ncm",
+      "codigo": "34011190"
+    },
+    {
+      "nome": "Pasta de dente",
+      "termos": [
+        "creme dental",
+        "dentifrício"
+      ],
+      "tipo": "ncm",
+      "codigo": "33061000"
+    },
+    {
+      "nome": "Papel higiênico",
+      "termos": [
+        "papel higienico",
+        "rolo"
+      ],
+      "tipo": "ncm",
+      "codigo": "48181000"
+    },
+    {
+      "nome": "Fralda",
+      "termos": [
+        "fraldas",
+        "fralda descartável"
+      ],
+      "tipo": "ncm",
+      "codigo": "96190000"
+    },
+    {
+      "nome": "Absorvente",
+      "termos": [
+        "absorvente higiênico",
+        "tampão",
+        "coletor menstrual",
+        "calcinha absorvente"
+      ],
+      "tipo": "ncm",
+      "opcoes": [
+        {
+          "rotulo": "Absorvente, tampão, coletor ou calcinha que segue a norma da Anvisa",
+          "codigo": "96190000",
+          "cClassTrib": "200013"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "96190000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Detergente",
+      "termos": [
+        "sabão líquido",
+        "lava louças"
+      ],
+      "tipo": "ncm",
+      "codigo": "34025000"
+    },
+    {
+      "nome": "Camiseta",
+      "termos": [
+        "roupa",
+        "roupas",
+        "blusa",
+        "vestuário",
+        "camisa de malha"
+      ],
+      "tipo": "ncm",
+      "codigo": "61091000"
+    },
+    {
+      "nome": "Sapato",
+      "termos": [
+        "calçado",
+        "sandália social",
+        "bota de couro"
+      ],
+      "tipo": "ncm",
+      "codigo": "64039990"
+    },
+    {
+      "nome": "Tênis",
+      "termos": [
+        "tenis",
+        "calçado esportivo"
+      ],
+      "tipo": "ncm",
+      "codigo": "64041100"
+    },
+    {
+      "nome": "Celular",
+      "termos": [
+        "smartphone",
+        "telefone",
+        "aparelho celular"
+      ],
+      "tipo": "ncm",
+      "codigo": "85171300"
+    },
+    {
+      "nome": "Computador",
+      "termos": [
+        "notebook",
+        "laptop"
+      ],
+      "tipo": "ncm",
+      "codigo": "84713012"
+    },
+    {
+      "nome": "Televisão",
+      "termos": [
+        "TV",
+        "televisor",
+        "smart TV"
+      ],
+      "tipo": "ncm",
+      "codigo": "85287200"
+    },
+    {
+      "nome": "Geladeira",
+      "termos": [
+        "refrigerador"
+      ],
+      "tipo": "ncm",
+      "codigo": "84181000"
+    },
+    {
+      "nome": "Fogão",
+      "termos": [
+        "fogão a gás",
+        "cooktop a gás"
+      ],
+      "tipo": "ncm",
+      "codigo": "73211100"
+    },
+    {
+      "nome": "Sofá",
+      "termos": [
+        "móveis",
+        "poltrona",
+        "estofado"
+      ],
+      "tipo": "ncm",
+      "codigo": "94016100"
+    },
+    {
+      "nome": "Guarda-roupa",
+      "termos": [
+        "móveis",
+        "armário de quarto",
+        "cama de madeira"
+      ],
+      "tipo": "ncm",
+      "codigo": "94035000"
+    },
+    {
+      "nome": "Brinquedo",
+      "termos": [
+        "brinquedos",
+        "boneca",
+        "jogo infantil"
+      ],
+      "tipo": "ncm",
+      "codigo": "95030099"
+    },
+    {
+      "nome": "Ração para pet",
+      "termos": [
+        "ração",
+        "ração de cachorro",
+        "ração de gato"
+      ],
+      "tipo": "ncm",
+      "codigo": "23091000"
+    },
+    {
+      "nome": "Cimento",
+      "termos": [
+        "saco de cimento",
+        "material de construção"
+      ],
+      "tipo": "ncm",
+      "codigo": "25232910"
+    },
+    {
+      "nome": "Piso cerâmico",
+      "termos": [
+        "piso",
+        "porcelanato",
+        "revestimento"
+      ],
+      "tipo": "ncm",
+      "codigo": "69072100"
+    },
+    {
+      "nome": "Tinta",
+      "termos": [
+        "tinta de parede",
+        "tinta acrílica"
+      ],
+      "tipo": "ncm",
+      "codigo": "32091010"
+    },
+    {
+      "nome": "Carro",
+      "termos": [
+        "automóvel",
+        "veículo novo",
+        "carro 1.0"
+      ],
+      "tipo": "ncm",
+      "codigo": "87032100"
+    },
+    {
+      "nome": "Moto",
+      "termos": [
+        "motocicleta"
+      ],
+      "tipo": "ncm",
+      "codigo": "87112010"
+    },
+    {
+      "nome": "Mensalidade escolar",
+      "termos": [
+        "escola",
+        "colégio",
+        "ensino fundamental"
+      ],
+      "tipo": "nbs",
+      "codigo": "122012000"
+    },
+    {
+      "nome": "Creche ou pré-escola",
+      "termos": [
+        "creche",
+        "pré-escola",
+        "educação infantil",
+        "berçário"
+      ],
+      "tipo": "nbs",
+      "codigo": "122011200"
+    },
+    {
+      "nome": "Faculdade",
+      "termos": [
+        "universidade",
+        "graduação",
+        "mensalidade da faculdade"
+      ],
+      "tipo": "nbs",
+      "codigo": "122041000"
+    },
+    {
+      "nome": "Curso de idiomas",
+      "termos": [
+        "curso de inglês",
+        "aula de inglês",
+        "libras"
+      ],
+      "tipo": "nbs",
+      "codigo": "122051300"
+    },
+    {
+      "nome": "Consulta médica",
+      "termos": [
+        "médico",
+        "clínica médica",
+        "consulta"
+      ],
+      "tipo": "nbs",
+      "codigo": "123012100"
+    },
+    {
+      "nome": "Dentista",
+      "termos": [
+        "odontologia",
+        "consulta no dentista",
+        "tratamento dentário"
+      ],
+      "tipo": "nbs",
+      "codigo": "123012300"
+    },
+    {
+      "nome": "Psicólogo",
+      "termos": [
+        "terapia",
+        "psicologia",
+        "sessão de terapia"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019800"
+    },
+    {
+      "nome": "Fisioterapia",
+      "termos": [
+        "fisioterapeuta"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019200"
+    },
+    {
+      "nome": "Exame de laboratório",
+      "termos": [
+        "exame de sangue",
+        "laboratório",
+        "análises clínicas"
+      ],
+      "tipo": "nbs",
+      "codigo": "123019300"
+    },
+    {
+      "nome": "Plano de saúde",
+      "termos": [
+        "convênio médico"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Plano de assistência à saúde de pessoas",
+          "codigo": "109101000",
+          "cClassTrib": "011002"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "109101000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Veterinário",
+      "termos": [
+        "consulta veterinária",
+        "clínica veterinária"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Veterinário, ou sociedade de sócios profissionais que cumpre os requisitos da lei",
+          "codigo": "114051200",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "114051200",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Advogado",
+      "termos": [
+        "advocacia",
+        "serviço jurídico",
+        "honorários"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Advogado, ou sociedade de sócios profissionais que cumpre os requisitos da lei",
+          "codigo": "113012000",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "113012000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Contador",
+      "termos": [
+        "contabilidade",
+        "escritório contábil"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Contador, ou sociedade de sócios profissionais que cumpre os requisitos da lei",
+          "codigo": "113022100",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "113022100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Academia",
+      "termos": [
+        "academia de ginástica",
+        "musculação",
+        "spa"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Academia ou profissional de educação física fiscalizado pelo conselho",
+          "codigo": "126023000",
+          "cClassTrib": "200052"
+        },
+        {
+          "rotulo": "Aulas de esporte, como educação desportiva",
+          "codigo": "122051200",
+          "cClassTrib": "200041"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "126023000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Corte de cabelo",
+      "termos": [
+        "cabeleireiro",
+        "barbeiro",
+        "salão",
+        "barbearia"
+      ],
+      "tipo": "nbs",
+      "codigo": "126021000"
+    },
+    {
+      "nome": "Manicure",
+      "termos": [
+        "pedicure",
+        "unha",
+        "estética"
+      ],
+      "tipo": "nbs",
+      "codigo": "126022000"
+    },
+    {
+      "nome": "Restaurante",
+      "termos": [
+        "lanchonete",
+        "refeição",
+        "almoço",
+        "comida",
+        "bar"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Comida ou bebida sem álcool preparada por bar, restaurante ou lanchonete",
+          "codigo": "103011000",
+          "cClassTrib": "200047"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "103011000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Hotel",
+      "termos": [
+        "pousada",
+        "hospedagem",
+        "diária"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Hospedagem temporária em hotel, pousada ou imóvel mobiliado",
+          "codigo": "103031100",
+          "cClassTrib": "200048"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "103031100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Passagem de ônibus",
+      "termos": [
+        "ônibus",
+        "tarifa",
+        "passagem",
+        "transporte de passageiros"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Dentro da cidade, transporte público com concessão ou permissão",
+          "codigo": "104011119",
+          "cClassTrib": "400001"
+        },
+        {
+          "rotulo": "Região metropolitana, transporte público com concessão ou permissão",
+          "codigo": "104011120",
+          "cClassTrib": "400001"
+        },
+        {
+          "rotulo": "Entre cidades ou estados, linha aberta a todos",
+          "codigo": "104021190",
+          "cClassTrib": "200049"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "104021190",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Corrida de aplicativo",
+      "termos": [
+        "Uber",
+        "99",
+        "carro com motorista"
+      ],
+      "tipo": "nbs",
+      "codigo": "104011400"
+    },
+    {
+      "nome": "Táxi",
+      "termos": [
+        "taxi",
+        "corrida de táxi"
+      ],
+      "tipo": "nbs",
+      "codigo": "104011300"
+    },
+    {
+      "nome": "Passagem aérea",
+      "termos": [
+        "avião",
+        "voo",
+        "passagem de avião"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Voo regional em rota definida (Amazônia Legal ou cidade menor)",
+          "codigo": "104023100",
+          "cClassTrib": "200050"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "104023100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Frete",
+      "termos": [
+        "transporte de carga",
+        "entrega",
+        "carreto"
+      ],
+      "tipo": "nbs",
+      "codigo": "105011210"
+    },
+    {
+      "nome": "Aluguel de carro",
+      "termos": [
+        "locadora",
+        "locação de veículo"
+      ],
+      "tipo": "nbs",
+      "codigo": "111011100"
+    },
+    {
+      "nome": "Aluguel de imóvel",
+      "termos": [
+        "aluguel",
+        "aluguel de casa",
+        "aluguel de sala"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Aluguel cobrado por contribuinte do IBS e da CBS no regime regular",
+          "codigo": "110021000",
+          "cClassTrib": "200027"
+        },
+        {
+          "rotulo": "Imóvel em projeto aprovado de reabilitação urbana",
+          "codigo": "110021000",
+          "cClassTrib": "200026"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "110021000",
+          "cClassTrib": "000001"
+        }
+      ],
+      "aviso": "Pessoa física com poucos imóveis alugados pode não pagar nada (LC 214/2025, art. 251)."
+    },
+    {
+      "nome": "Conserto de carro",
+      "termos": [
+        "oficina",
+        "mecânico",
+        "manutenção de carro"
+      ],
+      "tipo": "nbs",
+      "codigo": "120013110"
+    },
+    {
+      "nome": "Software",
+      "termos": [
+        "sistema",
+        "programa",
+        "aplicativo",
+        "assinatura de sistema",
+        "SaaS"
+      ],
+      "tipo": "nbs",
+      "codigo": "115062100"
+    },
+    {
+      "nome": "Desenvolvimento de sistema",
+      "termos": [
+        "desenvolvimento de aplicativo",
+        "programador",
+        "site sob encomenda"
+      ],
+      "tipo": "nbs",
+      "codigo": "115022000"
+    },
+    {
+      "nome": "Internet",
+      "termos": [
+        "banda larga",
+        "provedor de internet"
+      ],
+      "tipo": "nbs",
+      "codigo": "117022200"
+    },
+    {
+      "nome": "Limpeza",
+      "termos": [
+        "faxina",
+        "serviço de limpeza",
+        "zeladoria"
+      ],
+      "tipo": "nbs",
+      "codigo": "118031000"
+    },
+    {
+      "nome": "Pedreiro",
+      "termos": [
+        "alvenaria",
+        "obra",
+        "reforma"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Serviço de construção civil em imóvel, por empresa do regime regular",
+          "codigo": "101056000",
+          "cClassTrib": "200046"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "101056000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Pintor",
+      "termos": [
+        "serviço de pintura"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Serviço de construção civil em imóvel, por empresa do regime regular",
+          "codigo": "101073000",
+          "cClassTrib": "200046"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "101073000",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Eletricista",
+      "termos": [
+        "instalação elétrica"
+      ],
+      "tipo": "nbs",
+      "opcoes": [
+        {
+          "rotulo": "Serviço de construção civil em imóvel, por empresa do regime regular",
+          "codigo": "101061100",
+          "cClassTrib": "200046"
+        },
+        {
+          "rotulo": "Venda comum, sem redução",
+          "codigo": "101061100",
+          "cClassTrib": "000001"
+        }
+      ]
+    },
+    {
+      "nome": "Fotógrafo",
+      "termos": [
+        "fotografia de eventos",
+        "filmagem"
+      ],
+      "tipo": "nbs",
+      "codigo": "114081300"
+    }
+  ],
+  "exemplos": [
+    {
+      "nome": "Arroz",
+      "tipo": "ncm",
+      "codigo": "10063021",
+      "cClassTrib": "200003",
+      "valor": "100.00",
+      "quantidade": "20",
+      "unidade": "KG"
+    },
+    {
+      "nome": "Pré-escola",
+      "tipo": "nbs",
+      "codigo": "122011200",
+      "cClassTrib": "200028",
+      "valor": "1200.00"
+    },
+    {
+      "nome": "Cerveja",
+      "tipo": "ncm",
+      "codigo": "22030000",
+      "cClassTrib": "000001",
+      "valor": "150.00",
+      "quantidade": "12",
+      "unidade": "LT"
+    }
+  ]
+}

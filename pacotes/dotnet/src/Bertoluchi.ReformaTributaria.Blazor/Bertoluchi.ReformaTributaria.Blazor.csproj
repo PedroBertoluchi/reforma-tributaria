@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Calculadora da Reforma Tributária (CBS, IBS e Imposto Seletivo) como componente Blazor. Os cálculos acontecem no navegador de quem usa.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsTrimmable>true</IsTrimmable>
+    <PastaDoComponente>$(MSBuildThisFileDirectory)../../../componente/dist/</PastaDoComponente>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <Content Remove="wwwroot/componente/**" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Bertoluchi.ReformaTributaria.Blazor.Testes" />
+  </ItemGroup>
+  <Target Name="CopiarComponente" BeforeTargets="BeforeBuild;ResolveProjectStaticWebAssets;ResolveStaticWebAssetsInputs">
+    <ItemGroup>
+      <_ArquivoDoComponente Include="$(PastaDoComponente)**/*.js" />
+    </ItemGroup>
+    <Error Condition="'@(_ArquivoDoComponente)' == '' And !Exists('$(MSBuildThisFileDirectory)wwwroot/componente/index.js')" Text="Construa o componente antes: npm run build" />
+    <RemoveDir Condition="'@(_ArquivoDoComponente)' != ''" Directories="$(MSBuildThisFileDirectory)wwwroot/componente" />
+    <Copy SourceFiles="@(_ArquivoDoComponente)" DestinationFiles="@(_ArquivoDoComponente->'$(MSBuildThisFileDirectory)wwwroot/componente/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ItemGroup>
+      <Content Remove="wwwroot/componente/**" />
+      <Content Include="wwwroot/componente/**/*.js" />
+    </ItemGroup>
+  </Target>
+</Project>

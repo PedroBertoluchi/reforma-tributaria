@@ -1,0 +1,54 @@
+{
+  "name": "@bertoluchi/reforma-tributaria",
+  "version": "1.0.0",
+  "description": "Motor de cálculo da Reforma Tributária (CBS, IBS, Imposto Seletivo e Simples Nacional), portado da calculadora oficial, sem dependências",
+  "license": "MIT",
+  "author": "Bertoluchi Software",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PedroBertoluchi/reforma-tributaria.git",
+    "directory": "pacotes/typescript"
+  },
+  "homepage": "https://github.com/PedroBertoluchi/reforma-tributaria#readme",
+  "keywords": [
+    "reforma-tributaria",
+    "ibs",
+    "cbs",
+    "imposto-seletivo",
+    "simples-nacional",
+    "impostos",
+    "nfe",
+    "nfse",
+    "brasil"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./catalogo": {
+      "types": "./dist/catalogo/index.d.ts",
+      "default": "./dist/catalogo/index.js"
+    },
+    "./simples": {
+      "types": "./dist/simples/index.d.ts",
+      "default": "./dist/simples/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "AVISOS.md"
+  ],
+  "scripts": {
+    "build": "node scripts/gerar-dados.mjs && tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "node --test"
+  }
+}

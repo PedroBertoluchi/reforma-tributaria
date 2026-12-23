@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+    <NoWarn>$(NoWarn);CA1710;CA1720</NoWarn>
+    <Description>Motor de cálculo da Reforma Tributária (IBS, CBS e Imposto Seletivo) em C#, portado da calculadora oficial: regime geral, observabilidade, pedágio, base de cálculo, Simples Nacional e consultas, sem dependências.</Description>
+    <PackageTags>reforma-tributaria;ibs;cbs;imposto-seletivo;simples-nacional;calculadora;nfe;fiscal;brasil</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../../dados/nucleo.json" LogicalName="nucleo.json" />
+    <EmbeddedResource Include="../../../../dados/simples.json" LogicalName="simples.json" />
+    <EmbeddedResource Include="../../../../dados/catalogo.json" LogicalName="catalogo.json" />
+    <EmbeddedResource Include="../../../../dados/complementos.json" LogicalName="complementos.json" />
+    <EmbeddedResource Include="../../../../dados/versao.json" LogicalName="versao.json" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

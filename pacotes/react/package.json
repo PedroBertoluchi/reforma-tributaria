@@ -1,0 +1,40 @@
+{
+  "name": "@bertoluchi/reforma-tributaria-react",
+  "version": "1.0.0",
+  "description": "Calculadora da Reforma Tributária como componente React",
+  "type": "module",
+  "license": "MIT",
+  "author": "Bertoluchi Software",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PedroBertoluchi/reforma-tributaria.git"
+  },
+  "homepage": "https://pedrobertoluchi.github.io/reforma-tributaria/",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "AVISOS.md"
+  ],
+  "scripts": {
+    "build": "node scripts/montar.mjs",
+    "test": "node --test testes/*.test.js"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@bertoluchi/reforma-tributaria": "1.0.0",
+    "@bertoluchi/reforma-tributaria-componente": "1.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@bertoluchi/reforma-tributaria-componente",
+  "version": "1.0.0",
+  "description": "Calculadora da Reforma Tributária pronta para colocar em qualquer site com uma tag HTML",
+  "type": "module",
+  "license": "MIT",
+  "author": "Bertoluchi Software",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PedroBertoluchi/reforma-tributaria.git"
+  },
+  "homepage": "https://pedrobertoluchi.github.io/reforma-tributaria/",
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "AVISOS.md"
+  ],
+  "scripts": {
+    "build": "node scripts/montar.mjs",
+    "test": "node --test testes/*.test.js"
+  },
+  "devDependencies": {
+    "@bertoluchi/reforma-tributaria": "1.0.0"
+  }
+}

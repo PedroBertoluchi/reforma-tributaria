@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Bertoluchi.ReformaTributaria/Bertoluchi.ReformaTributaria.csproj" />
+  <Project Path="testes/Bertoluchi.ReformaTributaria.Testes/Bertoluchi.ReformaTributaria.Testes.csproj" />
+  <Project Path="src/Bertoluchi.ReformaTributaria.Blazor/Bertoluchi.ReformaTributaria.Blazor.csproj" />
+  <Project Path="testes/Bertoluchi.ReformaTributaria.Blazor.Testes/Bertoluchi.ReformaTributaria.Blazor.Testes.csproj" />
+</Solution>

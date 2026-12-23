@@ -1,0 +1,16 @@
+node_modules/
+dist/
+bin/
+obj/
+target/
+*.tgz
+*.nupkg
+*.snupkg
+*.db
+*.sqlite
+.oficial/
+TestResults/
+.vs/
+.idea/
+.env*
+pacotes/typescript/src/gerado/
