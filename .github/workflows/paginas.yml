@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Servir os pacotes .NET no mesmo endereço
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ferramentas/nuget-estatico.mjs site/dist/nuget
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

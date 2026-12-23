@@ -2,7 +2,7 @@
 
 Motor de cálculo da CBS, do IBS e do Imposto Seletivo da Reforma Tributária do consumo, em Rust, sem nenhuma dependência e sem `unsafe`.
 
-É o porte da calculadora oficial da Receita Federal: os 3789 casos de conformidade do repositório, gerados pelo motor oficial, saem com o mesmo status e o mesmo corpo. Os dados da base oficial vão embutidos, então não há rede, arquivo nem relógio: a mesma entrada dá sempre a mesma saída. Projeto independente, sem vínculo com a Receita Federal.
+É o porte da calculadora oficial da Receita Federal: todos os casos de conformidade do repositório, gerados pelo motor oficial, saem com o mesmo status e o mesmo corpo. Os dados da base oficial vão embutidos, então não há rede, arquivo nem relógio: a mesma entrada dá sempre a mesma saída. Projeto independente, sem vínculo com a Receita Federal.
 
 Rotas: regime geral, observabilidade, pedágio, as quatro de base de cálculo e Simples Nacional (assistido e não assistido).
 
