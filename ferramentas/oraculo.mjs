@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as pausar } from 'node:timers/promises'
@@ -40,6 +41,11 @@ function ativo() {
   return docker('ps', '--filter', `name=^/${contentor}$`, '--format', '{{.ID}}') !== ''
 }
 
+function registros() {
+  const { stdout, stderr } = spawnSync('docker', ['logs', '--tail', '40', contentor], { encoding: 'utf8', windowsHide: true })
+  return [stdout, stderr].filter(Boolean).join('\n')
+}
+
 async function respondem(bases) {
   return await responde(`${bases.geral}/api/calculadora/dados-abertos/versao`)
     && await responde(`${bases.simples}/api/versao`)
@@ -49,10 +55,10 @@ export async function aguardarOraculo(limite = 45 * 60 * 1000) {
   const fim = Date.now() + limite
   while (Date.now() < fim) {
     if (await respondem(enderecos)) return
-    if (!ativo()) throw new Error(`o oráculo parou\n${docker('logs', '--tail', '40', contentor)}`)
+    if (!ativo()) throw new Error(`o oráculo parou\n${registros()}`)
     await pausar(3000)
   }
-  throw new Error('o oráculo não respondeu no prazo')
+  throw new Error(`o oráculo não respondeu no prazo\n${registros()}`)
 }
 
 export async function subirOraculo({ testes = true } = {}) {
