@@ -5,7 +5,7 @@ namespace Bertoluchi.ReformaTributaria;
 /// <summary>Saída do cálculo de pedágio.</summary>
 public sealed record PedagioCalculado
 {
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>Valor do pedágio sobre o qual incidem CBS e IBS.</summary>
     [JsonPropertyName("baseCalculo")]
     public DecimalExato BaseCalculo { get; init; }
 
@@ -17,15 +17,15 @@ public sealed record PedagioCalculado
     [JsonPropertyName("cst")]
     public string Cst { get; init; } = "";
 
-    /// <summary>Data e hora de emissão.</summary>
+    /// <summary>Momento da emissão, que define as alíquotas vigentes.</summary>
     [JsonPropertyName("dataHoraEmissao")]
     public string DataHoraEmissao { get; init; } = "";
 
-    /// <summary>Extensão total.</summary>
+    /// <summary>Soma das extensões, na unidade usada nos trechos.</summary>
     [JsonPropertyName("extensaoTotal")]
     public DecimalExato ExtensaoTotal { get; init; }
 
-    /// <summary>Município de origem.</summary>
+    /// <summary>Código IBGE do município onde o percurso começa.</summary>
     [JsonPropertyName("municipioOrigem")]
     public long MunicipioOrigem { get; init; }
 
@@ -61,31 +61,35 @@ public sealed record TotaisDoPedagio
 /// <summary>Valores totais de um tributo no pedágio.</summary>
 public sealed record ValoresDoPedagio
 {
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>Valor do pedágio sobre o qual o tributo incide.</summary>
     [JsonPropertyName("baseCalculo")]
-    public string BaseCalculo { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato BaseCalculo { get; init; }
 
-    /// <summary>Valor apurado.</summary>
+    /// <summary>Soma das parcelas rateadas entre os trechos.</summary>
     [JsonPropertyName("valorApurado")]
-    public string ValorApurado { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato ValorApurado { get; init; }
 
-    /// <summary>Valor devido.</summary>
+    /// <summary>Montante a recolher, igual ao apurado.</summary>
     [JsonPropertyName("valorDevido")]
-    public string ValorDevido { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato ValorDevido { get; init; }
 
-    /// <summary>Valor do tributo.</summary>
+    /// <summary>Montante a destacar no documento, igual ao apurado.</summary>
     [JsonPropertyName("valorTributo")]
-    public string ValorTributo { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato ValorTributo { get; init; }
 }
 
 /// <summary>Trecho calculado.</summary>
 public sealed record TrechoCalculado
 {
-    /// <summary>Base de cálculo.</summary>
+    /// <summary>Valor total do pedágio, repetido em todos os trechos; o rateio aparece em cada tributo.</summary>
     [JsonPropertyName("baseCalculo")]
     public DecimalExato BaseCalculo { get; init; }
 
-    /// <summary>CBS.</summary>
+    /// <summary>Contribuição federal que cabe ao trecho.</summary>
     [JsonPropertyName("cbs")]
     public TributoDoTrecho Cbs { get; init; } = new();
 
@@ -93,15 +97,15 @@ public sealed record TrechoCalculado
     [JsonPropertyName("extensaoTrecho")]
     public DecimalExato ExtensaoTrecho { get; init; }
 
-    /// <summary>IBS estadual.</summary>
+    /// <summary>Parcela estadual do IBS que cabe ao trecho.</summary>
     [JsonPropertyName("ibsEstadual")]
     public TributoDoTrecho IbsEstadual { get; init; } = new();
 
-    /// <summary>IBS municipal.</summary>
+    /// <summary>Parcela municipal do IBS que cabe ao trecho.</summary>
     [JsonPropertyName("ibsMunicipal")]
     public TributoDoTrecho IbsMunicipal { get; init; } = new();
 
-    /// <summary>Município.</summary>
+    /// <summary>Código IBGE do município atravessado.</summary>
     [JsonPropertyName("municipio")]
     public long Municipio { get; init; }
 
@@ -109,7 +113,7 @@ public sealed record TrechoCalculado
     [JsonPropertyName("numero")]
     public long Numero { get; init; }
 
-    /// <summary>UF.</summary>
+    /// <summary>Sigla da UF do município atravessado.</summary>
     [JsonPropertyName("uf")]
     public string? Uf { get; init; }
 }
@@ -117,11 +121,11 @@ public sealed record TrechoCalculado
 /// <summary>Tributo de um trecho.</summary>
 public sealed record TributoDoTrecho
 {
-    /// <summary>Alíquota.</summary>
+    /// <summary>Percentual vigente no local.</summary>
     [JsonPropertyName("aliquota")]
     public DecimalExato Aliquota { get; init; }
 
-    /// <summary>Alíquota efetiva.</summary>
+    /// <summary>Percentual proporcional à fração do percurso que o trecho representa.</summary>
     [JsonPropertyName("aliquotaEfetiva")]
     public DecimalExato AliquotaEfetiva { get; init; }
 

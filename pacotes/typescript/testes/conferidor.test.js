@@ -15,11 +15,16 @@ function conferir(mudar) {
   const complementos = ler("dados/complementos.json");
   const nucleo = ler("dados/nucleo.json");
   mudar({ complementos, nucleo });
-  const arquivos = [["complementos.json", complementos], ["nucleo.json", nucleo]].map(([nome, dado]) => {
+  const arquivos = [
+    ["complementos.json", complementos],
+    ["nucleo.json", nucleo],
+  ].map(([nome, dado]) => {
     writeFileSync(join(pasta, nome), JSON.stringify(dado));
     return join(pasta, nome);
   });
-  return spawnSync(process.execPath, [join(raiz, "ferramentas/conferir-complementos.mjs"), ...arquivos], { encoding: "utf8" });
+  return spawnSync(process.execPath, [join(raiz, "ferramentas/conferir-complementos.mjs"), ...arquivos], {
+    encoding: "utf8",
+  });
 }
 
 const acrescentar = (tabela, linha) => tabela.linhas.push(tabela.colunas.map((coluna) => linha[coluna]));
@@ -31,13 +36,23 @@ const tributoDe = ({ tabelas }, sigla) => {
   return t.linhas.find((l) => l[t.colunas.indexOf("sigla")] === sigla)[t.colunas.indexOf("id")];
 };
 
-const cbsOficial = (valor) => ({ nucleo }) =>
-  acrescentar(nucleo.tabelas.aliquotasReferencia, { id: 900, tributo: tributoDe(nucleo, "CBS"), valor, ...vigencia });
+const cbsOficial =
+  (valor) =>
+  ({ nucleo }) =>
+    acrescentar(nucleo.tabelas.aliquotasReferencia, { id: 900, tributo: tributoDe(nucleo, "CBS"), valor, ...vigencia });
 
-const seletivoOficial = (valor) => ({ nucleo }) => {
-  acrescentar(nucleo.tabelas.aliquotasAdValorem, { id: 900, classificacao: null, tributo: tributoDe(nucleo, "IS"), valor, ...vigencia });
-  acrescentar(nucleo.tabelas.aliquotasAdValoremProduto, { id: 9000, ncm: "22030000", aliquota: 900, ...vigencia });
-};
+const seletivoOficial =
+  (valor) =>
+  ({ nucleo }) => {
+    acrescentar(nucleo.tabelas.aliquotasAdValorem, {
+      id: 900,
+      classificacao: null,
+      tributo: tributoDe(nucleo, "IS"),
+      valor,
+      ...vigencia,
+    });
+    acrescentar(nucleo.tabelas.aliquotasAdValoremProduto, { id: 9000, ncm: "22030000", aliquota: 900, ...vigencia });
+  };
 
 const cbs = complementos.aliquotas.find((a) => a.tributo === "CBS");
 const cerveja = complementos.seletivo.find((l) => l.ncm === "2203");
@@ -56,19 +71,28 @@ for (const [nome, oficial, nosso, igual, diferente] of [
     const r = conferir(oficial(diferente));
     assert.equal(r.status, 1);
     const erro = r.stderr.split("\n").find((l) => l.startsWith(nome));
-    for (const parte of [`de ${nosso.inicio} a ${nosso.fim}`, `oficial ${diferente}`, `nosso ${igual}`, "alguém precisa decidir"]) assert.ok(erro.includes(parte), erro);
+    for (const parte of [
+      `de ${nosso.inicio} a ${nosso.fim}`,
+      `oficial ${diferente}`,
+      `nosso ${igual}`,
+      "alguém precisa decidir",
+    ])
+      assert.ok(erro.includes(parte), erro);
   });
 }
 
-const comInicio = (inicio) => ({ complementos: c }) => {
-  c.cobranca.inicio = inicio;
-  for (const lista of [c.aliquotas, c.seletivo, c.seletivoSemPercentualFixo]) {
-    for (const item of lista) item.inicio = item.inicioNaLei > inicio ? item.inicioNaLei : inicio;
-  }
-};
+const comInicio =
+  (inicio) =>
+  ({ complementos: c }) => {
+    c.cobranca.inicio = inicio;
+    for (const lista of [c.aliquotas, c.seletivo, c.seletivoSemPercentualFixo]) {
+      for (const item of lista) item.inicio = item.inicioNaLei > inicio ? item.inicioNaLei : inicio;
+    }
+  };
 
 test("o início de cada item é o maior entre inicioNaLei e o início da cobrança", () => {
-  for (const inicio of ["2027-01-01", "2027-03-01", "2027-04-01"]) assert.equal(conferir(comInicio(inicio)).status, 0, inicio);
+  for (const inicio of ["2027-01-01", "2027-03-01", "2027-04-01"])
+    assert.equal(conferir(comInicio(inicio)).status, 0, inicio);
   const r = conferir(({ complementos: c }) => {
     comInicio("2027-01-01")({ complementos: c });
     c.seletivo[0].inicio = "2027-01-01";

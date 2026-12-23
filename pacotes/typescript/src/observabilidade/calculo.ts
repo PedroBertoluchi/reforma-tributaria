@@ -1,77 +1,102 @@
 import { formaOperacao, type Item, type Operacao } from "../calculo/formas.js";
-import { cabecalho, calcularObjeto, montarRoc, prepararOperacao, type Objeto } from "../calculo/regime-geral.js";
+import {
+  cabecalho,
+  calcularObjeto,
+  montarRoc,
+  prepararOperacao,
+  type ContextoDaOperacao,
+  type Objeto,
+} from "../calculo/regime-geral.js";
 import { conferir, type Violacao } from "../nucleo/entrada.js";
+import { publicar } from "../nucleo/formato.js";
 import type { Json } from "../nucleo/json.js";
-import type { Base } from "../nucleo/tabelas.js";
-import type { EstadoItem } from "./codigos.js";
-import { ErroDeItens, excecao, validacoes, type Detalhe } from "./erros.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { Observacao, TributacaoDoItem } from "../tipos.js";
+import { detalheDaExcecao, ErroDeItens, validacoes } from "./erros.js";
 
 export interface Observada {
   valor: Operacao;
   violacoes: Violacao[];
 }
 
-export interface ObjetoObservado {
-  nObj: number;
-  estadoItem: EstadoItem;
-  tribCalc?: unknown;
-  erros?: Detalhe[];
+interface ViolacoesSeparadas {
+  globais: Violacao[];
+  porItem: Map<number, Violacao[]>;
 }
 
-export interface SaidaObservabilidade {
-  oper?: unknown;
-  objetos: ObjetoObservado[];
-  total?: unknown;
+interface ItemAObservar {
+  operacao: Operacao;
+  contexto: ContextoDaOperacao;
+  item: Item | undefined;
+  indice: number;
+  invalidos: Violacao[] | undefined;
 }
 
-type Roc = { oper?: unknown; objetos: { tribCalc: unknown }[]; total: unknown };
+interface ItemObservado {
+  observado: Observacao["objetos"][number];
+  calculado: Objeto | undefined;
+}
 
-const DE_ITEM = /^itens\[(\d+)]\./;
+const INDICE_DO_ERRO_DA_OPERACAO_NO_OFICIAL = -1;
+const CAMPO_DOS_ITENS = /^itens[[.]/;
+const DE_UM_ITEM = /^itens\[(\d+)]\./;
+const ITEM_NULO = "java.lang.IllegalArgumentException: HV000116: The object to be validated must not be null.";
 
 export const receberObservada = (json: Json): Observada => conferir<Operacao>(formaOperacao, json);
 
-export function observar(b: Base, { valor: op, violacoes }: Observada): SaidaObservabilidade {
-  const globais = violacoes.filter((v) => !v.caminho.startsWith("itens[") && !v.caminho.startsWith("itens."));
-  if (globais.length) throw new ErroDeItens(validacoes(globais));
-
-  const doItem = new Map<number, Violacao[]>();
-  for (const v of violacoes) {
-    const m = DE_ITEM.exec(v.caminho);
-    if (!m) continue;
-    const indice = Number(m[1]);
-    const lista = doItem.get(indice) ?? [];
-    lista.push({ ...v, caminho: v.caminho.slice(m[0].length) });
-    doItem.set(indice, lista);
+function separarViolacoes(violacoes: Violacao[]): ViolacoesSeparadas {
+  const globais = violacoes.filter((violacao) => !CAMPO_DOS_ITENS.test(violacao.caminho));
+  const porItem = new Map<number, Violacao[]>();
+  for (const violacao of violacoes) {
+    const achado = DE_UM_ITEM.exec(violacao.caminho);
+    if (!achado) continue;
+    const indice = Number(achado[1]);
+    const doItem = porItem.get(indice) ?? [];
+    doItem.push({ ...violacao, caminho: violacao.caminho.slice(achado[0].length) });
+    porItem.set(indice, doItem);
   }
+  return { globais, porItem };
+}
 
-  const local: Operacao = { ...op, itens: [] };
-  let ctx: ReturnType<typeof prepararOperacao>;
+function prepararOuRecusar(tabelas: TabelasDoMotor, operacao: Operacao): ContextoDaOperacao {
   try {
-    ctx = prepararOperacao(b, local);
-  } catch (e) {
-    throw new ErroDeItens([excecao(b, e, -1).erro]);
+    return prepararOperacao(tabelas, operacao);
+  } catch (erro) {
+    const detalhe = detalheDaExcecao(tabelas, erro, INDICE_DO_ERRO_DA_OPERACAO_NO_OFICIAL).erro;
+    throw new ErroDeItens([detalhe], { cause: erro });
   }
-  const operacao: Operacao = local.uf === undefined ? op : { ...op, uf: local.uf };
+}
 
-  const calculados: Objeto[] = [];
-  const objetos = operacao.itens.map((item: Item | undefined, indice): ObjetoObservado => {
-    if (!item) throw new TypeError("java.lang.IllegalArgumentException: HV000116: The object to be validated must not be null.");
-    const nObj = item.numero ?? indice + 1;
-    const invalidos = doItem.get(indice);
-    if (invalidos) return { nObj, estadoItem: "INCONSISTENCIA_ENTRADA", erros: validacoes(invalidos, indice) };
-    try {
-      const objeto = { ...calcularObjeto(b, operacao, item, ctx), nObj };
-      calculados.push(objeto);
-      const [publicado] = (montarRoc([objeto], undefined) as Roc).objetos;
-      return { nObj, estadoItem: item.aliquotasNominais === undefined ? "CALCULADO" : "CALCULO_SIMULADO", tribCalc: publicado!.tribCalc };
-    } catch (e) {
-      const { erro, estado } = excecao(b, e, indice);
-      return { nObj, estadoItem: estado, erros: [erro] };
-    }
-  });
-  objetos.sort((x, y) => x.nObj - y.nObj);
+function observarItem(tabelas: TabelasDoMotor, pedido: ItemAObservar): ItemObservado {
+  const { operacao, contexto, item, indice, invalidos } = pedido;
+  if (!item) throw new TypeError(ITEM_NULO);
+  const nObj = item.numero ?? indice + 1;
+  if (invalidos) {
+    const erros = validacoes(invalidos, indice);
+    return { observado: { nObj, estadoItem: "INCONSISTENCIA_ENTRADA", erros }, calculado: undefined };
+  }
+  let calculado: Objeto | undefined;
+  try {
+    calculado = { ...calcularObjeto(tabelas, operacao, item, contexto), nObj };
+    const tribCalc = publicar<TributacaoDoItem>(calculado.tribCalc);
+    const estadoItem = calculado.calculoSimulado ? "CALCULO_SIMULADO" : "CALCULADO";
+    return { observado: { nObj, estadoItem, tribCalc }, calculado };
+  } catch (falha) {
+    const { erro, estado } = detalheDaExcecao(tabelas, falha, indice);
+    return { observado: { nObj, estadoItem: estado, erros: [erro] }, calculado };
+  }
+}
 
-  const oper = cabecalho(b, operacao, ctx.data);
-  const roc = montarRoc(calculados, oper) as Roc;
-  return { ...(oper ? { oper: roc.oper } : {}), objetos, ...(calculados.length ? { total: roc.total } : {}) };
+export function observar(tabelas: TabelasDoMotor, { valor: operacao, violacoes }: Observada): Observacao {
+  const { globais, porItem } = separarViolacoes(violacoes);
+  if (globais.length) throw new ErroDeItens(validacoes(globais));
+  const contexto = prepararOuRecusar(tabelas, operacao);
+  const observados = operacao.itens.map((item, indice) =>
+    observarItem(tabelas, { operacao, contexto, item, indice, invalidos: porItem.get(indice) }),
+  );
+  const calculados = observados.flatMap(({ calculado }) => (calculado ? [calculado] : []));
+  const objetos = observados.map(({ observado }) => observado);
+  objetos.sort((primeiro, segundo) => primeiro.nObj - segundo.nObj);
+  const { oper, total } = montarRoc(calculados, cabecalho(tabelas, operacao, contexto.data));
+  return { ...(oper && { oper }), objetos, ...(calculados.length ? { total } : {}) };
 }

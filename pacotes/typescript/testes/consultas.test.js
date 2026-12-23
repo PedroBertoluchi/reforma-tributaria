@@ -10,7 +10,10 @@ const complementos = ler("complementos").aliquotas;
 const calc = new Calculadora();
 const vigentes = (tabela, data) => {
   const { colunas, linhas } = tabelas[tabela];
-  return linhas.filter((l) => l[colunas.indexOf("inicio")] <= data && (l[colunas.indexOf("fim")] === null || data <= l[colunas.indexOf("fim")]));
+  return linhas.filter(
+    (l) =>
+      l[colunas.indexOf("inicio")] <= data && (l[colunas.indexOf("fim")] === null || data <= l[colunas.indexOf("fim")]),
+  );
 };
 const calcularItem = (ncm, cClassTrib) =>
   calc.executar(
@@ -21,7 +24,9 @@ const calcularItem = (ncm, cClassTrib) =>
       dhFatoGerador: "2026-06-01T10:00:00-03:00",
       municipio: 3550308,
       uf: "SP",
-      itens: [{ numero: 1, ncm, cst: cClassTrib.slice(0, 3), cClassTrib, baseCalculo: 100, quantidade: 1, unidade: "KG" }],
+      itens: [
+        { numero: 1, ncm, cst: cClassTrib.slice(0, 3), cClassTrib, baseCalculo: 100, quantidade: 1, unidade: "KG" },
+      ],
     }),
   );
 
@@ -62,7 +67,12 @@ test("buscarNcm acha por código com ponto e por texto sem acento no caminho int
   assert.deepEqual(porTexto, ["01012100"]);
   const [item] = calc.buscarNcm("0101.21.00");
   assert.equal(item.descricao, "-- Reprodutores de raça pura");
-  assert.deepEqual(item.caminho, ["Animais vivos.", "Cavalos, asininos e muares, vivos.", "- Cavalos:", "-- Reprodutores de raça pura"]);
+  assert.deepEqual(item.caminho, [
+    "Animais vivos.",
+    "Cavalos, asininos e muares, vivos.",
+    "- Cavalos:",
+    "-- Reprodutores de raça pura",
+  ]);
   assert.equal(calc.buscarNcm("").length, 0);
   assert.equal(calc.buscarNcm("   ").length, 0);
   assert.equal(calc.buscarNcm("01012100", "2022-03-31").length, 0);
@@ -92,7 +102,10 @@ test("aliquotasVigentes usa o complemento com a fonte ou diz indefinida", () => 
   const fonteDe = (tributo) => complementos.find((c) => c.tributo === tributo).fonte;
   assert.deepEqual(uf, { tributo: "IBSUF", origem: "complemento", valor: "0.05", fonte: fonteDe("IBSUF") });
   assert.deepEqual(municipio, { tributo: "IBSMun", origem: "complemento", valor: "0.05", fonte: fonteDe("IBSMun") });
-  assert.deepEqual(calc.aliquotasVigentes("2029-01-01", "SP", 3550308).map((a) => a.origem), ["indefinida", "indefinida", "indefinida"]);
+  assert.deepEqual(
+    calc.aliquotasVigentes("2029-01-01", "SP", 3550308).map((a) => a.origem),
+    ["indefinida", "indefinida", "indefinida"],
+  );
   assert.equal(calc.aliquotasVigentes("2027-12-01", "SP", 3550308, [])[0].origem, "indefinida");
   assert.throws(() => calc.aliquotasVigentes("2026-06-01", "SP", 1234567), { codigo: "MunicipioNaoEncontrado" });
   assert.throws(() => calc.aliquotasVigentes("2026/06/01", "SP", 3550308), { status: 400 });
@@ -110,7 +123,8 @@ test("tratamentosDoItem vai do prefixo mais específico para o mais geral", () =
     { cClassTrib: "200038", cst: "200", nomenclatura: "ncm", prefixo: "10" },
     { cClassTrib: "515001", cst: "515", nomenclatura: "ncm", prefixo: "10" },
   ]);
-  for (const t of calc.tratamentosDoItem("10062010", "2026-06-01")) assert.equal(calcularItem("10062010", t.cClassTrib).status, 200);
+  for (const t of calc.tratamentosDoItem("10062010", "2026-06-01"))
+    assert.equal(calcularItem("10062010", t.cClassTrib).status, 200);
 });
 
 test("tratamentosDoItem respeita a exceção de NCM da base, como o cálculo", () => {
@@ -142,4 +156,51 @@ test("calcularPedagio devolve a saída tipada e o erro do oficial", () => {
   };
   assert.equal(calc.calcularPedagio(entrada).total.cbsTotal.valorDevido, "1.80");
   assert.throws(() => calc.calcularPedagio({ ...entrada, codigoMunicipioOrigem: 1234567 }), { status: 404 });
+});
+
+test("código acima de 20 caracteres é recusado sem corte", () => {
+  const codigo = "22030000            XYZ";
+  assert.equal(calc.aliquotaDoSeletivo(codigo, "2027-06-01"), null);
+  assert.throws(() => calc.tratamentosDoItem(codigo, "2027-06-01"), { codigo: "CampoInvalido", status: 400 });
+});
+
+test("complemento com valor que não é alíquota é campo inválido", () => {
+  const fonte = { titulo: "t", data: "2026-01-01", url: "u" };
+  for (const valor of ["8,8", "", "-1", undefined]) {
+    const complemento = { tributo: "CBS", valor, inicio: "2027-01-01", fim: null, fonte };
+    assert.throws(() => calc.aliquotasVigentes("2027-06-01", undefined, undefined, [complemento]), {
+      name: "ErroDeCalculo",
+      codigo: "CampoInvalido",
+      status: 400,
+    });
+  }
+});
+
+test("alterar a alíquota do Seletivo devolvida não muda a consulta seguinte", () => {
+  for (const codigo of ["2203", "87032100"]) {
+    const primeira = calc.aliquotaDoSeletivo(codigo, "2027-12-15");
+    const esperada = structuredClone(primeira);
+    primeira.fonte.url = "x";
+    for (const variante of primeira.variantes ?? []) variante.adValorem = "999";
+    assert.deepEqual(calc.aliquotaDoSeletivo(codigo, "2027-12-15"), esperada);
+  }
+});
+
+test("complemento com vigência malformada ou invertida é campo inválido", () => {
+  const fonte = { titulo: "t", data: "2026-01-01", url: "u" };
+  const vigencias = [
+    { inicio: "2027-01-01", fim: "31/12/2027" },
+    { inicio: "2027-1-1", fim: null },
+    { inicio: "2027-02-30", fim: null },
+    { inicio: "2027-01-01" },
+    { inicio: "2027-12-31", fim: "2027-01-01" },
+  ];
+  for (const vigencia of vigencias) {
+    const complemento = { tributo: "CBS", valor: "8.8", ...vigencia, fonte };
+    assert.throws(() => calc.aliquotasVigentes("2029-06-01", undefined, undefined, [complemento]), {
+      name: "ErroDeCalculo",
+      codigo: "CampoInvalido",
+      status: 400,
+    });
+  }
 });

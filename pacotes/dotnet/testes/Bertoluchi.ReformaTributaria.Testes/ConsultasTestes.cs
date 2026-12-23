@@ -8,15 +8,16 @@ public class ConsultasTestes
     private static readonly DateOnly Em2026 = new(2026, 3, 1);
     private static readonly string[] Ufs =
     [
-        "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO",
-        "RR", "RS", "SC", "SE", "SP", "TO",
+        "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
+        "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
     ];
 
     private readonly Calculadora _calculadora = new();
 
     private static JsonElement Dado(string nome)
     {
-        using var documento = JsonDocument.Parse(File.ReadAllText(Path.Combine(Conformidade.Pasta, "..", "dados", nome)));
+        var arquivo = Path.Combine(Conformidade.Pasta, "..", "dados", nome);
+        using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
         return documento.RootElement.Clone();
     }
 
@@ -29,7 +30,8 @@ public class ConsultasTestes
         {
             var lista = _calculadora.Municipios(uf);
             Assert.All(lista, m => Assert.NotEmpty(m.Nome));
-            var esperado = lista.OrderBy(m => m.Nome, Comparer<string>.Create(comparador.Compare)).ThenBy(m => m.Codigo);
+            var porNome = Comparer<string>.Create(comparador.Compare);
+            var esperado = lista.OrderBy(m => m.Nome, porNome).ThenBy(m => m.Codigo);
             Assert.Equal(esperado.Select(m => m.Nome), lista.Select(m => m.Nome));
         });
     }
@@ -47,10 +49,11 @@ public class ConsultasTestes
         var classificacoes = _calculadora.Classificacoes(Em2026);
         var situacoes = _calculadora.Situacoes(Em2026);
         Assert.NotEmpty(classificacoes);
-        Assert.Equal(classificacoes.Select(c => c.Codigo).Order(StringComparer.Ordinal), classificacoes.Select(c => c.Codigo));
+        var codigos = classificacoes.Select(c => c.Codigo);
+        Assert.Equal(codigos.Order(StringComparer.Ordinal), codigos);
         Assert.All(classificacoes, c => Assert.True(c.Descricao.Length > 0 && c.Cst.Length == 3 && c.Inicio <= Em2026));
         Assert.All(situacoes, s => Assert.NotEmpty(s.Descricao));
-        Assert.Contains(situacoes, s => s.Cst == "000" && s.GIBSCBS);
+        Assert.Contains(situacoes, s => s.Cst == "000" && s.ExigeGrupoIbsCbs);
         Assert.Empty(_calculadora.Classificacoes(new DateOnly(2000, 1, 1)));
     }
 
@@ -58,26 +61,32 @@ public class ConsultasTestes
     public void Aliquotas_de_2026_sao_oficiais()
     {
         var lista = _calculadora.AliquotasVigentes(Em2026, "AC");
-        Assert.Equal(["CBS", "IBSUF", "IBSMun"], lista.Select(a => a.Tributo));
+        Assert.Equal([Tributo.Cbs, Tributo.IbsUf, Tributo.IbsMun], lista.Select(a => a.Tributo));
         Assert.All(lista, a => Assert.Equal(OrigemDaAliquota.Oficial, a.Origem));
-        Assert.Equal(["0.90", "0.10", "0.00"], lista.Select(a => a.Valor));
+        Assert.Equal(["0.90", "0.10", "0.00"], lista.Select(a => a.Valor.ToString()));
     }
 
     [Fact]
     public void Aliquotas_de_2027_tem_complemento_com_fonte_ou_ficam_indefinidas()
     {
         var virada = new DateOnly(2027, 1, 1);
-        if (_calculadora.Cobranca().Inicio > virada)
+        if (_calculadora.Cobranca.Inicio > virada)
         {
-            Assert.All(_calculadora.AliquotasVigentes(virada), a => Assert.Equal(OrigemDaAliquota.Indefinida, a.Origem));
+            Assert.All(
+                _calculadora.AliquotasVigentes(virada),
+                a => Assert.Equal(OrigemDaAliquota.Indefinida, a.Origem));
         }
 
         var lista = _calculadora.AliquotasVigentes(new DateOnly(2027, 12, 1));
         Assert.Equal(OrigemDaAliquota.Complemento, lista[0].Origem);
-        Assert.Equal("10.40", lista[0].Valor);
+        Assert.Equal("10.40", lista[0].Valor.ToString());
         Assert.Equal("2026-12-10", lista[0].Fonte!.Data);
-        Assert.All(lista.Skip(1), a => Assert.True(a.Origem == OrigemDaAliquota.Complemento && a.Valor == "0.05" && a.Fonte!.Data == "2023-12-20"));
-        Assert.All(_calculadora.AliquotasVigentes(new DateOnly(2029, 1, 1)), a => Assert.True(a.Origem == OrigemDaAliquota.Indefinida && a.Valor is null && a.Fonte is null));
+        Assert.All(lista.Skip(1), aliquota => Assert.True(
+            aliquota.Origem == OrigemDaAliquota.Complemento
+            && aliquota.Valor.ToString() == "0.05"
+            && aliquota.Fonte!.Data == "2023-12-20"));
+        Assert.All(_calculadora.AliquotasVigentes(new DateOnly(2029, 1, 1)), aliquota => Assert.True(
+            aliquota.Origem == OrigemDaAliquota.Indefinida && aliquota.Valor is null && aliquota.Fonte is null));
     }
 
     [Fact]
@@ -85,8 +94,10 @@ public class ConsultasTestes
     {
         var municipio = _calculadora.Municipios("AC")[0].Codigo;
         Assert.Equal(3, _calculadora.AliquotasVigentes(Em2026, municipio: municipio).Count);
-        Assert.Equal(422, Assert.Throws<ErroDeCalculo>(() => _calculadora.AliquotasVigentes(Em2026, "SP", municipio)).Status);
-        Assert.Equal(404, Assert.Throws<ErroDeCalculo>(() => _calculadora.AliquotasVigentes(Em2026, municipio: 1)).Status);
+        var alheio = () => _calculadora.AliquotasVigentes(Em2026, "SP", municipio);
+        Assert.Equal(422, Assert.Throws<ErroDeCalculo>(alheio).Status);
+        var inexistente = () => _calculadora.AliquotasVigentes(Em2026, municipio: 1);
+        Assert.Equal(404, Assert.Throws<ErroDeCalculo>(inexistente).Status);
         Assert.False(_calculadora.LocalMudaValor(Em2026));
     }
 
@@ -95,9 +106,11 @@ public class ConsultasTestes
     {
         var lista = _calculadora.TratamentosDoItem("1006.40.00", Em2026);
         Assert.NotEmpty(lista);
-        Assert.All(lista, t => Assert.True(t.Nomenclatura == "ncm" && "10064000".StartsWith(t.Prefixo, StringComparison.Ordinal)));
+        Assert.All(lista, t => Assert.True(
+            t.Nomenclatura == "ncm" && "10064000".StartsWith(t.Prefixo, StringComparison.Ordinal)));
         Assert.Equal(400, Assert.Throws<ErroDeCalculo>(() => _calculadora.TratamentosDoItem("abc", Em2026)).Status);
-        Assert.Equal(404, Assert.Throws<ErroDeCalculo>(() => _calculadora.TratamentosDoItem("99999999", Em2026)).Status);
+        var semItem = () => _calculadora.TratamentosDoItem("99999999", Em2026);
+        Assert.Equal(404, Assert.Throws<ErroDeCalculo>(semItem).Status);
     }
 
     [Fact]
@@ -116,12 +129,13 @@ public class ConsultasTestes
     [Fact]
     public void Cobranca_devolve_o_bloco_do_dado()
     {
-        var cobranca = _calculadora.Cobranca();
+        var cobranca = _calculadora.Cobranca;
         var dado = Dado("complementos.json").GetProperty("cobranca");
         var fonte = dado.GetProperty("fonte");
 
-        Assert.Equal(dado.GetProperty("inicio").GetString(), cobranca.Inicio.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Assert.Equal(dado.GetProperty("situacao").GetString(), cobranca.Situacao);
+        var inicio = cobranca.Inicio.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Assert.Equal(dado.GetProperty("inicio").GetString(), inicio);
+        Assert.Equal(dado.GetProperty("situacao").Deserialize<SituacaoDaCobranca>(), cobranca.Situacao);
         Assert.Equal(dado.GetProperty("texto").GetString(), cobranca.Texto);
         Assert.Equal(dado.GetProperty("antes").GetString(), cobranca.Antes);
         Assert.Equal(fonte.GetProperty("data").GetString(), cobranca.Fonte.Data);
@@ -133,16 +147,17 @@ public class ConsultasTestes
     public void Seletivo_traz_aliquota_variantes_e_fonte()
     {
         var dia = new DateOnly(2027, 12, 15);
-        AliquotaDoSeletivo Ler(string codigo) => Assert.IsType<AliquotaDoSeletivo>(_calculadora.AliquotaDoSeletivo(codigo, dia));
+        AliquotaDoSeletivo Ler(string codigo) =>
+            Assert.IsType<AliquotaDoSeletivo>(_calculadora.Seletivo(codigo, dia));
         var cerveja = Ler("2203.00.00");
-        Assert.Equal("4.2", cerveja.AdValorem);
+        Assert.Equal("4.2", cerveja.AdValorem.ToString());
         Assert.Null(cerveja.AdRem);
         Assert.NotEmpty(cerveja.Variantes);
         Assert.StartsWith("https://", cerveja.Fonte.Url, StringComparison.Ordinal);
         var cigarro = Ler("24022000");
-        Assert.Equal(("3.50", "VN"), (cigarro.AdRem, cigarro.Unidade));
-        Assert.Equal("0.5", Ler("125080000").AdValorem);
-        Assert.NotEqual(Ler("22084000").AdValorem, Ler("22083020").AdValorem);
+        Assert.Equal(("3.50", "VN"), (cigarro.AdRem.ToString(), cigarro.Unidade));
+        Assert.Equal("0.5", Ler("125080000").AdValorem.ToString());
+        Assert.NotEqual(Ler("22084000").AdValorem.ToString(), Ler("22083020").AdValorem.ToString());
     }
 
     [Theory]
@@ -150,7 +165,7 @@ public class ConsultasTestes
     [InlineData("87042100")]
     public void Seletivo_sem_percentual_fixo_diz_o_motivo(string codigo)
     {
-        var sem = Assert.IsType<SemPercentualFixo>(_calculadora.AliquotaDoSeletivo(codigo, new DateOnly(2027, 12, 15)));
+        var sem = Assert.IsType<SemPercentualFixo>(_calculadora.Seletivo(codigo, new DateOnly(2027, 12, 15)));
         Assert.Contains("Caminhão de carga não paga", sem.Texto, StringComparison.Ordinal);
         Assert.NotEmpty(sem.Fonte.Url);
     }
@@ -166,8 +181,12 @@ public class ConsultasTestes
     [InlineData("abc", "2027-12-15")]
     [InlineData("10063021", "2027-12-15")]
     [InlineData("2203                 ", "2027-12-15")]
-    public void Seletivo_nulo_fora_da_lista_da_vigencia_ou_com_codigo_ruim(string codigo, string data) =>
-        Assert.Null(_calculadora.AliquotaDoSeletivo(codigo, DateOnly.ParseExact(data, "yyyy-MM-dd", CultureInfo.InvariantCulture)));
+    public void Seletivo_nulo_fora_da_lista_da_vigencia_ou_com_codigo_ruim(string codigo, string data)
+    {
+        var dia = DateOnly.ParseExact(data, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        Assert.Null(_calculadora.Seletivo(codigo, dia));
+    }
 
     [Fact]
     public void Versao_vem_dos_dados()
@@ -175,6 +194,7 @@ public class ConsultasTestes
         var dado = Dado("versao.json");
         string Campo(string nome) => dado.GetProperty(nome).GetString()!;
 
-        Assert.Equal(new VersaoDosDados(Campo("motor"), Campo("motorSimples"), Campo("base"), Campo("dataBase")), _calculadora.Versao());
+        var esperada = new VersaoDosDados(Campo("motor"), Campo("motorSimples"), Campo("base"), Campo("dataBase"));
+        Assert.Equal(esperada, Calculadora.VersaoEmbutida);
     }
 }

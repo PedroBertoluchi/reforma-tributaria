@@ -1,5 +1,25 @@
-body { margin: 0; background: #F6F5F1; }
-.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-color-scheme: dark) { body { background: #0F1413; } }
-body.escuro { background: #0F1413; }
-body.claro { background: #F6F5F1; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: #ffffff;
+  font-family: system-ui, sans-serif;
+}
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0f1116;
+  }
+}
+body.escuro {
+  background: #0f1116;
+}
+body.claro {
+  background: #ffffff;
+}

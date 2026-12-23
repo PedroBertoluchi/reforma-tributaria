@@ -1,56 +1,69 @@
-import { Decimal } from "../nucleo/decimal.js";
 import type { Violacao } from "../nucleo/entrada.js";
-import { ErroDeCalculo } from "../nucleo/erros.js";
-import type { Base } from "../nucleo/tabelas.js";
-import { REGRAS, VALIDACOES, type EstadoItem } from "./codigos.js";
+import { ErroDeCalculo, MENSAGEM_INESPERADA } from "../nucleo/erros.js";
+import { ordinal } from "../nucleo/ordem.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { ErroDeItem, EstadoItem } from "../tipos.js";
+import { REGRA_NAO_PREVISTA, REGRAS, VALIDACOES } from "./codigos.js";
 
-export interface Detalhe {
-  type: string;
-  title: string;
-  code: string;
-  pointer: string;
-  detail: string;
-}
-
+/** Erro 422 com a lista dos problemas em `erros`. */
 export class ErroDeItens extends ErroDeCalculo {
-  constructor(readonly erros: Detalhe[]) {
-    super("ErrosCalculo", `O cálculo contém ${erros.length} erro(s).`, 422);
+  constructor(
+    readonly erros: ErroDeItem[],
+    opcoes?: ErrorOptions,
+  ) {
+    super("ErrosCalculo", `O cálculo contém ${erros.length} erro(s).`, 422, opcoes);
+    this.name = "ErroDeItens";
   }
 }
 
 const RAIZ = "http://localhost/calculadora/observabilidade/erros?codigo=";
 const RAIZ_API = "http://localhost/api/calculadora/observabilidade/erros?codigo=";
+const VALIDACAO_SEM_CATEGORIA = { codigo: "VAL-000", titulo: "Erro de validação não categorizado" };
 
-const ordinal = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const chave = (d: Detalhe): string => `${d.pointer}|${d.code}|${d.detail}`;
+const chaveDeOrdem = ({ pointer, code, detail }: ErroDeItem): string => `${pointer}|${code}|${detail}`;
 
-function recebido(v: unknown): string {
-  if (v === undefined) return "";
-  return `, recebido: '${Array.isArray(v) ? "[]" : v instanceof Decimal ? v.toString() : String(v)}'`;
+function recebido(valor: unknown): string {
+  if (valor === undefined) return "";
+  return `, recebido: '${Array.isArray(valor) ? "[]" : String(valor)}'`;
 }
 
-export function validacoes(violacoes: Violacao[], indice?: number): Detalhe[] {
-  return violacoes
-    .map((v): Detalhe => {
-      const [code, title] = VALIDACOES[v.anotacao] ?? ["VAL-000", "Erro de validação não categorizado"];
-      const pointer = indice === undefined ? "#/" + v.caminho.replace(/\[(\d+)]/g, "/$1").replaceAll(".", "/") : `#/itens/${indice}/${v.caminho}`;
-      return { type: (indice === undefined ? RAIZ : RAIZ_API) + code, title, code, pointer, detail: `Campo '${v.caminho}' ${v.mensagem}${recebido(v.valor)}` };
-    })
-    .sort((a, b) => ordinal(chave(a), chave(b)));
+function ponteiroDe(caminho: string, indice: number | undefined): string {
+  if (indice !== undefined) return `#/itens/${indice}/${caminho}`;
+  return "#/" + caminho.replace(/\[(\d+)]/g, "/$1").replaceAll(".", "/");
 }
 
-export function excecao(b: Base, e: unknown, indice: number): { erro: Detalhe; estado: EstadoItem } {
-  const codigo = e instanceof ErroDeCalculo ? e.codigo : "";
-  const regra = Object.hasOwn(REGRAS, codigo) ? REGRAS[codigo] : undefined;
-  const [code, campo, estado] = regra ?? ["CAL-999", undefined, "FALHA_TECNICA" as const];
+function detalheDaViolacao(violacao: Violacao, indice: number | undefined): ErroDeItem {
+  const { anotacao, caminho, mensagem, valor } = violacao;
+  const { codigo, titulo } = VALIDACOES[anotacao] ?? VALIDACAO_SEM_CATEGORIA;
   return {
-    erro: {
-      type: RAIZ_API + code,
-      title: b.problema(codigo).titulo,
-      code,
-      pointer: campo === undefined ? `#/itens/${indice}` : `#/itens/${indice}/${campo}`,
-      detail: e instanceof Error ? e.message : "Erro inesperado",
-    },
-    estado: estado ?? "INCONSISTENCIA_ENTRADA",
+    type: (indice === undefined ? RAIZ : RAIZ_API) + codigo,
+    title: titulo,
+    code: codigo,
+    pointer: ponteiroDe(caminho, indice),
+    detail: `Campo '${caminho}' ${mensagem}${recebido(valor)}`,
   };
+}
+
+export function validacoes(violacoes: Violacao[], indice?: number): ErroDeItem[] {
+  return violacoes
+    .map((violacao) => detalheDaViolacao(violacao, indice))
+    .sort((primeiro, segundo) => ordinal(chaveDeOrdem(primeiro), chaveDeOrdem(segundo)));
+}
+
+export function detalheDaExcecao(
+  tabelas: TabelasDoMotor,
+  excecao: unknown,
+  indice: number,
+): { erro: ErroDeItem; estado: EstadoItem } {
+  const nome = excecao instanceof ErroDeCalculo ? excecao.codigo : "";
+  const regra = (Object.hasOwn(REGRAS, nome) ? REGRAS[nome] : undefined) ?? REGRA_NAO_PREVISTA;
+  const { codigo, campo, estado = "INCONSISTENCIA_ENTRADA" } = regra;
+  const erro = {
+    type: RAIZ_API + codigo,
+    title: tabelas.problema(nome).titulo,
+    code: codigo,
+    pointer: campo === undefined ? `#/itens/${indice}` : `#/itens/${indice}/${campo}`,
+    detail: excecao instanceof Error ? excecao.message : MENSAGEM_INESPERADA,
+  };
+  return { erro, estado };
 }

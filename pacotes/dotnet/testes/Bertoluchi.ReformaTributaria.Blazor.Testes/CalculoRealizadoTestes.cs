@@ -4,7 +4,11 @@ namespace Bertoluchi.ReformaTributaria.Blazor.Testes;
 
 public class CalculoRealizadoTestes
 {
-    private const string Detalhe = """{"entrada":{"id":"caso"},"saida":{"objetos":[]},"resumo":{"total":"10.50","percentual":"10.50","cbs":"10.40","ibsEstado":"0.05","ibsMunicipio":"0.05","seletivo":"0.00","simulacao":true}}""";
+    private const string Detalhe = """
+        {"entrada":{"id":"caso"},"saida":{"objetos":[]},
+         "resumo":{"total":"10.50","percentual":"10.50","cbs":"10.40","ibsEstado":"0.05",
+         "ibsMunicipio":"0.05","seletivo":"0.00","simulacao":true}}
+        """;
 
     [Fact]
     public void Le_o_detalhe_do_evento()
@@ -46,7 +50,8 @@ public class CalculoRealizadoTestes
     [Fact]
     public void Aceita_detalhe_no_limite()
     {
-        var detalhe = Detalhe + new string(' ', CalculoRealizado.TamanhoMaximo - System.Text.Encoding.UTF8.GetByteCount(Detalhe));
+        var folga = CalculoRealizado.TamanhoMaximo - System.Text.Encoding.UTF8.GetByteCount(Detalhe);
+        var detalhe = Detalhe + new string(' ', folga);
 
         Assert.NotNull(CalculoRealizado.Ler(detalhe));
     }
@@ -82,4 +87,20 @@ public class CalculoRealizadoTestes
         Assert.Equal(string.Empty, resumo.Cbs);
         Assert.False(resumo.Simulacao);
     }
+
+    [Theory]
+    [InlineData('\uD800')]
+    [InlineData('\uDC00')]
+    public void Surrogate_solto_cru_nao_derruba_a_leitura(char solto)
+    {
+        var calculo = CalculoRealizado.Ler("{\"resumo\":{\"total\":\"" + solto + "\"}}")!;
+
+        Assert.Equal("\uFFFD", calculo.Resumo.Total);
+    }
+
+    [Theory]
+    [InlineData("{\"resumo\":{\"total\":\"\\ud800\"}}")]
+    [InlineData("{\"resumo\":{},\"\\ud800\":1}")]
+    public void Surrogate_solto_escapado_nao_derruba_a_leitura(string detalhe) =>
+        Assert.Null(Record.Exception(() => CalculoRealizado.Ler(detalhe)));
 }

@@ -1,15 +1,15 @@
 [package]
 name = "reforma-tributaria"
-version = "1.0.1"
+version = "2.0.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "MIT"
-description = "Motor de calculo de CBS, IBS e Imposto Seletivo da Reforma Tributaria, sem dependencias"
+description = "Motor de cálculo de CBS, IBS e Imposto Seletivo da Reforma Tributária, sem dependências"
 keywords = ["reforma-tributaria", "ibs", "cbs", "impostos", "brasil"]
 categories = ["finance"]
 repository = "https://github.com/PedroBertoluchi/reforma-tributaria"
 readme = "README.md"
-include = ["src/**", "dados/nucleo.json", "dados/simples.json", "dados/complementos.json", "dados/catalogo.json", "dados/versao.json", "Cargo.toml", "README.md", "LICENSE", "AVISOS.md", "examples/**", "tests/**"]
+include = ["src/**", "dados/nucleo.json", "dados/simples.json", "dados/complementos.json", "dados/catalogo.json", "dados/versao.json", "Cargo.toml", "README.md", "LICENSE", "AVISOS.md", "examples/**"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -21,6 +21,7 @@ catalogo = []
 
 [lints.rust]
 unsafe_code = "forbid"
+unreachable_pub = "warn"
 
 [lints.clippy]
 unwrap_used = "deny"

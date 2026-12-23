@@ -1,8 +1,19 @@
-use super::*;
-use crate::entrada::{converter_inteiro, convertido, de_tipo, lista_de, objeto_de, total_de};
+use super::{ANO_SEM_ICMS_ISS, ANO_SEM_PIS_COFINS, PACOTE, corpo_de, inteiro};
+use crate::Servico;
+use crate::decimal::Decimal;
+use crate::entrada::{
+    Leitura, TipoInteiro, converter_inteiro, convertido, de_tipo, decimal_de, lista_de, objeto_de, texto_de, total_de,
+};
+use crate::erro::{ErroDeCalculo, Resultado};
+use crate::json::Json;
+use crate::saida::numero;
+use crate::tabelas::Base;
 
+const NAO_OPTANTE: i64 = 1;
 const MEI: i64 = 2;
+const ME_EPP: i64 = 3;
 const PENDENTE: i64 = 4;
+const DOCUMENTOS_MAXIMOS: usize = 2000;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Situacao {
@@ -11,8 +22,7 @@ enum Situacao {
     Locacao,
 }
 
-struct Documento {
-    nulo: bool,
+struct DocumentoDeAjuste {
     tipo: String,
     valor: Decimal,
     descricao: String,
@@ -35,106 +45,137 @@ struct Nfse {
     pis: Decimal,
     cofins: Decimal,
     regime: Option<i64>,
-    documentos: Vec<Documento>,
+    documentos: Vec<Option<DocumentoDeAjuste>>,
     locacao: Option<Locacao>,
 }
 
-fn codigo(o: &Json, nome: &str, classe: &str, maximo: i64) -> R<Option<i64>> {
-    convertido(o, nome, |v| {
-        let n = converter_inteiro(v, "int", 31)?;
-        if (1..=maximo).contains(&n) {
-            return Ok(Some(n));
+#[derive(Default)]
+struct Apontamentos {
+    avisos: Vec<String>,
+    erros: Vec<Json>,
+}
+
+impl Apontamentos {
+    fn avisar(&mut self, aviso: impl Into<String>) {
+        self.avisos.push(aviso.into());
+    }
+
+    fn recusar(&mut self, codigo: &str, mensagem: &str) {
+        let campos = vec![("codigo".into(), Json::texto(codigo)), ("mensagem".into(), Json::texto(mensagem))];
+        self.erros.push(Json::Obj(campos));
+    }
+}
+
+#[derive(Default)]
+struct Ajustes {
+    do_servico: Decimal,
+    do_parceiro: Decimal,
+}
+
+fn codigo(objeto: &Json, nome: &str, classe: &str, maximo: i64) -> Resultado<Option<i64>> {
+    convertido(objeto, nome, |valor| {
+        let lido = converter_inteiro(valor, TipoInteiro::Int)?;
+        if (1..=maximo).contains(&lido) {
+            return Ok(Some(lido));
         }
         Err(ErroDeCalculo::leitura(format!(
-            "Cannot construct instance of `{PACOTE}.input.basecalculo.enumeration.{classe}`, problem: Código inválido para {classe}: {n}"
+            "Cannot construct instance of `{PACOTE}.input.basecalculo.enumeration.{classe}`, \
+             problem: Código inválido para {classe}: {lido}"
         )))
     })
 }
 
-fn situacao(o: &Json) -> R<Option<Situacao>> {
+fn ler_situacao(objeto: &Json) -> Resultado<Option<Situacao>> {
     const VALORES: [(&str, Situacao); 3] =
         [("comum", Situacao::Comum), ("salaoParceiro", Situacao::SalaoParceiro), ("locacao9903", Situacao::Locacao)];
     let tipo = format!("{PACOTE}.input.basecalculo.enumeration.SituacaoOperacaoNfse");
-    convertido(o, "situacao", |v| {
-        let (texto, numero) = match v {
-            Json::Texto(t) => (t.trim(), false),
-            Json::Num(t) if !t.contains(['.', 'e', 'E']) => (t.as_str(), true),
+    convertido(objeto, "situacao", |valor| {
+        let (texto, numerico) = match valor {
+            Json::Texto(texto) => (texto.trim(), false),
+            Json::Num(numero) if !numero.contains(['.', 'e', 'E']) => (numero.as_str(), true),
             _ => return Err(de_tipo(&tipo)),
         };
-        let posicao = if numero && texto == "-0" { "0" } else { texto };
+        let posicao = if numerico && texto == "-0" { "0" } else { texto };
         VALORES
             .iter()
             .enumerate()
-            .find(|(i, (nome, _))| i.to_string() == posicao || (!numero && *nome == texto))
-            .map(|(_, (_, s))| Some(*s))
+            .find(|(indice, (nome, _))| indice.to_string() == posicao || (!numerico && *nome == texto))
+            .map(|(_, (_, situacao))| Some(*situacao))
             .ok_or_else(|| {
                 ErroDeCalculo::leitura(format!(
-                    "Cannot deserialize value of type `{tipo}` from String \"{texto}\": not one of the values accepted for Enum class: [comum, salaoParceiro, locacao9903]"
+                    "Cannot deserialize value of type `{tipo}` from String \"{texto}\": \
+                     not one of the values accepted for Enum class: [comum, salaoParceiro, locacao9903]"
                 ))
             })
     })
 }
 
-fn exigido(l: &mut Leitura, o: &Json, nome: &str, prefixo: &str) -> R<Decimal> {
-    let v = l.valor(o, nome, prefixo, None)?;
-    l.obrigatorio(&v, &format!("{prefixo}{nome}"));
-    Ok(v.unwrap_or_default())
+fn exigido(leitura: &mut Leitura, objeto: &Json, nome: &str, prefixo: &str) -> Resultado<Decimal> {
+    let lido = leitura.valor(objeto, nome, prefixo, None)?;
+    leitura.obrigatorio(&lido, &format!("{prefixo}{nome}"));
+    Ok(lido.unwrap_or_default())
 }
 
-fn documentos(l: &mut Leitura, o: &Json) -> R<Vec<Documento>> {
-    let lista = match lista_de(o, "documentos", "java.util.ArrayList")? {
-        None if total_de(o, "documentos") <= 2000 => return Ok(Vec::new()),
-        Some(lista) if total_de(o, "documentos") <= 2000 => lista,
-        _ => return Err(ErroDeCalculo::leitura("Lista de documentos inválida".into())),
-    };
-    let mut lidos = Vec::new();
-    for (i, d) in lista.iter().enumerate() {
-        if *d == Json::Nulo {
-            lidos.push(Documento { nulo: true, tipo: String::new(), valor: Decimal::default(), descricao: String::new() });
-            continue;
-        }
-        if !matches!(d, Json::Obj(_)) {
-            return Err(de_tipo(&format!("{PACOTE}.input.basecalculo.DocumentoAjusteNfseInput")));
-        }
-        let p = format!("documentos[{i}].");
-        let tipo = l.texto(d, "tpAjusteBC")?;
-        if tipo.as_ref().is_none_or(|t| t.trim().is_empty()) {
-            l.falha(&format!("{p}tpAjusteBC"), "não deve estar em branco");
-        }
-        lidos.push(Documento {
-            nulo: false,
-            tipo: tipo.unwrap_or_default(),
-            valor: exigido(l, d, "vAjusteAplic", &p)?,
-            descricao: l.texto(d, "xTpAjusteBC")?.unwrap_or_default(),
-        });
+fn ler_documentos(leitura: &mut Leitura, objeto: &Json) -> Resultado<Vec<Option<DocumentoDeAjuste>>> {
+    let lista = lista_de(objeto, "documentos")?;
+    if total_de(objeto, "documentos") > DOCUMENTOS_MAXIMOS {
+        return Err(ErroDeCalculo::leitura("Lista de documentos inválida"));
     }
-    Ok(lidos)
+    lista
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .map(|(indice, lido)| match lido {
+            Json::Nulo => Ok(None),
+            Json::Obj(_) => ler_documento(leitura, lido, indice).map(Some),
+            _ => Err(de_tipo(&format!("{PACOTE}.input.basecalculo.DocumentoAjusteNfseInput"))),
+        })
+        .collect()
 }
 
-fn ler(corpo: &str) -> R<Nfse> {
-    let o = corpo_de(corpo, "BaseCalculoUnificadaNfseInput", "BaseCalculoUnificadaNfseOutput", "calcularBaseUnificadaNfse")?;
-    let mut l = Leitura::default();
-    let ano = inteiro(&o, "anoFatoGerador")?;
-    l.obrigatorio(&ano, "anoFatoGerador");
-    let opcao = codigo(&o, "opSimpNac", "OpcaoSimplesNacional", 4)?;
-    l.obrigatorio(&opcao, "opSimpNac");
-    let situacao = situacao(&o)?;
-    l.obrigatorio(&situacao, "situacao");
-    let valor = |nome: &str| Leitura::default().decimal(&o, nome).map(Option::unwrap_or_default);
+fn ler_documento(leitura: &mut Leitura, objeto: &Json, indice: usize) -> Resultado<DocumentoDeAjuste> {
+    let prefixo = format!("documentos[{indice}].");
+    let tipo = texto_de(objeto, "tpAjusteBC")?;
+    if tipo.as_ref().is_none_or(|informado| informado.trim().is_empty()) {
+        leitura.falha(&format!("{prefixo}tpAjusteBC"), "não deve estar em branco");
+    }
+    Ok(DocumentoDeAjuste {
+        tipo: tipo.unwrap_or_default(),
+        valor: exigido(leitura, objeto, "vAjusteAplic", &prefixo)?,
+        descricao: texto_de(objeto, "xTpAjusteBC")?.unwrap_or_default(),
+    })
+}
+
+fn ler_locacao(leitura: &mut Leitura, objeto: &Json) -> Resultado<Option<Locacao>> {
+    let tipo = format!("{PACOTE}.input.basecalculo.LocacaoNfseInput");
+    let Some(grupo) = objeto_de(objeto, "locacao", &tipo)? else { return Ok(None) };
+    Ok(Some(Locacao {
+        copropriedade: exigido(leitura, grupo, "pCopropriedade", "locacao.")?,
+        total: exigido(leitura, grupo, "vTotOper", "locacao.")?,
+        desconto: exigido(leitura, grupo, "vDescIncondTot", "locacao.")?,
+        ajustes: exigido(leitura, grupo, "somaAjustesLocImoveis", "locacao.")?,
+    }))
+}
+
+fn raiz_da_nfse(corpo: &str) -> Resultado<Json> {
+    corpo_de(corpo, "BaseCalculoUnificadaNfseInput", "BaseCalculoUnificadaNfseOutput", "calcularBaseUnificadaNfse")
+}
+
+fn ler(objeto: &Json) -> Resultado<Nfse> {
+    let mut leitura = Leitura::default();
+    let ano = inteiro(objeto, "anoFatoGerador")?;
+    leitura.obrigatorio(&ano, "anoFatoGerador");
+    let opcao = codigo(objeto, "opSimpNac", "OpcaoSimplesNacional", 4)?;
+    leitura.obrigatorio(&opcao, "opSimpNac");
+    let situacao = ler_situacao(objeto)?;
+    leitura.obrigatorio(&situacao, "situacao");
+    let valor = |nome: &str| decimal_de(objeto, nome).map(Option::unwrap_or_default);
     let (servico, desconto, issqn) = (valor("vServ")?, valor("vDescIncond")?, valor("vISSQN")?);
     let (pis, cofins) = (valor("vPIS")?, valor("vCOFINS")?);
-    let regime = codigo(&o, "regApIBSCBSSN", "RegimeApuracaoIbsCbsSN", 3)?;
-    let documentos = documentos(&mut l, &o)?;
-    let locacao = match objeto_de(&o, "locacao", &format!("{PACOTE}.input.basecalculo.LocacaoNfseInput"))? {
-        None => None,
-        Some(g) => Some(Locacao {
-            copropriedade: exigido(&mut l, g, "pCopropriedade", "locacao.")?,
-            total: exigido(&mut l, g, "vTotOper", "locacao.")?,
-            desconto: exigido(&mut l, g, "vDescIncondTot", "locacao.")?,
-            ajustes: exigido(&mut l, g, "somaAjustesLocImoveis", "locacao.")?,
-        }),
-    };
-    l.concluir()?;
+    let regime = codigo(objeto, "regApIBSCBSSN", "RegimeApuracaoIbsCbsSN", 3)?;
+    let documentos = ler_documentos(&mut leitura, objeto)?;
+    let locacao = ler_locacao(&mut leitura, objeto)?;
+    leitura.concluir()?;
     Ok(Nfse {
         ano: ano.unwrap_or_default(),
         opcao: opcao.unwrap_or_default(),
@@ -150,111 +191,137 @@ fn ler(corpo: &str) -> R<Nfse> {
     })
 }
 
-fn erro(codigo: &str, mensagem: &str) -> Json {
-    Json::Obj(vec![("codigo".into(), Json::texto(codigo)), ("mensagem".into(), Json::texto(mensagem))])
-}
-
-fn saida(avisos: Vec<String>, rg: Option<Decimal>, sn: Option<Decimal>, erros: Vec<Json>) -> Json {
-    let base = |v: Option<Decimal>| v.map_or(Json::Nulo, |v| numero(&v));
+fn saida(apontamentos: Apontamentos, rg: Option<Decimal>, sn: Option<Decimal>) -> Json {
+    let base = |calculada: Option<Decimal>| calculada.map_or(Json::Nulo, |valor| numero(&valor));
     Json::Obj(vec![
-        ("avisos".into(), Json::Lista(avisos.into_iter().map(Json::Texto).collect())),
+        ("avisos".into(), Json::Lista(apontamentos.avisos.into_iter().map(Json::Texto).collect())),
         ("baseRG".into(), base(rg)),
         ("baseSN".into(), base(sn)),
-        ("erros".into(), Json::Lista(erros)),
+        ("erros".into(), Json::Lista(apontamentos.erros)),
     ])
 }
 
-fn base_rg(n: &Nfse, ajustes: &Decimal) -> Decimal {
+fn base_rg(nfse: &Nfse, ajustes: &Ajustes) -> Decimal {
     let zero = Decimal::default();
-    let (pis, cofins) = if n.ano < 2027 { (&n.pis, &n.cofins) } else { (&zero, &zero) };
-    if let (Situacao::Locacao, Some(l)) = (n.situacao, &n.locacao) {
-        let fator = l.copropriedade.mover(2);
-        return fator.vezes(&l.total).menos(&fator.vezes(&l.desconto)).menos(&fator.vezes(&l.ajustes)).menos(pis).menos(cofins);
+    let (pis, cofins) = if nfse.ano < ANO_SEM_PIS_COFINS { (&nfse.pis, &nfse.cofins) } else { (&zero, &zero) };
+    if let (Situacao::Locacao, Some(locacao)) = (nfse.situacao, &nfse.locacao) {
+        let fator = locacao.copropriedade.mover(2);
+        return fator
+            .vezes(&locacao.total)
+            .menos(&fator.vezes(&locacao.desconto))
+            .menos(&fator.vezes(&locacao.ajustes))
+            .menos(pis)
+            .menos(cofins);
     }
-    let issqn = if n.ano < 2033 { &n.issqn } else { &zero };
-    n.servico.menos(&n.desconto).menos(ajustes).menos(issqn).menos(pis).menos(cofins)
+    let issqn = if nfse.ano < ANO_SEM_ICMS_ISS { &nfse.issqn } else { &zero };
+    nfse.servico.menos(&nfse.desconto).menos(&ajustes.do_servico).menos(issqn).menos(pis).menos(cofins)
 }
 
-fn base_sn(n: &Nfse, ajustes: &Decimal, parceiro: &Decimal) -> Option<Decimal> {
-    let regime = n.regime.filter(|_| n.opcao > MEI)?;
-    let mut base = match (n.situacao, &n.locacao) {
-        (Situacao::Locacao, Some(l)) => {
-            let fator = l.copropriedade.mover(2);
-            fator.vezes(&l.total).menos(&fator.vezes(&l.desconto))
+fn base_sn(nfse: &Nfse, ajustes: &Ajustes) -> Option<Decimal> {
+    let regime = nfse.regime.filter(|_| nfse.opcao > MEI)?;
+    let bruta = match (nfse.situacao, &nfse.locacao) {
+        (Situacao::Locacao, Some(locacao)) => {
+            let fator = locacao.copropriedade.mover(2);
+            fator.vezes(&locacao.total).menos(&fator.vezes(&locacao.desconto))
         }
-        _ => n.servico.menos(&n.desconto),
+        _ => nfse.servico.menos(&nfse.desconto),
     };
-    base = base.menos(ajustes);
-    if n.situacao == Situacao::SalaoParceiro && regime <= 2 {
-        base = base.menos(parceiro);
+    let ajustada = bruta.menos(&ajustes.do_servico);
+    if nfse.situacao == Situacao::SalaoParceiro && regime <= 2 {
+        return Some(ajustada.menos(&ajustes.do_parceiro));
     }
-    Some(base)
+    Some(ajustada)
 }
 
-pub(super) fn rota(base: &Base, corpo: &str) -> R<Json> {
-    let n = ler(corpo)?;
-    let locacao = n.situacao == Situacao::Locacao;
-    if locacao && n.locacao.is_none() {
-        return Err(campo_invalido(base, "Campo locacao obrigatório quando situacao é locacao9903"));
+fn validar_regime(nfse: &Nfse, apontamentos: &mut Apontamentos) {
+    if nfse.opcao > MEI && nfse.regime.is_none() {
+        apontamentos.recusar("EXXX-REGAP", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional");
     }
-    let (mut avisos, mut erros) = (Vec::new(), Vec::new());
-    if n.opcao > MEI && n.regime.is_none() {
-        erros.push(erro("EXXX-REGAP", "Campo regApIBSCBSSN obrigatório para optante do Simples Nacional"));
+    if nfse.opcao == NAO_OPTANTE && nfse.regime.is_some() {
+        apontamentos.recusar("EXXX-REGAP", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional");
     }
-    if n.opcao == 1 && n.regime.is_some() {
-        erros.push(erro("EXXX-REGAP", "Campo regApIBSCBSSN proibido para não optante do Simples Nacional"));
+    if nfse.situacao == Situacao::Locacao && (nfse.opcao == MEI || nfse.opcao == ME_EPP) {
+        apontamentos.recusar("EXXX-LOC-SN", "Locação de imóveis incompatível com optante do Simples Nacional");
     }
-    if locacao && (n.opcao == MEI || n.opcao == 3) {
-        erros.push(erro("EXXX-LOC-SN", "Locação de imóveis incompatível com optante do Simples Nacional"));
-    }
-    let (mut ajustes, mut parceiro) = (Decimal::default(), Decimal::default());
-    for d in &n.documentos {
-        if d.nulo {
+}
+
+fn somar_ajustes(nfse: &Nfse, apontamentos: &mut Apontamentos) -> Resultado<Ajustes> {
+    let locacao = nfse.situacao == Situacao::Locacao;
+    let mut ajustes = Ajustes::default();
+    for documento in &nfse.documentos {
+        let Some(documento) = documento else {
             return Err(ErroDeCalculo::interno(&format!(
-                "Cannot invoke \"{PACOTE}.input.basecalculo.DocumentoAjusteNfseInput.getTpAjusteBC()\" because \"doc\" is null"
+                "Cannot invoke \"{PACOTE}.input.basecalculo.DocumentoAjusteNfseInput.getTpAjusteBC()\" \
+                 because \"doc\" is null"
             )));
-        }
-        let repercute_ibs = matches!(d.tipo.as_str(), "101" | "102" | "103" | "104" | "105" | "199");
-        if !repercute_ibs && d.tipo != "9" {
-            avisos.push(format!("Tipo de ajuste '{}' desconhecido: documento ignorado", d.tipo));
-        } else if d.tipo == "199" && d.descricao.trim().is_empty() {
-            erros.push(erro("LEIAUTE-XTP", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199"));
+        };
+        let repercute_ibs = matches!(documento.tipo.as_str(), "101" | "102" | "103" | "104" | "105" | "199");
+        if !repercute_ibs && documento.tipo != "9" {
+            apontamentos.avisar(format!("Tipo de ajuste '{}' desconhecido: documento ignorado", documento.tipo));
+        } else if documento.tipo == "199" && documento.descricao.trim().is_empty() {
+            apontamentos.recusar("LEIAUTE-XTP", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199");
         } else if !locacao && repercute_ibs {
-            ajustes = ajustes.mais(&d.valor);
+            ajustes.do_servico = ajustes.do_servico.mais(&documento.valor);
         } else if !locacao {
-            parceiro = parceiro.mais(&d.valor);
+            ajustes.do_parceiro = ajustes.do_parceiro.mais(&documento.valor);
         }
     }
-    if n.opcao == MEI {
-        avisos.push("E1302: Operação MEI: bases de cálculo não aplicáveis".into());
-        if !n.documentos.is_empty() {
-            erros.push(erro("E0436", "Documentos de ajuste não são permitidos para MEI"));
-        }
-        return Ok(saida(avisos, None, None, erros));
+    Ok(ajustes)
+}
+
+fn apontar_mei(nfse: &Nfse, apontamentos: &mut Apontamentos) {
+    apontamentos.avisar("E1302: Operação MEI: bases de cálculo não aplicáveis");
+    if !nfse.documentos.is_empty() {
+        apontamentos.recusar("E0436", "Documentos de ajuste não são permitidos para MEI");
     }
-    if ajustes > Decimal::default() && ajustes >= n.servico {
+}
+
+fn validar_ajustes(nfse: &Nfse, ajustes: &Ajustes, apontamentos: &mut Apontamentos) {
+    if ajustes.do_servico > Decimal::default() && ajustes.do_servico >= nfse.servico {
         let mensagem = format!(
             "Soma dos ajustes ({}) excede ou iguala o valor do serviço ({})",
-            ajustes.com_escala(2).texto(),
-            n.servico.com_escala(2).texto()
+            ajustes.do_servico.com_escala(2).texto(),
+            nfse.servico.com_escala(2).texto()
         );
-        erros.push(erro("E1534", &mensagem));
+        apontamentos.recusar("E1534", &mensagem);
     }
-    if locacao && !n.documentos.is_empty() {
-        avisos.push("Documentos de ajuste ignorados em contexto de locação de imóveis".into());
+    let locacao = nfse.situacao == Situacao::Locacao;
+    if locacao && !nfse.documentos.is_empty() {
+        apontamentos.avisar("Documentos de ajuste ignorados em contexto de locação de imóveis");
     }
-    if !locacao && n.locacao.is_some() {
-        avisos.push("Grupo locacao ignorado fora de contexto de locação de imóveis".into());
+    if !locacao && nfse.locacao.is_some() {
+        apontamentos.avisar("Grupo locacao ignorado fora de contexto de locação de imóveis");
     }
-    let rg = base_rg(&n, &ajustes).com_escala(2);
-    let sn = base_sn(&n, &ajustes, &parceiro).map(|v| v.com_escala(2));
-    if n.opcao == PENDENTE {
-        avisos.push("Optante pendente: cálculo realizado com ressalva".into());
+}
+
+fn apontar_base_negativa(nome: &str, calculada: Option<&Decimal>, apontamentos: &mut Apontamentos) {
+    if let Some(negativa) = calculada.filter(|valor| valor.eh_negativo()) {
+        let mensagem = format!("Base de cálculo {nome} negativa: {}", negativa.texto());
+        apontamentos.recusar("BASE-NEGATIVA", &mensagem);
     }
-    for (nome, v) in [("RG", Some(&rg)), ("SN", sn.as_ref())] {
-        if let Some(v) = v.filter(|v| v.eh_negativo()) {
-            erros.push(erro("BASE-NEGATIVA", &format!("Base de cálculo {nome} negativa: {}", v.texto())));
-        }
+}
+
+pub(super) const SERVICO: Servico = Servico { ler: raiz_da_nfse, calcular };
+
+fn calcular(base: &Base, objeto: &Json) -> Resultado<Json> {
+    let nfse = ler(objeto)?;
+    if nfse.situacao == Situacao::Locacao && nfse.locacao.is_none() {
+        return Err(base.campo_invalido("Campo locacao obrigatório quando situacao é locacao9903"));
     }
-    Ok(saida(avisos, Some(rg), sn, erros))
+    let mut apontamentos = Apontamentos::default();
+    validar_regime(&nfse, &mut apontamentos);
+    let ajustes = somar_ajustes(&nfse, &mut apontamentos)?;
+    if nfse.opcao == MEI {
+        apontar_mei(&nfse, &mut apontamentos);
+        return Ok(saida(apontamentos, None, None));
+    }
+    validar_ajustes(&nfse, &ajustes, &mut apontamentos);
+    let rg = base_rg(&nfse, &ajustes).com_escala(2);
+    let sn = base_sn(&nfse, &ajustes).map(|valor| valor.com_escala(2));
+    if nfse.opcao == PENDENTE {
+        apontamentos.avisar("Optante pendente: cálculo realizado com ressalva");
+    }
+    apontar_base_negativa("RG", Some(&rg), &mut apontamentos);
+    apontar_base_negativa("SN", sn.as_ref(), &mut apontamentos);
+    Ok(saida(apontamentos, Some(rg), sn))
 }

@@ -15,7 +15,8 @@ public class SimplesHostilTestes
     private readonly Calculadora _calculadora = new();
 
     private static string Operacao(string itens, string extra = "") =>
-        "{\"id\":\"1\",\"versao\":\"1\",\"data\":\"2027-03-01\",\"tpDoc\":\"55\",\"CRT\":\"1\",\"itens\":" + itens + extra + "}";
+        "{\"id\":\"1\",\"versao\":\"1\",\"data\":\"2027-03-01\",\"tpDoc\":\"55\",\"CRT\":\"1\",\"itens\":"
+            + itens + extra + "}";
 
     [Theory]
     [InlineData("")]
@@ -53,7 +54,9 @@ public class SimplesHostilTestes
     public void Numero_com_10_mil_digitos_nao_derruba()
     {
         var digitos = new string('9', 10_000);
-        var item = Operacao("[{\"numero\":1,\"baseCalculo\":" + digitos + ",\"pCBSSN\":\"0." + digitos + "\",\"cClassTrib\":\"000001\"}]");
+        var item = Operacao(
+            "[{\"numero\":1,\"baseCalculo\":" + digitos + ",\"pCBSSN\":\"0." + digitos
+                + "\",\"cClassTrib\":\"000001\"}]");
         var resposta = _calculadora.Executar(Assistido, item);
         Assert.Equal(200, resposta.Status);
         Assert.Contains("VSN-002", resposta.Corpo, StringComparison.Ordinal);
@@ -64,8 +67,13 @@ public class SimplesHostilTestes
     [Fact]
     public void Campo_repetido_vale_o_ultimo()
     {
-        var repetido = _calculadora.Executar(Assistido, Operacao("[{\"numero\":1,\"numero\":7,\"ncm\":\"1\",\"NCM\":\"2\"}]", ",\"CRT\":\"9\""));
-        var direto = _calculadora.Executar(Assistido, Operacao("[{\"numero\":7,\"ncm\":\"2\"}]").Replace("\"CRT\":\"1\"", "\"CRT\":\"9\"", StringComparison.Ordinal));
+        var repetido = _calculadora.Executar(
+            Assistido,
+            Operacao("[{\"numero\":1,\"numero\":7,\"ncm\":\"1\",\"NCM\":\"2\"}]", ",\"CRT\":\"9\""));
+        var direto = _calculadora.Executar(
+            Assistido,
+            Operacao("[{\"numero\":7,\"ncm\":\"2\"}]")
+                .Replace("\"CRT\":\"1\"", "\"CRT\":\"9\"", StringComparison.Ordinal));
         Assert.Equal(direto, repetido);
     }
 
@@ -89,12 +97,14 @@ public class SimplesHostilTestes
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultura);
         var saidas = new List<string>();
-        foreach (var arquivo in Directory.GetFiles(Path.Combine(Pasta, "simples-nacional"), "*.json").Order(StringComparer.Ordinal))
+        var pasta = Path.Combine(Pasta, "simples-nacional");
+        foreach (var arquivo in Directory.GetFiles(pasta, "*.json").Order(StringComparer.Ordinal))
         {
             using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
             foreach (var caso in documento.RootElement.EnumerateArray())
             {
-                saidas.Add(_calculadora.Executar(caso.GetProperty("caminho").GetString()!, caso.GetProperty("entrada").GetRawText()).Corpo);
+                var rota = caso.GetProperty("caminho").GetString()!;
+                saidas.Add(_calculadora.Executar(rota, caso.GetProperty("entrada").GetRawText()).Corpo);
             }
         }
 

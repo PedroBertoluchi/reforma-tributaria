@@ -1,14 +1,15 @@
-use crate::entrada::{ITENS_MAXIMOS, Leitura, convertido, de_tipo, inteiro_de, lista_de, objeto_de, raiz_com, total_de};
-use crate::erro::ErroDeCalculo;
+use crate::Apuracao;
+use crate::entrada::{
+    ITENS_ACIMA_DO_LIMITE, ITENS_MAXIMOS, TipoInteiro, convertido, de_tipo, inteiro_de, lista_de, objeto_de, raiz_com,
+    texto_de, total_de,
+};
+use crate::erro::{ErroDeCalculo, Resultado};
 use crate::json::Json;
 
-type R<T> = Result<T, ErroDeCalculo>;
-
 pub(super) const ANEXOS: [&str; 5] = ["I", "II", "III", "IV", "V"];
+const PACOTE: &str = "br.gov.serpro.rtc.api.simplesnacional";
 
-#[derive(Default)]
-pub(super) struct Item {
-    pub(super) nulo: bool,
+pub(super) struct ItemLido {
     pub(super) numero: Option<i32>,
     pub(super) atividade: Option<String>,
     pub(super) classificacao: Option<String>,
@@ -23,23 +24,23 @@ pub(super) struct Item {
     pub(super) tp_bm: Option<String>,
 }
 
-pub(super) struct Par {
+pub(super) struct ParLido {
     pub(super) p_cbs: Option<String>,
     pub(super) p_ibs: Option<String>,
 }
 
-pub(super) struct Anexo {
-    pub(super) par: Par,
-    pub(super) sem_redistribuicao: Option<Par>,
+pub(super) struct AnexoLido {
+    pub(super) par: ParLido,
+    pub(super) sem_redistribuicao: Option<ParLido>,
 }
 
-pub(super) struct Efetivas {
+pub(super) struct EfetivasLidas {
     pub(super) fator_r: Option<bool>,
     pub(super) impedimento: bool,
-    pub(super) anexos: [Option<Anexo>; 5],
+    pub(super) anexos: [Option<AnexoLido>; 5],
 }
 
-pub(super) struct Operacao {
+pub(super) struct OperacaoLida {
     pub(super) id: Option<String>,
     pub(super) versao: Option<String>,
     pub(super) data: Option<String>,
@@ -50,23 +51,25 @@ pub(super) struct Operacao {
     pub(super) reg_ap_ibs_cbs: Option<String>,
     pub(super) reg_ap_trib: Option<String>,
     pub(super) tp_ente_gov: Option<String>,
-    pub(super) efetivas: Option<Efetivas>,
-    pub(super) itens: Option<Vec<Item>>,
+    pub(super) efetivas: Option<EfetivasLidas>,
+    pub(super) itens: Option<Vec<Option<ItemLido>>>,
 }
 
 fn invalido(tipo: &str, nome: &str) -> ErroDeCalculo {
     ErroDeCalculo::leitura(format!("Cannot deserialize value of type `{tipo}` ({nome})"))
 }
 
-fn objeto<'a>(o: &'a Json, nome: &str) -> R<Option<&'a Json>> {
-    objeto_de(o, nome, "java.lang.Object")
+fn subobjeto<'a>(origem: &'a Json, nome: &str) -> Resultado<Option<&'a Json>> {
+    objeto_de(origem, nome, "java.lang.Object")
 }
 
-fn logico(o: &Json, nome: &str) -> R<Option<bool>> {
-    convertido(o, nome, |v| match v {
-        Json::Bool(b) => Ok(Some(*b)),
-        Json::Num(t) if !t.contains(['.', 'e', 'E']) => Ok(Some(t.bytes().any(|b| matches!(b, b'1'..=b'9')))),
-        Json::Texto(t) => match t.trim() {
+fn logico(objeto: &Json, nome: &str) -> Resultado<Option<bool>> {
+    convertido(objeto, nome, |valor| match valor {
+        Json::Bool(logico) => Ok(Some(*logico)),
+        Json::Num(numero) if !numero.contains(['.', 'e', 'E']) => {
+            Ok(Some(numero.bytes().any(|byte| matches!(byte, b'1'..=b'9'))))
+        }
+        Json::Texto(texto) => match texto.trim() {
             "" | "null" => Ok(None),
             "true" | "True" | "TRUE" => Ok(Some(true)),
             "false" | "False" | "FALSE" => Ok(Some(false)),
@@ -76,26 +79,25 @@ fn logico(o: &Json, nome: &str) -> R<Option<bool>> {
     })
 }
 
-fn apelido(leitura: &Leitura, o: &Json, nomes: [&str; 2]) -> R<Option<String>> {
-    let Json::Obj(campos) = o else { return Ok(None) };
-    match campos.iter().rev().find(|(c, _)| nomes.contains(&c.as_str())) {
-        Some((nome, _)) => leitura.texto(o, nome),
+fn apelido(objeto: &Json, nomes: [&str; 2]) -> Resultado<Option<String>> {
+    let Json::Obj(campos) = objeto else { return Ok(None) };
+    match campos.iter().rev().find(|(campo, _)| nomes.contains(&campo.as_str())) {
+        Some((nome, _)) => texto_de(objeto, nome),
         None => Ok(None),
     }
 }
 
-fn item(leitura: &Leitura, o: &Json) -> R<Item> {
-    let numero = inteiro_de(o, "numero", "java.lang.Integer", 31)?.and_then(|n| i32::try_from(n).ok());
-    let texto = |nome: &str| leitura.texto(o, nome);
-    Ok(Item {
-        nulo: false,
+fn item(objeto: &Json) -> Resultado<ItemLido> {
+    let numero = inteiro_de(objeto, "numero", TipoInteiro::Integer)?.and_then(|lido| i32::try_from(lido).ok());
+    let texto = |nome: &str| texto_de(objeto, nome);
+    Ok(ItemLido {
         numero,
         atividade: texto("cAtivSN")?,
         classificacao: texto("cClassTrib")?,
         base_calculo: texto("baseCalculo")?,
         seletivo: texto("valorImpostoSeletivo")?,
-        ncm: apelido(leitura, o, ["ncm", "NCM"])?,
-        nbs: apelido(leitura, o, ["nbs", "NBS"])?,
+        ncm: apelido(objeto, ["ncm", "NCM"])?,
+        nbs: apelido(objeto, ["nbs", "NBS"])?,
         p_ibs: texto("pIBSSN")?,
         p_cbs: texto("pCBSSN")?,
         trib_issqn: texto("tribISSQN")?,
@@ -104,56 +106,64 @@ fn item(leitura: &Leitura, o: &Json) -> R<Item> {
     })
 }
 
-fn par(leitura: &Leitura, o: &Json) -> R<Par> {
-    Ok(Par { p_cbs: leitura.texto(o, "pCBSSN")?, p_ibs: leitura.texto(o, "pIBSSN")? })
+fn itens(raiz: &Json) -> Resultado<Option<Vec<Option<ItemLido>>>> {
+    if total_de(raiz, "itens") > ITENS_MAXIMOS {
+        return Err(ErroDeCalculo::leitura(ITENS_ACIMA_DO_LIMITE));
+    }
+    let Some(lista) = lista_de(raiz, "itens")? else { return Ok(None) };
+    lista
+        .iter()
+        .map(|lido| match lido {
+            Json::Nulo => Ok(None),
+            Json::Obj(_) => item(lido).map(Some),
+            _ => Err(de_tipo("java.lang.Object")),
+        })
+        .collect::<Resultado<Vec<_>>>()
+        .map(Some)
 }
 
-fn efetivas(leitura: &Leitura, o: &Json) -> R<Efetivas> {
-    let anexo = |sigla: &str, com_iss: bool| -> R<Option<Anexo>> {
-        let Some(a) = objeto(o, &format!("anexo{sigla}"))? else { return Ok(None) };
-        let sem = if com_iss { objeto(a, "semRedistribuicaoISS")? } else { None };
-        let sem_redistribuicao = sem.map(|s| par(leitura, s)).transpose()?;
-        Ok(Some(Anexo { par: par(leitura, a)?, sem_redistribuicao }))
+fn par(objeto: &Json) -> Resultado<ParLido> {
+    Ok(ParLido { p_cbs: texto_de(objeto, "pCBSSN")?, p_ibs: texto_de(objeto, "pIBSSN")? })
+}
+
+fn efetivas(grupo: &Json) -> Resultado<EfetivasLidas> {
+    let anexo = |sigla: &str, com_iss: bool| -> Resultado<Option<AnexoLido>> {
+        let Some(lido) = subobjeto(grupo, &format!("anexo{sigla}"))? else { return Ok(None) };
+        let sem = if com_iss { subobjeto(lido, "semRedistribuicaoISS")? } else { None };
+        let sem_redistribuicao = sem.map(par).transpose()?;
+        Ok(Some(AnexoLido { par: par(lido)?, sem_redistribuicao }))
     };
     let [i, ii, iii, iv, v] = ANEXOS;
-    Ok(Efetivas {
-        fator_r: logico(o, "fatorR")?,
-        impedimento: logico(o, "impedimentoSublimite")? == Some(true),
+    Ok(EfetivasLidas {
+        fator_r: logico(grupo, "fatorR")?,
+        impedimento: logico(grupo, "impedimentoSublimite")? == Some(true),
         anexos: [anexo(i, false)?, anexo(ii, false)?, anexo(iii, true)?, anexo(iv, true)?, anexo(v, true)?],
     })
 }
 
-impl Operacao {
-    pub(super) fn de_json(corpo: &str, assistido: bool) -> R<Self> {
-        let (metodo, tipo) = if assistido {
-            ("calcularTributosSimplesNacional", "OperacaoSimplesInput")
-        } else {
-            ("calcularTributosSimplesNacionalNaoAssistido", "OperacaoSimplesNaoAssistidaInput")
+pub(super) fn raiz(corpo: &str, apuracao: Apuracao) -> Resultado<Json> {
+    let (metodo, entrada) = match apuracao {
+        Apuracao::Assistida => ("calcularTributosSimplesNacional", "OperacaoSimplesInput"),
+        Apuracao::NaoAssistida => ("calcularTributosSimplesNacionalNaoAssistido", "OperacaoSimplesNaoAssistidaInput"),
+    };
+    let tipo = format!("{PACOTE}.model.input.{entrada}");
+    let assinatura = format!(
+        "org.springframework.http.ResponseEntity<{PACOTE}.model.output.ObservabilidadeSimplesDomain> \
+         {PACOTE}.controller.SimplesNacionalController.{metodo}({tipo})"
+    );
+    raiz_com(corpo, &tipo, &assinatura, Json::ler_inicio).map_err(ErroDeCalculo::incompreensivel)
+}
+
+impl OperacaoLida {
+    pub(super) fn ler(raiz: &Json, apuracao: Apuracao) -> Resultado<Self> {
+        let texto = |nome: &str| texto_de(raiz, nome);
+        let itens = itens(raiz)?;
+        let aliquotas = match apuracao {
+            Apuracao::Assistida => None,
+            Apuracao::NaoAssistida => subobjeto(raiz, "aliquotasEfetivas")?,
         };
-        let tipo = format!("br.gov.serpro.rtc.api.simplesnacional.model.input.{tipo}");
-        let assinatura = format!(
-            "org.springframework.http.ResponseEntity<br.gov.serpro.rtc.api.simplesnacional.model.output.ObservabilidadeSimplesDomain> br.gov.serpro.rtc.api.simplesnacional.controller.SimplesNacionalController.{metodo}({tipo})"
-        );
-        let o = raiz_com(corpo, &tipo, &assinatura, Json::ler_inicio)?;
-        let leitura = Leitura { campos: Vec::new() };
-        let texto = |nome: &str| leitura.texto(&o, nome);
-        if total_de(&o, "itens") > ITENS_MAXIMOS {
-            return Err(ErroDeCalculo::leitura("Quantidade de itens acima do limite".into()));
-        }
-        let itens = lista_de(&o, "itens", "java.util.ArrayList")?
-            .map(|lista| {
-                lista
-                    .iter()
-                    .map(|i| match i {
-                        Json::Nulo => Ok(Item { nulo: true, ..Item::default() }),
-                        Json::Obj(_) => item(&leitura, i),
-                        _ => Err(de_tipo("java.lang.Object")),
-                    })
-                    .collect::<R<Vec<_>>>()
-            })
-            .transpose()?;
-        let linha = if assistido { None } else { objeto(&o, "aliquotasEfetivas")?.map(|e| efetivas(&leitura, e)).transpose()? };
-        Ok(Operacao {
+        let efetivas = aliquotas.map(efetivas).transpose()?;
+        Ok(OperacaoLida {
             id: texto("id")?,
             versao: texto("versao")?,
             data: texto("data")?,
@@ -164,7 +174,7 @@ impl Operacao {
             reg_ap_ibs_cbs: texto("regApIBSCBSSN")?,
             reg_ap_trib: texto("regApTribSN")?,
             tp_ente_gov: texto("tpEnteGov")?,
-            efetivas: linha,
+            efetivas,
             itens,
         })
     }

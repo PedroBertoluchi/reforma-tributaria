@@ -1,109 +1,107 @@
+import { formaComponentes } from "../base/formas.js";
 import type { Decimal } from "../nucleo/decimal.js";
 import type { Campo, Forma } from "../nucleo/entrada.js";
-import { formaComponentes, type Componentes } from "../base/formas.js";
 import { LIMITE_DE_LISTA } from "../nucleo/json.js";
+import { PACOTE_DE_ENTRADA as PACOTE } from "../nucleo/rota.js";
+import type { ItemOperacao, Operacao as OperacaoPublica } from "../tipos.js";
 
-const P = "br.gov.serpro.rtc.api.model.input.";
+export type Item = ItemOperacao<Decimal>;
+export type Operacao = OperacaoPublica<Decimal>;
 
-export interface AliquotasNominais {
-  cbs?: Decimal;
-  ibsEstadual?: Decimal;
-  ibsMunicipal?: Decimal;
-  impostoSeletivo?: { adValorem?: Decimal; adRem?: Decimal };
-}
-export interface ImpostoSeletivo {
-  cst: string;
-  cClassTrib: string;
-  baseCalculo?: Decimal;
-  quantidade?: Decimal;
-  unidade?: string;
-  impostoInformado?: Decimal;
-}
-export interface Item {
-  numero: number;
-  ncm?: string;
-  nbs?: string;
-  cst: string;
-  cClassTrib: string;
-  baseCalculo?: Decimal;
-  quantidade?: Decimal;
-  unidade?: string;
-  impostoSeletivo?: ImpostoSeletivo;
-  tributacaoRegular?: { cst: string; cClassTrib: string };
-  gComponentesBC?: Componentes;
-  aliquotasNominais?: AliquotasNominais;
-}
-export interface Operacao {
-  id: string;
-  versao: string;
-  dhFatoGerador?: string;
-  dataHoraEmissao?: string;
-  municipio: number;
-  uf?: string;
-  tpDoc?: number;
-  gCompraGov?: { tpEnteGov: number; tpOperGov?: number };
-  itens: Item[];
-}
-
-export const codigo = (tamanho: number, obrigatorio = true): Campo => ({ t: "texto", obrigatorio, digitos: true, tamanho: [tamanho, tamanho] });
-const nominal: Campo = { t: "decimal", positivo: true, casas: [3, 4], maximo: "100.00" };
-const valorEntrada: Campo = { t: "decimal", positivo: true, casas: [13, 2] };
+const campoDeCodigo = (digitos: number): Campo => ({
+  especie: "texto",
+  obrigatorio: true,
+  digitos: true,
+  tamanho: { minimo: digitos, maximo: digitos },
+});
+const aliquotaNominal: Campo = {
+  especie: "decimal",
+  naoNegativo: true,
+  casas: { inteiras: 3, decimais: 4 },
+  maximo: "100.00",
+};
+const valorMonetario: Campo = { especie: "decimal", naoNegativo: true, casas: { inteiras: 13, decimais: 2 } };
+const quantidadeTributavel: Campo = { especie: "decimal", casas: { inteiras: 11, decimais: 4 } };
 
 const aliquotasNominais: Forma = {
-  nome: P + "AliquotasNominaisInput",
+  nome: `${PACOTE}AliquotasNominaisInput`,
   campos: {
-    cbs: nominal,
-    ibsEstadual: nominal,
-    ibsMunicipal: nominal,
-    impostoSeletivo: { t: "objeto", forma: { nome: P + "AliquotasNominaisImpostoSeletivo", campos: { adValorem: nominal, adRem: { t: "decimal", minimo: "0.00" } } } },
+    cbs: aliquotaNominal,
+    ibsEstadual: aliquotaNominal,
+    ibsMunicipal: aliquotaNominal,
+    impostoSeletivo: {
+      especie: "objeto",
+      forma: {
+        nome: `${PACOTE}AliquotasNominaisImpostoSeletivo`,
+        campos: { adValorem: aliquotaNominal, adRem: { especie: "decimal", minimo: "0.00" } },
+      },
+    },
   },
+};
+
+const impostoSeletivo: Forma = {
+  nome: `${PACOTE}ImpostoSeletivoInput`,
+  campos: {
+    cst: campoDeCodigo(3),
+    cClassTrib: campoDeCodigo(6),
+    baseCalculo: { ...valorMonetario, obrigatorio: true },
+    quantidade: { ...quantidadeTributavel, naoNegativo: true },
+    unidade: { especie: "texto" },
+    impostoInformado: valorMonetario,
+  },
+};
+
+const tributacaoRegular: Forma = {
+  nome: `${PACOTE}TributacaoRegularInput`,
+  campos: { cst: campoDeCodigo(3), cClassTrib: campoDeCodigo(6) },
 };
 
 const item: Forma = {
-  nome: P + "ItemOperacaoInput",
+  nome: `${PACOTE}ItemOperacaoInput`,
   campos: {
-    numero: { t: "inteiro", obrigatorio: true, min: 1, max: 9999999 },
-    ncm: { t: "texto" },
-    nbs: { t: "texto" },
-    cst: codigo(3),
-    cClassTrib: codigo(6),
-    baseCalculo: valorEntrada,
-    quantidade: { t: "decimal", casas: [11, 4] },
-    unidade: { t: "texto" },
-    impostoSeletivo: {
-      t: "objeto",
-      forma: {
-        nome: P + "ImpostoSeletivoInput",
-        campos: {
-          cst: codigo(3),
-          cClassTrib: codigo(6),
-          baseCalculo: { ...valorEntrada, obrigatorio: true },
-          quantidade: { t: "decimal", positivo: true, casas: [11, 4] },
-          unidade: { t: "texto" },
-          impostoInformado: valorEntrada,
-        },
-      },
-    },
-    tributacaoRegular: { t: "objeto", forma: { nome: P + "TributacaoRegularInput", campos: { cst: codigo(3), cClassTrib: codigo(6) } } },
-    gComponentesBC: { t: "objeto", forma: formaComponentes },
-    aliquotasNominais: { t: "objeto", forma: aliquotasNominais },
+    numero: { especie: "inteiro", obrigatorio: true, min: 1, max: 9999999 },
+    ncm: { especie: "texto" },
+    nbs: { especie: "texto" },
+    cst: campoDeCodigo(3),
+    cClassTrib: campoDeCodigo(6),
+    baseCalculo: valorMonetario,
+    quantidade: quantidadeTributavel,
+    unidade: { especie: "texto" },
+    impostoSeletivo: { especie: "objeto", forma: impostoSeletivo },
+    tributacaoRegular: { especie: "objeto", forma: tributacaoRegular },
+    gComponentesBC: { especie: "objeto", forma: formaComponentes },
+    aliquotasNominais: { especie: "objeto", forma: aliquotasNominais },
   },
 };
 
-export const tpEnteGov: Campo = { t: "enum", obrigatorio: true, tipo: P + "calculadora.enumeration.TipoEnteGovernamental", valores: [1, 2, 3, 4, 5, 6] };
-export const tpOperGov: Campo = { t: "enum", tipo: P + "calculadora.enumeration.TipoOperacaoGovernamental", valores: [1, 2, 3, 4, 5] };
+const compraGovernamental: Forma = {
+  nome: `${PACOTE}CompraGovernamentalInput`,
+  campos: {
+    tpEnteGov: {
+      especie: "enum",
+      obrigatorio: true,
+      tipo: `${PACOTE}calculadora.enumeration.TipoEnteGovernamental`,
+      valores: [1, 2, 3, 4, 5, 6],
+    },
+    tpOperGov: {
+      especie: "enum",
+      tipo: `${PACOTE}calculadora.enumeration.TipoOperacaoGovernamental`,
+      valores: [1, 2, 3, 4, 5],
+    },
+  },
+};
 
 export const formaOperacao: Forma = {
-  nome: P + "OperacaoInput",
+  nome: `${PACOTE}OperacaoInput`,
   campos: {
-    id: { t: "texto", obrigatorio: true },
-    versao: { t: "texto", obrigatorio: true },
-    dhFatoGerador: { t: "dataHora" },
-    dataHoraEmissao: { t: "dataHora" },
-    municipio: { t: "inteiro", longo: true, obrigatorio: true, min: 0, max: 9999999 },
-    uf: { t: "texto", tamanho: [2, 2] },
-    tpDoc: { t: "inteiro", min: 1, max: 999 },
-    gCompraGov: { t: "objeto", forma: { nome: P + "CompraGovernamentalInput", campos: { tpEnteGov, tpOperGov } } },
-    itens: { t: "lista", naoVazia: true, maximo: LIMITE_DE_LISTA, forma: item },
+    id: { especie: "texto", obrigatorio: true },
+    versao: { especie: "texto", obrigatorio: true },
+    dhFatoGerador: { especie: "dataHora" },
+    dataHoraEmissao: { especie: "dataHora" },
+    municipio: { especie: "inteiro", longo: true, obrigatorio: true, min: 0, max: 9999999 },
+    uf: { especie: "texto", tamanho: { minimo: 2, maximo: 2 } },
+    tpDoc: { especie: "inteiro", min: 1, max: 999 },
+    gCompraGov: { especie: "objeto", forma: compraGovernamental },
+    itens: { especie: "lista", naoVazia: true, maximo: LIMITE_DE_LISTA, forma: item },
   },
 };

@@ -1,35 +1,38 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const ler = (nome) => JSON.parse(readFileSync(new URL(`../../../dados/${nome}.json`, import.meta.url), "utf8"));
-const { erros, tabelas } = ler("nucleo");
 const literal = (valor) => JSON.stringify(JSON.stringify(valor));
+const texto = (nome, valor) => `export const ${nome}: string = ${literal(valor)};`;
+const gravar = (arquivo, ...linhas) =>
+  writeFileSync(new URL(`../src/gerado/${arquivo}.ts`, import.meta.url), linhas.map((linha) => `${linha}\n`).join(""));
 
-const complementos = ler("complementos");
 mkdirSync(new URL("../src/gerado/", import.meta.url), { recursive: true });
-writeFileSync(
-  new URL("../src/gerado/nucleo.ts", import.meta.url),
-  `export const NUCLEO: string = ${literal({ erros, tabelas })};\nexport const COMPLEMENTOS: string = ${literal(complementos.aliquotas)};\n`,
-);
-writeFileSync(
-  new URL("../src/gerado/complementos.ts", import.meta.url),
-  `export const COBRANCA: string = ${literal(complementos.cobranca)};\nexport const SELETIVO: string = ${literal({ linhas: complementos.seletivo, semPercentualFixo: complementos.seletivoSemPercentualFixo })};\n`,
+
+const { erros, tabelas } = ler("nucleo");
+const complementos = ler("complementos");
+gravar("nucleo", texto("NUCLEO", { erros, tabelas }));
+const seletivo = { linhas: complementos.seletivo, semPercentualFixo: complementos.seletivoSemPercentualFixo };
+gravar(
+  "complementos",
+  texto("COMPLEMENTOS", complementos.aliquotas),
+  texto("COBRANCA", complementos.cobranca),
+  texto("SELETIVO", seletivo),
 );
 
 const catalogo = ler("catalogo");
-const pares = (nome, chave, texto) => {
+const pares = (nome, chave, descricao) => {
   const { colunas, linhas } = catalogo[nome];
-  return linhas.map((l) => [l[colunas.indexOf(chave)], l[colunas.indexOf(texto)]]);
+  return linhas.map((linha) => [linha[colunas.indexOf(chave)], linha[colunas.indexOf(descricao)]]);
 };
 const nomes = {
   municipios: pares("municipios", "codigo", "nome"),
   classificacoes: pares("classificacoes", "id", "descricao"),
   situacoes: pares("situacoesTributarias", "id", "descricao"),
 };
-writeFileSync(new URL("../src/gerado/nomes.ts", import.meta.url), `export const NOMES: string = ${literal(nomes)};\n`);
-writeFileSync(
-  new URL("../src/gerado/catalogo.ts", import.meta.url),
-  `export const CATALOGO: string = ${literal({ ncm: pares("ncm", "codigo", "descricao"), nbs: pares("nbs", "codigo", "descricao") })};\n`,
-);
+gravar("nomes", texto("NOMES", nomes));
+const nomenclaturas = { ncm: pares("ncm", "codigo", "descricao"), nbs: pares("nbs", "codigo", "descricao") };
+gravar("catalogo", texto("CATALOGO", nomenclaturas));
+
 const { motor, base, dataBase, motorSimples } = ler("versao");
-writeFileSync(new URL("../src/gerado/versao.ts", import.meta.url), `export const VERSAO = ${JSON.stringify({ motor, base, data: dataBase, motorSimples })} as const;\n`);
-writeFileSync(new URL("../src/gerado/simples.ts", import.meta.url), `export const SIMPLES: string = ${literal(ler("simples"))};\n`);
+gravar("versao", `export const VERSAO = ${JSON.stringify({ motor, base, data: dataBase, motorSimples })} as const;`);
+gravar("simples", texto("SIMPLES", ler("simples")));

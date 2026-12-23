@@ -1,40 +1,71 @@
+import { ANO_DA_CBS_PLENA, ANO_DO_FIM_DO_ICMS } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
-import { erroCampo } from "../nucleo/erros.js";
-import { PARCELAS_CIBS, PARCELAS_IS } from "./formas.js";
+import { erroCampo, referenciaNula } from "../nucleo/erros.js";
+import type { EntradaCbsIbsMercadorias, EntradaIsMercadorias, SaidaBaseMercadorias } from "../tipos.js";
+import { PARCELAS_CIBS, PARCELAS_IS, type CampoDeParcela, type Parcelas } from "./formas.js";
 import { numeroExato } from "./saida.js";
 
-export type Mercadoria = { anoFatoGerador: number } & Record<string, unknown>;
+export type Mercadoria = EntradaIsMercadorias<Decimal> | EntradaCbsIbsMercadorias<Decimal>;
 
-const NEGATIVA = "Base de cálculo não pode ser negativa. A soma dos valores que não integram a base é maior que a soma dos valores que integram a base.";
-
-function ler(e: Mercadoria, campo: string): Decimal {
-  if (!Object.hasOwn(e, campo)) return Decimal.ZERO;
-  const v = e[campo];
-  if (v === undefined) throw new TypeError();
-  return v as Decimal;
+interface CampoRotulado {
+  rotulo: string;
+  campo: CampoDeParcela;
 }
 
-function vigencia(e: Mercadoria, campos: [string, string][], extincao: number): void {
-  const informados = campos.filter(([, campo]) => ler(e, campo).sinal() !== 0).map(([nome]) => nome);
-  if (e.anoFatoGerador >= extincao && informados.length) throw erroCampo(`Os seguintes campos não podem ser informados a partir de ${extincao}: ${informados.sort().join(", ")}`);
+const ANO_DE_TESTE = 2026;
+const PIS_E_COFINS: CampoRotulado[] = [
+  { rotulo: "PIS", campo: "pis" },
+  { rotulo: "PIS Importação", campo: "pisImportacao" },
+  { rotulo: "COFINS", campo: "cofins" },
+  { rotulo: "COFINS Importação", campo: "cofinsImportacao" },
+];
+const ICMS_E_ISS: CampoRotulado[] = [
+  { rotulo: "ICMS", campo: "icms" },
+  { rotulo: "ISS", campo: "iss" },
+];
+const NEGATIVA =
+  "Base de cálculo não pode ser negativa. " +
+  "A soma dos valores que não integram a base é maior que a soma dos valores que integram a base.";
+
+function parcela(entrada: Mercadoria, campo: CampoDeParcela): Decimal {
+  if (!Object.hasOwn(entrada, campo)) return Decimal.ZERO;
+  const parcelas: Partial<Record<CampoDeParcela, Decimal>> = entrada;
+  const valor = parcelas[campo];
+  if (valor === undefined) throw referenciaNula();
+  return valor;
 }
 
-function base(e: Mercadoria, parcelas: typeof PARCELAS_IS) {
-  const somar = (campos: readonly string[]): Decimal => campos.reduce((total, campo) => total.mais(ler(e, campo)), Decimal.ZERO);
-  const baseCalculo = somar(parcelas.integra).menos(somar(parcelas.naoIntegra));
+function recusarTributoExtinto(entrada: Mercadoria, campos: CampoRotulado[], extincao: number): void {
+  const informados = campos.filter(({ campo }) => parcela(entrada, campo).sinal() !== 0);
+  if (entrada.anoFatoGerador < extincao || !informados.length) return;
+  const rotulos = informados
+    .map(({ rotulo }) => rotulo)
+    .sort()
+    .join(", ");
+  throw erroCampo(`Os seguintes campos não podem ser informados a partir de ${extincao}: ${rotulos}`);
+}
+
+function baseDaMercadoria(entrada: Mercadoria, { integra, naoIntegra }: Parcelas): SaidaBaseMercadorias {
+  const somar = (campos: readonly CampoDeParcela[]): Decimal =>
+    Decimal.somar(campos.map((campo) => parcela(entrada, campo)));
+  const baseCalculo = somar(integra).menos(somar(naoIntegra));
   if (baseCalculo.sinal() < 0) throw erroCampo(NEGATIVA);
   return { baseCalculo: numeroExato(baseCalculo) };
 }
 
-export function calcularIsMercadorias(e: Mercadoria) {
-  if (e.anoFatoGerador < 2027) throw erroCampo("Para IS, o ano do fato gerador deve ser 2027 ou superior");
-  vigencia(e, [["ICMS", "icms"], ["ISS", "iss"]], 2033);
-  return base(e, PARCELAS_IS);
+export function calcularIsMercadorias(entrada: Mercadoria): SaidaBaseMercadorias {
+  if (entrada.anoFatoGerador < ANO_DA_CBS_PLENA) {
+    throw erroCampo(`Para IS, o ano do fato gerador deve ser ${ANO_DA_CBS_PLENA} ou superior`);
+  }
+  recusarTributoExtinto(entrada, ICMS_E_ISS, ANO_DO_FIM_DO_ICMS);
+  return baseDaMercadoria(entrada, PARCELAS_IS);
 }
 
-export function calcularCibsMercadorias(e: Mercadoria) {
-  if (e.anoFatoGerador < 2026) throw erroCampo("Para CBS/IBS, o ano do fato gerador deve ser 2026 ou superior");
-  vigencia(e, [["PIS", "pis"], ["PIS Importação", "pisImportacao"], ["COFINS", "cofins"], ["COFINS Importação", "cofinsImportacao"]], 2027);
-  vigencia(e, [["ICMS", "icms"], ["ISS", "iss"]], 2033);
-  return base(e, PARCELAS_CIBS);
+export function calcularCibsMercadorias(entrada: Mercadoria): SaidaBaseMercadorias {
+  if (entrada.anoFatoGerador < ANO_DE_TESTE) {
+    throw erroCampo(`Para CBS/IBS, o ano do fato gerador deve ser ${ANO_DE_TESTE} ou superior`);
+  }
+  recusarTributoExtinto(entrada, PIS_E_COFINS, ANO_DA_CBS_PLENA);
+  recusarTributoExtinto(entrada, ICMS_E_ISS, ANO_DO_FIM_DO_ICMS);
+  return baseDaMercadoria(entrada, PARCELAS_CIBS);
 }

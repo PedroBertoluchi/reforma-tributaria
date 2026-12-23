@@ -27,7 +27,8 @@ public sealed record TotalSeletivo
 {
     /// <summary>Valor.</summary>
     [JsonPropertyName("vIS")]
-    public string VIS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIS { get; init; }
 }
 
 /// <summary>Total de IBS e CBS.</summary>
@@ -35,7 +36,8 @@ public sealed record TotalIbsCbs
 {
     /// <summary>Base de cálculo.</summary>
     [JsonPropertyName("vBCIBSCBS")]
-    public string VBCIBSCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VBCIBSCBS { get; init; }
 
     /// <summary>Total do IBS.</summary>
     [JsonPropertyName("gIBS")]
@@ -63,15 +65,18 @@ public sealed record TotalIbs
 
     /// <summary>Valor do IBS.</summary>
     [JsonPropertyName("vIBS")]
-    public string VIBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBS { get; init; }
 
     /// <summary>Crédito presumido.</summary>
     [JsonPropertyName("vCredPres")]
-    public string VCredPres { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCredPres { get; init; }
 
     /// <summary>Crédito presumido com condição suspensiva.</summary>
     [JsonPropertyName("vCredPresCondSus")]
-    public string VCredPresCondSus { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCredPresCondSus { get; init; }
 }
 
 /// <summary>Total do IBS estadual.</summary>
@@ -79,15 +84,18 @@ public sealed record TotalIbsUf
 {
     /// <summary>Diferido.</summary>
     [JsonPropertyName("vDif")]
-    public string VDif { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDif { get; init; }
 
     /// <summary>Devolvido.</summary>
     [JsonPropertyName("vDevTrib")]
-    public string VDevTrib { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDevTrib { get; init; }
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vIBSUF")]
-    public string VIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSUF { get; init; }
 }
 
 /// <summary>Total do IBS municipal.</summary>
@@ -95,15 +103,18 @@ public sealed record TotalIbsMun
 {
     /// <summary>Diferido.</summary>
     [JsonPropertyName("vDif")]
-    public string VDif { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDif { get; init; }
 
     /// <summary>Devolvido.</summary>
     [JsonPropertyName("vDevTrib")]
-    public string VDevTrib { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDevTrib { get; init; }
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vIBSMun")]
-    public string VIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSMun { get; init; }
 }
 
 /// <summary>Total da CBS.</summary>
@@ -111,23 +122,28 @@ public sealed record TotalCbs
 {
     /// <summary>Diferido.</summary>
     [JsonPropertyName("vDif")]
-    public string VDif { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDif { get; init; }
 
     /// <summary>Devolvido.</summary>
     [JsonPropertyName("vDevTrib")]
-    public string VDevTrib { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDevTrib { get; init; }
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vCBS")]
-    public string VCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCBS { get; init; }
 
     /// <summary>Crédito presumido.</summary>
     [JsonPropertyName("vCredPres")]
-    public string VCredPres { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCredPres { get; init; }
 
     /// <summary>Crédito presumido com condição suspensiva.</summary>
     [JsonPropertyName("vCredPresCondSus")]
-    public string VCredPresCondSus { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCredPresCondSus { get; init; }
 }
 
 /// <summary>Total da monofasia.</summary>
@@ -135,25 +151,31 @@ public sealed record TotalMonofasia
 {
     /// <summary>IBS monofásico.</summary>
     [JsonPropertyName("vIBSMono")]
-    public string VIBSMono { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSMono { get; init; }
 
     /// <summary>CBS monofásica.</summary>
     [JsonPropertyName("vCBSMono")]
-    public string VCBSMono { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCBSMono { get; init; }
 
     /// <summary>IBS sujeito a retenção.</summary>
     [JsonPropertyName("vIBSMonoReten")]
-    public string VIBSMonoReten { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSMonoReten { get; init; }
 
     /// <summary>CBS sujeita a retenção.</summary>
     [JsonPropertyName("vCBSMonoReten")]
-    public string VCBSMonoReten { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCBSMonoReten { get; init; }
 
     /// <summary>IBS retido.</summary>
     [JsonPropertyName("vIBSMonoRet")]
-    public string VIBSMonoRet { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSMonoRet { get; init; }
 
     /// <summary>CBS retida.</summary>
     [JsonPropertyName("vCBSMonoRet")]
-    public string VCBSMonoRet { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCBSMonoRet { get; init; }
 }

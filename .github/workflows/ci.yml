@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   segredos:
-    name: Nada que não deveria aparecer
-    runs-on: ubuntu-24.04
+    name: Versão, cópias e segredos
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - run: node ferramentas/conferir-vazamento.mjs
         env:
           TERMOS_PRIVADOS: ${{ secrets.TERMOS_PRIVADOS }}
@@ -34,7 +34,8 @@ jobs:
       - run: node ferramentas/distribuir-dados.mjs --conferir
       - name: gitleaks
         run: |
-          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          lancamento=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
+          curl -fsSL -o gitleaks.tar.gz "$lancamento/gitleaks_8.30.1_linux_x64.tar.gz"
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/gitleaks"
           tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/gitleaks" gitleaks
@@ -43,7 +44,7 @@ jobs:
 
   javascript:
     name: TypeScript, componente e React
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,13 +52,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run formato
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
-      - name: Fonte do Android, para medir a tela como no celular
+      - name: Instalar Roboto para os testes de tela
         run: |
           sudo apt-get install -y --no-install-recommends fonts-roboto
           mkdir -p ~/.config/fontconfig
@@ -69,11 +71,12 @@ jobs:
           FONTES
           fc-match system-ui | grep -i roboto
       - run: npm run test:tela -w site
+      - run: npm run test:tela -w @bertoluchi/reforma-tributaria-componente
       - run: npm audit --omit=dev --audit-level=low
 
   dotnet:
     name: .NET e Blazor
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,21 +84,21 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build -w pacotes/typescript -w pacotes/componente
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: |
-            8.0.x
             10.0.x
             11.0.x
       - run: dotnet test pacotes/dotnet --configuration Release
+      - run: dotnet build exemplos/blazor/Exemplo.csproj --configuration Release
 
   rust:
     name: Rust
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,14 +106,18 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
       - run: cargo fmt --check --manifest-path pacotes/rust/Cargo.toml
-      - run: cargo clippy --all-targets --locked --manifest-path pacotes/rust/Cargo.toml -- -D warnings
+      - run: cargo clippy --all-targets --all-features --locked --manifest-path pacotes/rust/Cargo.toml -- -D warnings
       - run: cargo test --release --locked --all-features --manifest-path pacotes/rust/Cargo.toml
+      - name: Versão mínima do Rust
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 check --all-features --locked --manifest-path pacotes/rust/Cargo.toml
 
   ci-ok:
     name: ci-ok
     if: "!cancelled()"
     needs: [segredos, javascript, dotnet, rust]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - run: test "${{ join(needs.*.result, ',') }}" = "success,success,success,success"

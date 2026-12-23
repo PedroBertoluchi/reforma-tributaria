@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 pasta=${1:?informe a pasta dos pacotes}
-linha="Copyright (c) 2026 Receita Federal do Brasil"
+linha_da_receita="Copyright (c) 2026 Receita Federal do Brasil"
 total=0
 
 recusar() {
@@ -9,26 +10,42 @@ recusar() {
   exit 1
 }
 
+listar_pacote() {
+  case "$1" in
+    *.nupkg) unzip -Z1 "$1" ;;
+    *) tar -tzf - < "$1" ;;
+  esac
+}
+
+extrair_do_pacote() {
+  local pacote=$1 entrada=$2
+  case "$pacote" in
+    *.nupkg) unzip -p "$pacote" "$entrada" ;;
+    *) tar -xzOf - "$entrada" < "$pacote" ;;
+  esac
+}
+
+conferir_pacote() {
+  local pacote=$1 nivel nomes avisos texto
+  case "$pacote" in
+    *.nupkg) nivel='' ;;
+    *) nivel='[^/]+/' ;;
+  esac
+  nomes=$(listar_pacote "$pacote")
+  grep -qxE "${nivel}LICENSE" <<< "$nomes" || recusar "$pacote sem o arquivo LICENSE"
+  avisos=$(grep -m 1 -xE "${nivel}AVISOS\.md" <<< "$nomes") || recusar "$pacote sem o arquivo AVISOS.md"
+  texto=$(extrair_do_pacote "$pacote" "$avisos" | tr -d '\r')
+  grep -qxF "$linha_da_receita" <<< "$texto" || recusar "$pacote sem o aviso de licença da Receita no AVISOS.md"
+  grep -q "Permission is hereby granted" <<< "$texto" || recusar "$pacote sem o texto da licença no AVISOS.md"
+}
+
 for pacote in "$pasta"/*; do
   case "$pacote" in
-    *.tgz | *.crate)
-      nomes=$(tar -tzf - < "$pacote")
-      nivel='[^/]+/'
-      extrair() { tar -xzOf - "$1" < "$pacote"; }
+    *.tgz | *.crate | *.nupkg)
+      conferir_pacote "$pacote"
+      total=$((total + 1))
       ;;
-    *.nupkg)
-      nomes=$(unzip -Z1 "$pacote")
-      nivel=''
-      extrair() { unzip -p "$pacote" "$1"; }
-      ;;
-    *) continue ;;
   esac
-  licenca=$(grep -m 1 -xE "${nivel}LICENSE" <<< "$nomes") || recusar "$pacote sem o arquivo LICENSE"
-  avisos=$(grep -m 1 -xE "${nivel}AVISOS\.md" <<< "$nomes") || recusar "$pacote sem o arquivo AVISOS.md"
-  texto=$(extrair "$avisos" | tr -d '\r')
-  grep -qxF "$linha" <<< "$texto" || recusar "$pacote sem o aviso de licença da Receita no AVISOS.md"
-  grep -q "Permission is hereby granted" <<< "$texto" || recusar "$pacote sem o texto da licença no AVISOS.md"
-  total=$((total + 1))
 done
 test "$total" -gt 0
 echo "$total pacote(s) com a licença da Receita"

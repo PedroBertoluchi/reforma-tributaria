@@ -1,10 +1,14 @@
-import { criticarAnexo, cstDe } from "../calculo/consultas-base.js";
+import { cstDe } from "../calculo/situacoes.js";
+import { aceitaCodigo, anexosDoCodigo, prefixosDe, type Nomenclatura } from "../nucleo/anexos.js";
 import { erroCampo } from "../nucleo/erros.js";
-import { vigente, type Base } from "../nucleo/tabelas.js";
+import { ordinal } from "../nucleo/ordem.js";
+import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
+import { digitosDoCodigo } from "./codigos.js";
 import { exigirData } from "./datas.js";
 
-export type Nomenclatura = "ncm" | "nbs";
+export type { Nomenclatura };
 
+/** Classificação que a base vincula a um NCM ou NBS, com o prefixo que a alcançou. */
 export interface TratamentoDoItem {
   cClassTrib: string;
   cst: string;
@@ -12,32 +16,39 @@ export interface TratamentoDoItem {
   prefixo: string;
 }
 
-function linhasDoCodigo(b: Base, tipo: Nomenclatura, codigo: string, data: string): TratamentoDoItem[] {
+function tratamentosDoCodigo(
+  tabelas: TabelasDoMotor,
+  tipo: Nomenclatura,
+  codigo: string,
+  data: string,
+): TratamentoDoItem[] {
   const achados = new Map<string, TratamentoDoItem>();
-  for (let n = codigo.length; n > 0; n--) {
-    const prefixo = codigo.slice(0, n);
-    for (const l of b.por(tipo + "Aplicavel", tipo, prefixo)) {
-      if (!vigente(l, data)) continue;
-      const c = b.um("classificacoes", "id", l["classificacao"], data);
-      if (!c || achados.has(c["codigo"])) continue;
-      try {
-        criticarAnexo(b, tipo, codigo, c["id"], c["codigo"], data);
-      } catch {
-        continue;
-      }
-      achados.set(c["codigo"], { cClassTrib: c["codigo"], cst: cstDe(b, c), nomenclatura: tipo, prefixo });
+  for (const prefixo of prefixosDe(codigo)) {
+    for (const anexo of anexosDoCodigo(tabelas, tipo, prefixo)) {
+      if (!vigente(anexo, data)) continue;
+      const classificacao = tabelas.um("classificacoes", "id", anexo.classificacao, data);
+      if (!classificacao || achados.has(classificacao.codigo)) continue;
+      if (!aceitaCodigo(tabelas, tipo, codigo, classificacao.id, data)) continue;
+      const cClassTrib = classificacao.codigo;
+      const cst = cstDe(tabelas, classificacao);
+      achados.set(cClassTrib, { cClassTrib, cst, nomenclatura: tipo, prefixo });
     }
   }
   return [...achados.values()];
 }
 
-export function tratamentosDoItem(b: Base, codigo: string, data: string): TratamentoDoItem[] {
+export function tratamentosDoItem(tabelas: TabelasDoMotor, codigo: string, data: string): TratamentoDoItem[] {
   exigirData(data);
-  const limpo = String(codigo).slice(0, 20).replace(/[.\s]/g, "");
-  if (!/^\d{2,9}$/.test(limpo)) throw erroCampo(`Código NCM ou NBS inválido: ${String(codigo).slice(0, 40)}`);
-  const tipos = (["ncm", "nbs"] as const).filter((t) => b.um(t, "codigo", limpo, data) !== undefined);
-  if (!tipos.length) throw b.erro(limpo.length === 9 ? "NbsNaoEncontrada" : "NcmNaoEncontrada", limpo, data);
+  const digitos = digitosDoCodigo(codigo);
+  if (digitos === undefined) throw erroCampo(`Código NCM ou NBS inválido: ${String(codigo).slice(0, 40)}`);
+  const tipos = (["ncm", "nbs"] as const).filter((tipo) => tabelas.um(tipo, "codigo", digitos, data) !== undefined);
+  if (!tipos.length) {
+    throw tabelas.erro(digitos.length === 9 ? "NbsNaoEncontrada" : "NcmNaoEncontrada", digitos, data);
+  }
   return tipos
-    .flatMap((t) => linhasDoCodigo(b, t, limpo, data))
-    .sort((x, y) => y.prefixo.length - x.prefixo.length || (x.cClassTrib < y.cClassTrib ? -1 : x.cClassTrib > y.cClassTrib ? 1 : 0));
+    .flatMap((tipo) => tratamentosDoCodigo(tabelas, tipo, digitos, data))
+    .sort(
+      (primeiro, segundo) =>
+        segundo.prefixo.length - primeiro.prefixo.length || ordinal(primeiro.cClassTrib, segundo.cClassTrib),
+    );
 }

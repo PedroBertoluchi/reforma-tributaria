@@ -1,4 +1,4 @@
-use reforma_tributaria::consultas::{AliquotaDoSeletivo, Origem, SeletivoDoItem};
+use reforma_tributaria::consultas::{AliquotaDoSeletivo, Nomenclatura, Origem, SeletivoDoItem, TipoAliquota};
 use reforma_tributaria::json::Json;
 use reforma_tributaria::{Calculadora, ErroDeCalculo};
 
@@ -33,17 +33,20 @@ fn classificacoes_e_situacoes_vigentes() -> Result<(), ErroDeCalculo> {
 fn aliquotas_com_origem() -> Result<(), ErroDeCalculo> {
     let calculadora = Calculadora::new();
     let ver = |data: &str| calculadora.aliquotas_vigentes(data, "RO", 1100015);
-    let valores: Vec<_> = ver("2026-06-01")?.into_iter().map(|a| (a.tributo, a.origem)).collect();
+    let valores: Vec<_> = ver("2026-06-01")?.into_iter().map(|a| (a.tributo.to_string(), a.origem)).collect();
     let oficial = |v: &str| Origem::Oficial { valor: v.into() };
-    assert_eq!(valores, [("CBS", oficial("0.90")), ("IBSUF", oficial("0.10")), ("IBSMun", oficial("0.00"))]);
+    let esperados = [("CBS", "0.90"), ("IBSUF", "0.10"), ("IBSMun", "0.00")];
+    assert_eq!(valores, esperados.map(|(sigla, valor)| (sigla.to_string(), oficial(valor))));
     let futuras = ver("2027-12-01")?;
     let cbs = futuras.first().map(|a| a.origem.clone());
     assert!(
-        matches!(&cbs, Some(Origem::Complemento { valor, fonte }) if valor == "10.40" && fonte.data == "2026-12-10" && fonte.url.starts_with("https://")),
+        matches!(&cbs, Some(Origem::Complemento { valor, fonte })
+            if valor == "10.40" && fonte.data == "2026-12-10" && fonte.url.starts_with("https://")),
         "{cbs:?}"
     );
     assert!(
-        futuras.iter().skip(1).all(|a| matches!(&a.origem, Origem::Complemento { valor, fonte } if valor == "0.05" && fonte.data == "2023-12-20" && fonte.url.starts_with("https://"))),
+        futuras.iter().skip(1).all(|a| matches!(&a.origem, Origem::Complemento { valor, fonte }
+            if valor == "0.05" && fonte.data == "2023-12-20" && fonte.url.starts_with("https://"))),
         "{futuras:?}"
     );
     assert!(ver("2030-06-01")?.iter().all(|a| a.origem == Origem::Indefinida));
@@ -71,7 +74,8 @@ fn aliquota_do_seletivo(codigo: &str, data: &str) -> Option<AliquotaDoSeletivo> 
 #[test]
 fn cobranca_devolve_o_bloco_do_dado() -> Result<(), Box<dyn std::error::Error>> {
     let cobranca = Calculadora::new().cobranca()?;
-    let dado = Json::ler(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dados/complementos.json"))?)?;
+    let dado =
+        Json::ler(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../dados/complementos.json"))?)?;
     let bloco = dado.campo("cobranca");
     let campo = |o: Option<&Json>, nome: &str| match o.and_then(|o| o.campo(nome)) {
         Some(Json::Texto(t)) => t.clone(),
@@ -79,7 +83,7 @@ fn cobranca_devolve_o_bloco_do_dado() -> Result<(), Box<dyn std::error::Error>> 
     };
     let fonte = bloco.and_then(|b| b.campo("fonte"));
     assert_eq!(
-        [cobranca.inicio, cobranca.situacao, cobranca.texto, cobranca.antes],
+        [cobranca.inicio, cobranca.situacao.to_string(), cobranca.texto, cobranca.antes],
         [campo(bloco, "inicio"), campo(bloco, "situacao"), campo(bloco, "texto"), campo(bloco, "antes")]
     );
     assert_eq!([cobranca.fonte.data, cobranca.fonte.url], [campo(fonte, "data"), campo(fonte, "url")]);
@@ -90,10 +94,10 @@ fn cobranca_devolve_o_bloco_do_dado() -> Result<(), Box<dyn std::error::Error>> 
 #[test]
 fn seletivo_traz_aliquota_variantes_e_fonte() {
     let cerveja = aliquota_do_seletivo("2203.00.00", "2027-12-15");
-    assert!(
-        cerveja
-            .is_some_and(|c| c.ad_valorem == "4.2" && c.ad_rem.is_none() && !c.variantes.is_empty() && c.fonte.url.starts_with("https://"))
-    );
+    assert!(cerveja.is_some_and(|c| c.ad_valorem == "4.2"
+        && c.ad_rem.is_none()
+        && !c.variantes.is_empty()
+        && c.fonte.url.starts_with("https://")));
     let cigarro = aliquota_do_seletivo("24022000", "2027-12-15");
     assert!(cigarro.is_some_and(|c| c.ad_rem.as_deref() == Some("3.50") && c.unidade.as_deref() == Some("VN")));
     assert_eq!(aliquota_do_seletivo("125080000", "2027-12-15").map(|s| s.ad_valorem).as_deref(), Some("0.5"));
@@ -109,7 +113,8 @@ fn seletivo_sem_percentual_excecoes_vigencia_e_entradas_ruins() -> Result<(), Er
     for codigo in ["87032100", "87042100"] {
         let achado = calculadora.aliquota_do_seletivo(codigo, "2027-12-15")?;
         assert!(
-            matches!(&achado, Some(SeletivoDoItem::SemPercentualFixo(s)) if s.texto.contains("Caminhão de carga não paga") && !s.fonte.url.is_empty()),
+            matches!(&achado, Some(SeletivoDoItem::SemPercentualFixo(s))
+                if s.texto.contains("Caminhão de carga não paga") && !s.fonte.url.is_empty()),
             "{achado:?}"
         );
     }
@@ -129,5 +134,15 @@ fn seletivo_sem_percentual_excecoes_vigencia_e_entradas_ruins() -> Result<(), Er
     }
     assert_eq!(calculadora.aliquota_do_seletivo(&"1".repeat(100_000), "2027-12-15")?, None);
     assert_eq!(calculadora.aliquota_do_seletivo("2203", "2027-02-30").err().map(|e| e.status), Some(400));
+    Ok(())
+}
+
+#[test]
+fn classificacao_traz_tipos_fechados() -> Result<(), ErroDeCalculo> {
+    let classificacoes = Calculadora::new().classificacoes("2027-03-15")?;
+    let padrao = classificacoes.iter().find(|c| c.codigo == "000001");
+    assert_eq!(padrao.map(|c| c.tipo_aliquota.to_string()).as_deref(), Some("Padrão"));
+    assert!(classificacoes.iter().any(|c| c.tipo_aliquota == TipoAliquota::Fixa));
+    assert!(classificacoes.iter().any(|c| c.nomenclaturas == [Nomenclatura::Ncm, Nomenclatura::Nbs]));
     Ok(())
 }

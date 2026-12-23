@@ -3,13 +3,13 @@ namespace Bertoluchi.ReformaTributaria;
 /// <summary>Erro de entrada ou de regra, como o do serviço oficial.</summary>
 public sealed class ErroDeCalculo : Exception
 {
-    /// <summary>Cria um erro de cálculo.</summary>
-    /// <param name="codigo">Código oficial.</param>
-    /// <param name="mensagem">Mensagem.</param>
-    /// <param name="status">Status HTTP.</param>
-    /// <param name="titulo">Título.</param>
-    /// <param name="caminho">Último trecho do tipo do problema.</param>
-    public ErroDeCalculo(string codigo, string mensagem, int status, string titulo, string caminho)
+    internal const string SemTipo = "about:blank";
+    internal const string TituloNaoPrevisto = "Erro de sistema não previsto";
+    internal const string CaminhoNaoPrevisto = "erro-de-sistema-nao-previsto";
+
+    private const string PrefixoDeLeitura = "JSON parse error: ";
+
+    internal ErroDeCalculo(string codigo, string mensagem, int status, string titulo, string caminho)
         : base(mensagem)
     {
         Codigo = codigo;
@@ -18,11 +18,17 @@ public sealed class ErroDeCalculo : Exception
         Caminho = caminho;
     }
 
+    private ErroDeCalculo(string mensagem, int status, string titulo, string caminho, Exception? causa)
+        : base(mensagem, causa)
+    {
+        Codigo = "";
+        Status = status;
+        Titulo = titulo;
+        Caminho = caminho;
+    }
+
     /// <summary>Código oficial do problema; vazio quando o oficial não tem.</summary>
     public string Codigo { get; }
-
-    /// <summary>Mensagem do erro.</summary>
-    public string Mensagem => Message;
 
     /// <summary>Status HTTP que o serviço oficial devolve.</summary>
     public int Status { get; }
@@ -36,6 +42,29 @@ public sealed class ErroDeCalculo : Exception
     /// <summary>Violações por item, nas recusas da observabilidade e do Simples Nacional.</summary>
     public IReadOnlyList<Violacao> Erros { get; internal init; } = [];
 
-    internal static ErroDeCalculo NaoPrevisto(string mensagem, int status = 400, string titulo = "Erro de sistema não previsto") =>
-        new("", mensagem, status, titulo, "erro-de-sistema-nao-previsto");
+    internal bool FalaDaLeitura => Message.StartsWith(PrefixoDeLeitura, StringComparison.Ordinal);
+
+    internal ErroDeCalculo SemPrefixoDeLeitura() =>
+        new(Message[PrefixoDeLeitura.Length..], Status, Titulo, Caminho, this);
+
+    internal ErroDeCalculo ComoMensagemIncompreensivel() =>
+        new(Message, Status, "Mensagem incompreensível", "mensagem-incompreensivel", InnerException);
+
+    internal static ErroDeCalculo ComViolacoes(string titulo, IReadOnlyList<Violacao> erros)
+    {
+        var mensagem = FormattableString.Invariant($"O cálculo contém {erros.Count} erro(s).");
+        return new(mensagem, 422, titulo, SemTipo, null) { Erros = erros };
+    }
+
+    internal static ErroDeCalculo DeLeitura(string detalhe, Exception? causa = null) =>
+        NaoPrevisto(PrefixoDeLeitura + detalhe, causa: causa);
+
+    internal static ErroDeCalculo Interno(string mensagem, Exception? causa = null) =>
+        NaoPrevisto(mensagem, 500, causa: causa);
+
+    internal static ErroDeCalculo NaoPrevisto(
+        string mensagem,
+        int status = 400,
+        string titulo = TituloNaoPrevisto,
+        Exception? causa = null) => new(mensagem, status, titulo, CaminhoNaoPrevisto, causa);
 }

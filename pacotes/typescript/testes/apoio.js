@@ -24,5 +24,11 @@ export function entradasCruas(texto) {
 
 export function comparavel(corpo) {
   if (corpo?.title !== "Campos inválidos.") return JSON.stringify(corpo);
-  return JSON.stringify({ ...corpo, detail: corpo.detail.replace(/\] $/, "").split(/\] (?=\[)/).sort() });
+  return JSON.stringify({
+    ...corpo,
+    detail: corpo.detail
+      .replace(/\] $/, "")
+      .split(/\] (?=\[)/)
+      .sort(),
+  });
 }

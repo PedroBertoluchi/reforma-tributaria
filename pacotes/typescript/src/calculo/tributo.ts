@@ -1,44 +1,19 @@
-import { avaliar } from "../nucleo/avaliador.js";
 import { Decimal } from "../nucleo/decimal.js";
-import { erroGenerico } from "../nucleo/erros.js";
 import { aliquotaPublicada, paraFracao, paraPercentual, valorFiscal } from "../nucleo/formato.js";
-import type { Base, Linha } from "../nucleo/tabelas.js";
-import * as c from "./consultas-base.js";
-import { adValoremServico } from "./ad-valorem-servico.js";
-import { aliquotaPadrao } from "./aliquota-padrao.js";
-import type { Classificado } from "./classificar.js";
-import type { Item } from "./formas.js";
+import type { LinhaClassificacao, LinhaTratamento } from "../nucleo/linhas.js";
+import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { Diferimento, Reducao } from "../tipos.js";
+import type { Classificado, ItemCompleto } from "./classificar.js";
+import { COMBUSTIVEL, escolherAliquota, SEM_COMBUSTIVEL, type AliquotaEscolhida } from "./escolha-da-aliquota.js";
+import { AUSENTES, avaliarFormula, naoNegativo, temExpressao, type Variaveis } from "./formulas.js";
+import { monofasiaDoTributo, type Monofasia } from "./monofasia.js";
+import { situacao } from "./situacoes.js";
 
 const { ZERO, UM } = Decimal;
-const CEM = Decimal.criar(100n, 0);
-const PBIO = Decimal.criar(30n, 0);
-const VARIACAO_EAC = Decimal.criar(5n, 0);
-const ALIQUOTA_EAC = Decimal.criar(1922n, 4);
-const ALIQUOTA_GASOLINA_A = Decimal.criar(7925n, 4);
+const DIFERIMENTO_DO_COMBUSTIVEL = Decimal.criar(100n, 2);
+const CITA_A_ALIQUOTA = /\baliquota\b/;
 
-export interface Etapa {
-  quantidade: Decimal;
-  aliquota: Decimal;
-  valor: Decimal;
-}
-export interface Monofasia {
-  padrao?: Etapa;
-  retencao?: Etapa;
-  retido?: Etapa;
-  diferido?: { percentual: Decimal; valor: Decimal };
-}
-export interface Tributo {
-  reducao?: { pRedAliq: Decimal; pAliqEfet?: Decimal };
-  compraGov?: { aliquota: Decimal; valor: Decimal };
-  regular?: { cst: string; cClassTrib: string; aliquota: Decimal; devido: Decimal };
-  diferimento?: { pDif: Decimal; vDif: Decimal };
-  monofasia: Monofasia;
-  devido: Decimal;
-  aliquota: Decimal | undefined;
-  base: Decimal;
-}
-
-export interface Contexto {
+export interface ContextoDoCalculo {
   data: string;
   codigoUf: number;
   municipio: number;
@@ -46,198 +21,169 @@ export interface Contexto {
   redutorCompraGov: Decimal;
 }
 
-const publicarFracao = (f: Decimal): Decimal => paraFracao(aliquotaPublicada(paraPercentual(f)));
-
-function variaveis(pares: Record<string, Decimal | undefined>): Map<string, Decimal> {
-  return new Map(Object.entries(pares).map(([k, v]) => [k, v ?? ZERO]));
+export interface PedidoDoTributo {
+  tributo: number;
+  item: ItemCompleto;
+  classificado: Classificado;
+  contexto: ContextoDoCalculo;
+  impostoSeletivo: Decimal;
 }
 
-const NOMES = [
-  "aliquotaPadraoOuReferencia",
-  "aliquotaReferencia",
-  "aliquotaAdValorem",
-  "aliquotaAdRem",
-  "ajuste",
-  "redutor",
-];
-const AUSENTES = Object.fromEntries(NOMES.map((n) => [n, undefined]));
-
-function padrao(b: Base, ctx: Contexto, tributo: number): Decimal {
-  const uf = tributo === c.TRIBUTO.IBSUF ? ctx.codigoUf : null;
-  const municipio = tributo === c.TRIBUTO.IBSMUN ? ctx.municipio : null;
-  return paraFracao(aliquotaPadrao(b, tributo, uf, municipio, ctx.data));
+export interface TributoCalculado {
+  reducao?: Reducao<Decimal>;
+  compraGov?: { aliquota: Decimal; valor: Decimal };
+  regular?: { cst: string; cClassTrib: string; aliquota: Decimal; devido: Decimal };
+  diferimento?: Diferimento<Decimal>;
+  monofasia: Monofasia;
+  devido: Decimal;
+  aliquota: Decimal | undefined;
+  base: Decimal;
 }
 
-function informada(tributo: number, item: Item): Decimal | undefined {
-  const a = item.aliquotasNominais;
-  return tributo === c.TRIBUTO.CBS ? a?.cbs : tributo === c.TRIBUTO.IBSUF ? a?.ibsEstadual : a?.ibsMunicipal;
+interface Apuracao {
+  escolhida: AliquotaEscolhida;
+  reducao: Decimal | undefined;
+  aliquota: Decimal | undefined;
+  efetiva: Decimal | undefined;
+  base: Decimal;
+  calculado: Decimal;
+  devido: Decimal;
+  diferimento: Diferimento<Decimal> | undefined;
 }
 
-export function calcularCbsIbs(b: Base, tributo: number, ctx: Contexto, item: Item, cls: Classificado, seletivoCalculado: Decimal): Tributo | undefined {
-  const t: Linha = cls.tratamento;
-  const cl = cls.classificacao;
-  const situacao = c.situacao(b, item.cst, tributo, ctx.data);
-  if (t["possuiAjuste"]) throw b.erro("ErroFaltaImplementacao", cl["codigo"]);
-  let reducao: Decimal | undefined;
-  if (t["possuiPercentualReducao"]) {
-    const r = b.por("percentuaisReducao", "classificacao", cl["id"]).find((l) => l["tributo"] === tributo && l["inicio"] <= ctx.data && (l["fim"] === null || ctx.data <= l["fim"]));
-    if (!r) throw b.erro("PercentualReducaoNaoEncontrado", cl["id"], ctx.data);
-    reducao = paraFracao(b.decimal(r["valor"]));
-  }
-  const quantidade = item.quantidade!;
-  const nominal = informada(tributo, item);
-  let valor: Decimal | undefined;
-  let principal: Decimal | undefined;
-  let secundaria: Decimal | undefined;
-  let variacao: Decimal | undefined;
-  let pBio: Decimal | undefined;
-  let pDif: Decimal | undefined;
-  let aplicada = false;
-  let porCem = false;
-  const usar = (banco: () => Decimal): void => {
-    if (nominal) {
-      valor = paraFracao(nominal);
-      aplicada = true;
-    } else valor = banco();
-    porCem = true;
-  };
-  const tipo: string = cl["codigo"] === "510001" ? "Padrão" : cl["tipoAliquota"];
-  const fixa = (mensagem: string) => (): Decimal => {
-    const v = c.adValoremClassificacao(b, tributo, cl["id"], ctx.data);
-    if (!v) throw erroGenerico(`${mensagem} não encontrada em ${ctx.data}`);
-    return paraFracao(v);
-  };
-  switch (tipo) {
-    case "Padrão":
-      usar(() => padrao(b, ctx, tributo));
-      break;
-    case "Uniforme nacional (referência)":
-      usar(() => {
-        const r = c.aliquotaReferencia(b, tributo, ctx.data);
-        if (!r) throw b.erro("AliquotaReferenciaNaoEncontrada", tributo, ctx.data);
-        return paraFracao(r);
-      });
-      break;
-    case "Uniforme setorial":
-      if (t["possuiMonofasia"]) {
-        principal = ALIQUOTA_GASOLINA_A;
-        secundaria = ALIQUOTA_EAC;
-        pBio = paraFracao(PBIO);
-        pDif = paraFracao(CEM);
-        variacao = VARIACAO_EAC;
-      } else usar(() => {
-        const v = adValoremServico(b, item.nbs, tributo, cl["id"], ctx.data);
-        return v ? paraFracao(v) : fixa("Alíquota uniforme setorial")();
-      });
-      break;
-    case "Fixa":
-      usar(fixa("Alíquota fixa"));
-      break;
-    case "Sem alíquota":
-      if (nominal) usar(() => ZERO);
-      else valor = ZERO;
-      break;
-    case "Alíquotas Combinadas (Ad Valorem e Ad Rem)":
-      break;
-    default:
-      throw b.erro("TipoAliquotaDesconhecido", tipo, cls.desoneracao ? item.tributacaoRegular!.cClassTrib : null, cls.desoneracao ? item.tributacaoRegular!.cst : null);
-  }
+const publicarFracao = (fracao: Decimal): Decimal => paraFracao(aliquotaPublicada(paraPercentual(fracao)));
 
-  const monofasica = {
-    aliquotaAdRemPrincipal: principal,
-    aliquotaAdRemSecundaria: secundaria,
-    variacaoPontoPercentual: variacao,
-    pBio,
+function percentualDeReducao(
+  tabelas: TabelasDoMotor,
+  classificacao: LinhaClassificacao,
+  tributo: number,
+  data: string,
+): Decimal {
+  const reducao = tabelas
+    .por("percentuaisReducao", "classificacao", classificacao.id)
+    .find((linha) => linha.tributo === tributo && vigente(linha, data));
+  if (!reducao) throw tabelas.erro("PercentualReducaoNaoEncontrado", classificacao.id, data);
+  return paraFracao(tabelas.decimal(reducao.valor));
+}
+
+function aliquotaDaFormula(
+  formula: string | null,
+  escolhida: AliquotaEscolhida,
+  variaveis: Variaveis,
+): Decimal | undefined {
+  const pelaFormula = () =>
+    temExpressao(formula) ? avaliarFormula(formula, { ...variaveis, aliquota: escolhida.valor }) : undefined;
+  const informadaPrevalece = escolhida.informada && !CITA_A_ALIQUOTA.test(formula ?? "");
+  const aliquota = informadaPrevalece ? escolhida.valor : pelaFormula();
+  return escolhida.emPercentual ? publicarFracao(aliquota!) : aliquota;
+}
+
+function aliquotaEfetiva(formula: string | null, emPercentual: boolean, variaveis: Variaveis): Decimal | undefined {
+  if (!temExpressao(formula)) return undefined;
+  const efetiva = avaliarFormula(formula, variaveis);
+  return emPercentual ? publicarFracao(efetiva) : efetiva;
+}
+
+function baseDeCalculo(tratamento: LinhaTratamento, variaveis: Variaveis): Decimal {
+  const exata = avaliarFormula(tratamento.baseCalculo, variaveis);
+  return naoNegativo(tratamento.possuiMonofasia ? exata : valorFiscal(exata));
+}
+
+function diferimento(
+  tratamento: LinhaTratamento,
+  variaveis: Variaveis,
+  tributoExato: Decimal,
+): Diferimento<Decimal> | undefined {
+  const { percentualDiferimento, valorDiferimento } = tratamento;
+  if (!temExpressao(percentualDiferimento) || !temExpressao(valorDiferimento)) return undefined;
+  const doCalculado = { ...variaveis, tributoCalculado: valorFiscal(tributoExato) };
+  const percentual = publicarFracao(avaliarFormula(percentualDiferimento, doCalculado));
+  const doExato = { ...variaveis, percentualDiferimento: percentual, tributoCalculado: tributoExato };
+  const vDif = valorFiscal(avaliarFormula(valorDiferimento, doExato));
+  return { pDif: paraPercentual(percentual), vDif };
+}
+
+function apurar(pedido: PedidoDoTributo, escolhida: AliquotaEscolhida, reducao: Decimal | undefined): Apuracao {
+  const { item, classificado, contexto, impostoSeletivo } = pedido;
+  const { tratamento } = classificado.calculo;
+  const semCombustivel = { ...AUSENTES, quantidade: item.quantidade, percentualReducao: reducao };
+  const comuns = {
+    ...semCombustivel,
+    ...(escolhida.combustivel ? COMBUSTIVEL : SEM_COMBUSTIVEL),
+    percentualDiferimento: escolhida.combustivel ? DIFERIMENTO_DO_COMBUSTIVEL : undefined,
   };
-  const expr = (nome: string): string | undefined => {
-    const e = t[nome] as string | null;
-    return e && e.trim() ? e : undefined;
-  };
-  const exprAliquota = expr("aliquota");
-  let aliq: Decimal | undefined;
-  if (aplicada && !(exprAliquota && /\baliquota\b/.test(exprAliquota))) aliq = valor;
-  else if (exprAliquota) {
-    aliq = avaliar(exprAliquota, variaveis({ ...AUSENTES, ...monofasica, percentualDiferimento: pDif, aliquota: valor, quantidade, percentualReducao: reducao }));
-  }
-  if (porCem) aliq = publicarFracao(aliq!);
-  let efetiva: Decimal | undefined;
-  const exprEfetiva = expr("aliquotaEfetiva");
-  if (exprEfetiva) {
-    efetiva = avaliar(exprEfetiva, variaveis({ ...AUSENTES, ...monofasica, percentualDiferimento: pDif, quantidade, aliquota: aliq, percentualReducao: reducao, pRedutorCompraGov: ctx.redutorCompraGov }));
-    if (porCem) efetiva = publicarFracao(efetiva);
-  }
-  const comuns: Record<string, Decimal | undefined> = {
-    ...AUSENTES,
-    ...monofasica,
-    percentualDiferimento: pDif,
-    quantidade,
-    aliquota: aliq,
+  const aliquota = aliquotaDaFormula(tratamento.aliquota, escolhida, comuns);
+  const comRedutor = { ...comuns, aliquota, pRedutorCompraGov: contexto.redutorCompraGov };
+  const efetiva = aliquotaEfetiva(tratamento.aliquotaEfetiva, escolhida.emPercentual, comRedutor);
+  const doItem = {
+    aliquota,
     aliquotaEfetiva: efetiva,
-    impostoSeletivoInformado: item.impostoSeletivo ? (item.impostoSeletivo.impostoInformado ?? ZERO) : undefined,
+    impostoSeletivoInformado: item.impostoSeletivo?.impostoInformado,
     baseCalculoInformada: item.baseCalculo,
-    impostoSeletivoCalculado: seletivoCalculado,
-    percentualReducao: reducao,
+    impostoSeletivoCalculado: impostoSeletivo,
   };
-  let base = avaliar(t["baseCalculo"], variaveis(comuns));
-  if (!t["possuiMonofasia"]) base = valorFiscal(base);
-  if (base.sinal() < 0) base = ZERO;
-  comuns["baseCalculo"] = base;
-  const exato = avaliar(t["tributoCalculado"], variaveis(comuns));
+  const base = baseDeCalculo(tratamento, { ...comuns, ...doItem });
+  const variaveis = { ...comuns, ...doItem, baseCalculo: base };
+  const exato = avaliarFormula(tratamento.tributoCalculado, variaveis);
   const calculado = valorFiscal(exato);
-  let devido: Decimal | undefined;
-  const exprDevido = expr("tributoDevido");
-  if (exprDevido) devido = valorFiscal(avaliar(exprDevido, variaveis({ ...comuns, tributoCalculado: calculado })));
-  let percentualDif: Decimal | undefined;
-  let valorDif: Decimal | undefined;
-  const exprPercentualDif = expr("percentualDiferimento");
-  const exprValorDif = expr("valorDiferimento");
-  if (exprPercentualDif && exprValorDif) {
-    const semMono = { ...comuns };
-    for (const k of Object.keys(monofasica)) delete semMono[k];
-    delete semMono["percentualDiferimento"];
-    percentualDif = publicarFracao(avaliar(exprPercentualDif, variaveis({ ...semMono, tributoCalculado: calculado })));
-    valorDif = valorFiscal(avaliar(exprValorDif, variaveis({ ...semMono, percentualDiferimento: percentualDif, tributoCalculado: exato })));
-    devido = calculado.menos(valorDif);
-    if (devido.sinal() < 0) devido = ZERO;
-  }
-  if (!situacao!["gIBSCBS"]) return undefined;
+  const daFormula = temExpressao(tratamento.tributoDevido)
+    ? valorFiscal(avaliarFormula(tratamento.tributoDevido, { ...variaveis, tributoCalculado: calculado }))
+    : undefined;
+  const diferido = diferimento(tratamento, { ...semCombustivel, ...doItem, baseCalculo: base }, exato);
+  const devido = diferido ? naoNegativo(calculado.menos(diferido.vDif)) : daFormula!;
+  return { escolhida, reducao, aliquota, efetiva, base, calculado, devido, diferimento: diferido };
+}
 
-  const regular = cls.desoneracao;
-  const gRed = b.um("situacoesTributarias", "id", cl["situacao"])!["gRed"] as boolean;
-  const monofasia: Monofasia = {};
-  const d = devido!;
-  if (cl["gMonoPadrao"]) {
-    monofasia.padrao = {
-      quantidade: !cl["gMonoRet"] ? quantidade : paraFracao(quantidade.vezes(variacao!)),
-      aliquota: aliquotaPublicada((!cl["gMonoRet"] ? aliq : efetiva)!),
-      valor: calculado,
-    };
-  }
-  if (cl["gMonoReten"]) monofasia.retencao = { quantidade: quantidade.vezes(PBIO.dividir(CEM.menos(PBIO))), aliquota: aliquotaPublicada(efetiva!), valor: d };
-  if (cl["gMonoRet"]) monofasia.retido = { quantidade, aliquota: aliquotaPublicada(aliq!), valor: d };
-  if (cl["gMonoDif"]) monofasia.diferido = { percentual: aliquotaPublicada(paraPercentual(calculado.menos(d).dividir(calculado))), valor: calculado.menos(d) };
+function regularDoTributo(
+  { cst, cClassTrib }: { cst: string; cClassTrib: string },
+  { aliquota, reducao, escolhida, base }: Apuracao,
+): NonNullable<TributoCalculado["regular"]> {
+  const reduzida = reducao ? aliquota!.vezes(UM.menos(reducao)) : aliquota!;
+  const efetiva = escolhida.emPercentual ? publicarFracao(reduzida) : reduzida;
+  const publicada = escolhida.emPercentual ? paraPercentual(efetiva) : efetiva;
+  return { cst, cClassTrib, aliquota: publicada, devido: valorFiscal(base.vezes(efetiva)) };
+}
 
-  const saida: Tributo = {
+function montarTributo(tabelas: TabelasDoMotor, pedido: PedidoDoTributo, apuracao: Apuracao): TributoCalculado {
+  const { item, classificado, contexto } = pedido;
+  const { classificacao } = classificado.calculo;
+  const { escolhida, reducao, aliquota, efetiva, base, devido } = apuracao;
+  const regular = classificado.usaTributacaoRegular;
+  const { emPercentual } = escolhida;
+  const { gRed } = tabelas.um("situacoesTributarias", "id", classificacao.situacao)!;
+  const monofasia = monofasiaDoTributo({
+    ...apuracao,
+    classificacao,
+    quantidade: item.quantidade,
+    combustivel: escolhida.combustivel ? COMBUSTIVEL : SEM_COMBUSTIVEL,
+  });
+  const nominal = emPercentual && aliquota ? paraPercentual(aliquota) : aliquota;
+  const tributo: TributoCalculado = {
     monofasia,
-    devido: regular ? ZERO : d,
-    aliquota: regular ? ZERO : porCem && aliq ? paraPercentual(aliq) : aliq,
+    devido: regular ? ZERO : devido,
+    aliquota: regular ? ZERO : nominal,
     base,
   };
-  if (gRed && !(regular && ctx.tpEnteGov === undefined) && reducao && efetiva) {
-    saida.reducao = { pRedAliq: paraPercentual(reducao), pAliqEfet: porCem ? paraPercentual(efetiva) : efetiva };
+  const exibeReducao = gRed && !(regular && contexto.tpEnteGov === undefined);
+  if (exibeReducao && reducao && efetiva) {
+    const pAliqEfet = emPercentual ? paraPercentual(efetiva) : efetiva;
+    tributo.reducao = { pRedAliq: paraPercentual(reducao), pAliqEfet };
   }
-  if (ctx.tpEnteGov !== undefined) saida.compraGov = { aliquota: paraPercentual(efetiva!), valor: d };
-  if (regular) {
-    let e = aliq!;
-    if (t["possuiPercentualReducao"] && reducao) e = e.vezes(UM.menos(reducao));
-    if (porCem) e = publicarFracao(e);
-    saida.regular = {
-      cst: item.tributacaoRegular!.cst,
-      cClassTrib: item.tributacaoRegular!.cClassTrib,
-      aliquota: porCem ? paraPercentual(e) : e,
-      devido: valorFiscal(base.vezes(e)),
-    };
-  }
-  if (valorDif && percentualDif) saida.diferimento = { vDif: valorDif, pDif: paraPercentual(percentualDif) };
-  return saida;
+  if (contexto.tpEnteGov !== undefined) tributo.compraGov = { aliquota: paraPercentual(efetiva!), valor: devido };
+  if (regular) tributo.regular = regularDoTributo(item.tributacaoRegular!, apuracao);
+  if (apuracao.diferimento) tributo.diferimento = apuracao.diferimento;
+  return tributo;
+}
+
+export function calcularTributo(tabelas: TabelasDoMotor, pedido: PedidoDoTributo): TributoCalculado | undefined {
+  const { tributo, item, classificado, contexto } = pedido;
+  const { classificacao, tratamento } = classificado.calculo;
+  const doItem = situacao(tabelas, item.cst, tributo, contexto.data);
+  if (tratamento.possuiAjuste) throw tabelas.erro("ErroFaltaImplementacao", classificacao.codigo);
+  const reducao = tratamento.possuiPercentualReducao
+    ? percentualDeReducao(tabelas, classificacao, tributo, contexto.data)
+    : undefined;
+  const apuracao = apurar(pedido, escolherAliquota(tabelas, pedido), reducao);
+  if (!doItem!.gIBSCBS) return undefined;
+  return montarTributo(tabelas, pedido, apuracao);
 }

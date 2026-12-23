@@ -2,105 +2,111 @@ using System.Text.Json;
 
 namespace Bertoluchi.ReformaTributaria;
 
-internal sealed partial class BaseDeDados
+internal sealed partial class BaseDeDados(TabelasDaBase tabelas, JsonElement raiz)
 {
-    private static readonly Dictionary<string, string> Chaves = new(StringComparer.Ordinal)
+    public const string TabelaDeSituacoes = "situacoesTributarias";
+
+    public static BaseDeDados Ler(string json)
     {
-        ["aliquotasAdRem"] = "id",
-        ["aliquotasAdRemProduto"] = "ncm",
-        ["aliquotasAdValorem"] = "id",
-        ["aliquotasAdValoremProduto"] = "ncm",
-        ["aliquotasAdValoremServico"] = "nbs",
-        ["aliquotasPadrao"] = "referencia",
-        ["aliquotasReferencia"] = "tributo",
-        ["classificacoes"] = "codigo",
-        ["excecoesNcmAplicavel"] = "vinculo",
-        ["excecoesNbsAplicavel"] = "vinculo",
-        ["fundamentacoes"] = "classificacao",
-        ["municipios"] = "codigo",
-        ["nbs"] = "codigo",
-        ["nbsAplicavel"] = "classificacao",
-        ["ncm"] = "codigo",
-        ["ncmAplicavel"] = "classificacao",
-        ["percentuaisReducao"] = "classificacao",
-        ["situacoesTributarias"] = "id",
-        ["tiposDfe"] = "tipo",
-        ["tiposDfeClassificacoes"] = "classificacao",
-        ["tratamentos"] = "id",
-        ["tratamentosClassificacoes"] = "classificacao",
-        ["tributos"] = "id",
-        ["tributosSituacoes"] = "tributo",
-        ["ufs"] = "sigla",
-    };
-
-    private sealed record Tabela(List<Linha> Linhas, Dictionary<string, List<Linha>> Indice);
-
-    private readonly Dictionary<string, Tabela> _tabelas = new(StringComparer.Ordinal);
-
-    public BaseDeDados(string json)
-    {
-        using var documento = JsonDocument.Parse(json);
-        Raiz = documento.RootElement.Clone();
-        foreach (var tabela in Raiz.GetProperty("tabelas").EnumerateObject())
-        {
-            _tabelas[tabela.Name] = LerTabela(tabela.Name, tabela.Value);
-        }
-
-        _erros = new Lazy<Erros>(LerErros);
+        using var documento = DocumentoDaBase.Abrir(json);
+        var raiz = documento.RootElement;
+        return new BaseDeDados(new TabelasDaBase(raiz), raiz);
     }
 
-    public JsonElement Raiz { get; }
+    public Tabela<AliquotaDaBase> AliquotasAdRem { get; } =
+        tabelas.Indexada("aliquotasAdRem", AliquotaDaBase.Leitor, linha => linha.Id);
 
-    public IReadOnlyList<Linha> Todas(string tabela) => _tabelas.TryGetValue(tabela, out var t) ? t.Linhas : [];
+    public Tabela<AliquotaDaBase> AliquotasAdValorem { get; } =
+        tabelas.Indexada("aliquotasAdValorem", AliquotaDaBase.LeitorPorClassificacao, linha => linha.Id);
 
-    public IReadOnlyList<Linha> Por(string tabela, string valor) =>
-        _tabelas.TryGetValue(tabela, out var t) && t.Indice.TryGetValue(valor, out var lista) ? lista : [];
+    public Tabela<AliquotaDaBase> AliquotasReferencia { get; } =
+        tabelas.Indexada("aliquotasReferencia", AliquotaDaBase.Leitor, linha => linha.Tributo);
 
-    public Linha? Primeira(string tabela, string valor) => Por(tabela, valor) is [var primeira, ..] ? primeira : null;
+    public Tabela<AliquotaDeProduto> AliquotasAdRemProduto { get; } =
+        tabelas.Indexada("aliquotasAdRemProduto", AliquotaDeProduto.Leitor("ncm"), linha => linha.Codigo);
 
-    public Linha? Vigente(string tabela, string chave, string data)
-    {
-        foreach (var l in Por(tabela, chave))
-        {
-            if (l.Vigente(data))
-            {
-                return l;
-            }
-        }
+    public Tabela<AliquotaDeProduto> AliquotasAdValoremProduto { get; } =
+        tabelas.Indexada("aliquotasAdValoremProduto", AliquotaDeProduto.Leitor("ncm"), linha => linha.Codigo);
 
-        return null;
-    }
+    public Tabela<AliquotaDeProduto> AliquotasAdValoremServico { get; } =
+        tabelas.Indexada("aliquotasAdValoremServico", AliquotaDeProduto.Leitor("nbs"), linha => linha.Codigo);
 
-    private static string Celula(JsonElement v) => v.ValueKind switch
-    {
-        JsonValueKind.String => v.GetString()!,
-        JsonValueKind.Null => "",
-        _ => v.GetRawText(),
-    };
+    public Tabela<AliquotaDoEnte> AliquotasPadrao { get; } =
+        tabelas.Indexada("aliquotasPadrao", AliquotaDoEnte.Leitor, linha => linha.Referencia);
 
-    private static Tabela LerTabela(string nome, JsonElement tabela)
-    {
-        var colunas = tabela.GetProperty("colunas").EnumerateArray()
-            .Select((c, i) => (Nome: c.GetString()!, Indice: i))
-            .ToDictionary(c => c.Nome, c => c.Indice, StringComparer.Ordinal);
-        var linhas = tabela.GetProperty("linhas").EnumerateArray()
-            .Select(l => new Linha(colunas, l.EnumerateArray().Select(Celula).ToArray()))
-            .ToList();
-        var indice = new Dictionary<string, List<Linha>>(StringComparer.Ordinal);
-        if (Chaves.TryGetValue(nome, out var coluna))
-        {
-            foreach (var linha in linhas)
-            {
-                var chave = linha.S(coluna);
-                if (!indice.TryGetValue(chave, out var lista))
-                {
-                    indice[chave] = lista = [];
-                }
+    public Tabela<ClassificacaoTributaria> Classificacoes { get; } =
+        tabelas.Indexada("classificacoes", ClassificacaoTributaria.Leitor, linha => linha.Codigo);
 
-                lista.Add(linha);
-            }
-        }
+    public Tabela<ExcecaoDeNomenclatura> ExcecoesAdRemProduto { get; } =
+        tabelas.Indexada("excecoesAdRemProduto", ExcecaoDeNomenclatura.Leitor("ncm"), linha => linha.Vinculo);
 
-        return new Tabela(linhas, indice);
-    }
+    public Tabela<ExcecaoDeNomenclatura> ExcecoesAdValoremProduto { get; } =
+        tabelas.Indexada("excecoesAdValoremProduto", ExcecaoDeNomenclatura.Leitor("ncm"), linha => linha.Vinculo);
+
+    public Tabela<ExcecaoDeNomenclatura> ExcecoesAdValoremServico { get; } =
+        tabelas.Indexada("excecoesAdValoremServico", ExcecaoDeNomenclatura.Leitor("nbs"), linha => linha.Vinculo);
+
+    public Tabela<ExcecaoDeNomenclatura> ExcecoesNbsAplicavel { get; } =
+        tabelas.Indexada("excecoesNbsAplicavel", ExcecaoDeNomenclatura.Leitor("nbs"), linha => linha.Vinculo);
+
+    public Tabela<ExcecaoDeNomenclatura> ExcecoesNcmAplicavel { get; } =
+        tabelas.Indexada("excecoesNcmAplicavel", ExcecaoDeNomenclatura.Leitor("ncm"), linha => linha.Vinculo);
+
+    public Tabela<Fundamentacao> Fundamentacoes { get; } =
+        tabelas.Indexada("fundamentacoes", Fundamentacao.Leitor, linha => linha.Classificacao);
+
+    public Tabela<MunicipioDaBase> Municipios { get; } =
+        tabelas.Indexada("municipios", MunicipioDaBase.Leitor, linha => linha.Codigo);
+
+    public Tabela<CodigoDeNomenclatura> Nbs { get; } =
+        tabelas.Indexada("nbs", CodigoDeNomenclatura.Leitor, linha => linha.Codigo);
+
+    public Tabela<CodigoDeNomenclatura> Ncm { get; } =
+        tabelas.Indexada("ncm", CodigoDeNomenclatura.Leitor, linha => linha.Codigo);
+
+    public Tabela<NomenclaturaAplicavel> NbsAplicavel { get; } =
+        tabelas.Indexada("nbsAplicavel", NomenclaturaAplicavel.Leitor("nbs"), linha => linha.Classificacao);
+
+    public Tabela<NomenclaturaAplicavel> NcmAplicavel { get; } =
+        tabelas.Indexada("ncmAplicavel", NomenclaturaAplicavel.Leitor("ncm"), linha => linha.Classificacao);
+
+    public Tabela<ReducaoDeAliquota> PercentuaisReducao { get; } =
+        tabelas.Indexada("percentuaisReducao", ReducaoDeAliquota.Leitor, linha => linha.Classificacao);
+
+    public IReadOnlyList<RedutorDeCompraGovernamental> RedutoresDeCompraGovernamental { get; } =
+        tabelas.Linhas("redutoresCompraGovernamental", RedutorDeCompraGovernamental.Leitor);
+
+    public Tabela<SituacaoTributaria> SituacoesTributarias { get; } =
+        tabelas.Indexada(TabelaDeSituacoes, SituacaoTributaria.Leitor, linha => linha.Id);
+
+    public Tabela<TipoDeDocumento> TiposDfe { get; } =
+        tabelas.Indexada("tiposDfe", TipoDeDocumento.Leitor, linha => linha.Tipo);
+
+    public Tabela<DocumentoDaClassificacao> TiposDfeClassificacoes { get; } =
+        tabelas.Indexada("tiposDfeClassificacoes", DocumentoDaClassificacao.Leitor, linha => linha.Classificacao);
+
+    public IReadOnlyList<TransferenciaDeCbs> TransferenciasDeCbs { get; } =
+        tabelas.Linhas("transferenciasCbs", TransferenciaDeCbs.Leitor);
+
+    public Tabela<TratamentoTributario> Tratamentos { get; } =
+        tabelas.Indexada("tratamentos", TratamentoTributario.Leitor, linha => linha.Id);
+
+    public Tabela<TratamentoDaClassificacao> TratamentosClassificacoes { get; } =
+        tabelas.Indexada("tratamentosClassificacoes", TratamentoDaClassificacao.Leitor, linha => linha.Classificacao);
+
+    public Tabela<TributoDaBase> Tributos { get; } =
+        tabelas.Indexada("tributos", TributoDaBase.Leitor, linha => linha.Id);
+
+    public Tabela<SituacaoDoTributo> TributosSituacoes { get; } =
+        tabelas.Indexada("tributosSituacoes", SituacaoDoTributo.Leitor, linha => linha.Tributo);
+
+    public Tabela<UnidadeDaFederacao> Ufs { get; } =
+        tabelas.Indexada("ufs", UnidadeDaFederacao.Leitor, linha => linha.Sigla);
+
+    private readonly Erros _erros = LerErros(raiz);
+
+    public IEnumerable<SituacaoDoTributo> SituacoesDoTributo(Tributo tributo) => TributosSituacoes.Por(tributo.Id());
+
+    public DecimalExato? AliquotaDeReferencia(string tributo, string data) =>
+        AliquotasReferencia.Vigente(tributo, data)?.Valor;
 }

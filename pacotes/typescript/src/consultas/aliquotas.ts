@@ -1,51 +1,107 @@
-import { aliquotaAplicavel } from "../calculo/aliquota-padrao.js";
-import { aliquotaReferencia, TRIBUTO, ufPorSigla } from "../calculo/consultas-base.js";
+import { aliquotaAplicavel, aliquotaReferencia } from "../calculo/aliquotas-do-tributo.js";
+import { ufPorSigla } from "../calculo/local.js";
+import { TRIBUTO } from "../calculo/situacoes.js";
 import { complementosEmbutidos } from "../dados.js";
-import { aliquota } from "../nucleo/formato.js";
-import type { Base } from "../nucleo/tabelas.js";
-import { vigente } from "../nucleo/tabelas.js";
+import { dataValida } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
+import { erroCampo } from "../nucleo/erros.js";
+import { aliquota } from "../nucleo/formato.js";
+import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
 import { exigirData } from "./datas.js";
 
+/** Tributo de uma alíquota consultada. */
+export type SiglaDoTributo = "CBS" | "IBSUF" | "IBSMun";
+
+const TRIBUTOS_DE_ALIQUOTA: { sigla: SiglaDoTributo; id: number }[] = [
+  { sigla: "CBS", id: TRIBUTO.CBS },
+  { sigla: "IBSUF", id: TRIBUTO.IBSUF },
+  { sigla: "IBSMun", id: TRIBUTO.IBSMUN },
+];
+
+/** Alíquota publicada fora da base oficial, com a fonte. */
 export interface Complemento {
-  tributo: string;
+  tributo: SiglaDoTributo;
   valor: string;
+  /** Primeiro dia da vigência, AAAA-MM-DD. */
   inicio: string;
+  /** Último dia da vigência, AAAA-MM-DD; `null` quando não há fim. */
   fim: string | null;
   fonte: { titulo: string; data: string; url: string };
 }
-export type AliquotaVigente =
-  | { tributo: "CBS" | "IBSUF" | "IBSMun"; origem: "oficial"; valor: string }
-  | { tributo: "CBS" | "IBSUF" | "IBSMun"; origem: "complemento"; valor: string; fonte: Complemento["fonte"] }
-  | { tributo: "CBS" | "IBSUF" | "IBSMun"; origem: "indefinida" };
 
-function conferirLocal(b: Base, uf: string | undefined, municipio: number | undefined): number | undefined {
-  const estado = uf === undefined ? undefined : ufPorSigla(b, uf);
-  if (uf !== undefined && estado === undefined) throw b.erro("UfNaoEncontrada", uf);
-  if (municipio === undefined) return estado;
-  const m = b.um("municipios", "codigo", municipio);
-  if (!m) throw b.erro("MunicipioNaoEncontrado", municipio);
-  if (estado !== undefined && m["uf"] !== estado) throw b.erro("MunicipioNaoPertencente", municipio, uf);
-  return estado;
+/** Alíquota de um tributo na data, com a origem: base oficial, complemento ou nenhuma. */
+export type AliquotaVigente =
+  | { tributo: SiglaDoTributo; origem: "oficial"; valor: string }
+  | { tributo: SiglaDoTributo; origem: "complemento"; valor: string; fonte: Complemento["fonte"] }
+  | { tributo: SiglaDoTributo; origem: "indefinida" };
+
+interface LocalConsultado {
+  codigoUf: number | undefined;
+  municipio: number | undefined;
 }
 
-export function aliquotasVigentes(b: Base, data: string, uf?: string, municipio?: number, complementos: Complemento[] = complementosEmbutidos()): AliquotaVigente[] {
+function conferirLocal(tabelas: TabelasDoMotor, uf: string | undefined, municipio: number | undefined) {
+  const codigoUf = uf === undefined ? undefined : ufPorSigla(tabelas, uf);
+  if (uf !== undefined && codigoUf === undefined) throw tabelas.erro("UfNaoEncontrada", uf);
+  if (municipio === undefined) return { codigoUf, municipio };
+  const linha = tabelas.um("municipios", "codigo", municipio);
+  if (!linha) throw tabelas.erro("MunicipioNaoEncontrado", municipio);
+  if (codigoUf !== undefined && linha.uf !== codigoUf) {
+    throw tabelas.erro("MunicipioNaoPertencente", municipio, uf);
+  }
+  return { codigoUf, municipio };
+}
+
+function aliquotaOficial(
+  tabelas: TabelasDoMotor,
+  tributo: number,
+  { codigoUf, municipio }: LocalConsultado,
+  data: string,
+): Decimal | undefined {
+  const estadual = tributo === TRIBUTO.IBSUF;
+  const municipal = tributo === TRIBUTO.IBSMUN;
+  const semEnte = (estadual && codigoUf === undefined) || (municipal && municipio === undefined);
+  if (semEnte) return aliquotaReferencia(tabelas, tributo, data);
+  const ente = { codigoUf: estadual ? codigoUf! : null, municipio: municipal ? municipio! : null };
+  return aliquotaAplicavel(tabelas, tributo, ente, data);
+}
+
+function conferirVigencia({ tributo, inicio, fim }: Complemento): void {
+  if (dataValida(inicio) && (fim === null || (dataValida(fim) && inicio <= fim))) return;
+  const vigencia = `${inicio} a ${fim}`.slice(0, 40);
+  throw erroCampo(`Complemento de ${tributo} com vigência inválida: ${vigencia}`);
+}
+
+function valorDoComplemento({ tributo, valor }: Complemento): Decimal {
+  if (!/^\d{1,3}(\.\d{1,34})?$/.test(valor)) {
+    throw erroCampo(`Complemento de ${tributo} com valor inválido: ${String(valor).slice(0, 40)}`);
+  }
+  return Decimal.de(valor);
+}
+
+export function aliquotasVigentes(
+  tabelas: TabelasDoMotor,
+  data: string,
+  uf?: string,
+  municipio?: number,
+  complementos: Complemento[] = complementosEmbutidos(),
+): AliquotaVigente[] {
   exigirData(data);
-  const estado = conferirLocal(b, uf, municipio);
-  return (["CBS", "IBSUF", "IBSMun"] as const).map((tributo) => {
-    const id = tributo === "CBS" ? TRIBUTO.CBS : tributo === "IBSUF" ? TRIBUTO.IBSUF : TRIBUTO.IBSMUN;
-    const semEnte = tributo === "IBSUF" ? estado === undefined : tributo === "IBSMun" && municipio === undefined;
-    const oficial = semEnte
-      ? aliquotaReferencia(b, id, data)
-      : aliquotaAplicavel(b, id, tributo === "IBSUF" ? estado! : null, tributo === "IBSMun" ? municipio! : null, data);
-    if (oficial) return { tributo, origem: "oficial", valor: aliquota(oficial) };
-    const extra = complementos.find((c) => c.tributo === tributo && vigente(c, data));
-    if (extra) return { tributo, origem: "complemento", valor: aliquota(Decimal.de(extra.valor)), fonte: extra.fonte };
-    return { tributo, origem: "indefinida" };
+  complementos.forEach(conferirVigencia);
+  const local = conferirLocal(tabelas, uf, municipio);
+  return TRIBUTOS_DE_ALIQUOTA.map(({ sigla, id }) => {
+    const oficial = aliquotaOficial(tabelas, id, local, data);
+    if (oficial) return { tributo: sigla, origem: "oficial", valor: aliquota(oficial) };
+    const extra = complementos.find((complemento) => complemento.tributo === sigla && vigente(complemento, data));
+    if (!extra) return { tributo: sigla, origem: "indefinida" };
+    const valor = aliquota(valorDoComplemento(extra));
+    return { tributo: sigla, origem: "complemento", valor, fonte: extra.fonte };
   });
 }
 
-export function localMudaValor(b: Base, data: string): boolean {
+export function localMudaValor(tabelas: TabelasDoMotor, data: string): boolean {
   exigirData(data);
-  return b.linhas("aliquotasPadrao").some((l) => vigente(l, data) && (l["uf"] !== null || l["municipio"] !== null));
+  return tabelas
+    .linhas("aliquotasPadrao")
+    .some((linha) => vigente(linha, data) && (linha.uf !== null || linha.municipio !== null));
 }

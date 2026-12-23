@@ -7,29 +7,49 @@ namespace Bertoluchi.ReformaTributaria;
 
 internal static class NumeroCru
 {
-    public static string Texto(ref Utf8JsonReader leitor) => leitor.TokenType switch
+    private static string Texto(ref Utf8JsonReader leitor) => leitor.TokenType switch
     {
         JsonTokenType.String => leitor.GetString()!,
-        JsonTokenType.Number => Encoding.UTF8.GetString(
-            leitor.HasValueSequence ? leitor.ValueSequence.ToArray() : leitor.ValueSpan.ToArray()),
+        JsonTokenType.Number => leitor.HasValueSequence
+            ? Encoding.UTF8.GetString(leitor.ValueSequence)
+            : Encoding.UTF8.GetString(leitor.ValueSpan),
         _ => throw new JsonException("Número ou texto esperado"),
     };
+
+    public static DecimalExato Decimal(ref Utf8JsonReader leitor) =>
+        DecimalExato.TentarLer(Texto(ref leitor), out var numero)
+            ? numero
+            : throw new JsonException("Número inválido");
 }
 
-internal sealed class ConversorDeDecimal : JsonConverter<DecimalExato>
+/// <summary>Lê <see cref="DecimalExato"/> de número ou texto e o escreve como número JSON, com as casas.</summary>
+public sealed class ConversorDeDecimal : JsonConverter<DecimalExato>
 {
+    /// <inheritdoc />
     public override DecimalExato Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        DecimalExato.TentarLer(NumeroCru.Texto(ref reader), out var v) ? v : throw new JsonException("Número inválido");
+        NumeroCru.Decimal(ref reader);
 
-    public override void Write(Utf8JsonWriter writer, DecimalExato value, JsonSerializerOptions options) =>
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, DecimalExato value, JsonSerializerOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
         writer.WriteRawValue(value.ToString());
+    }
 }
 
-internal sealed class TextoOuNumero : JsonConverter<string>
+/// <summary>
+/// Lê <see cref="DecimalExato"/> de número ou texto e o escreve como texto, sem notação científica.
+/// </summary>
+public sealed class DecimalEmTexto : JsonConverter<DecimalExato>
 {
-    public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        NumeroCru.Texto(ref reader);
+    /// <inheritdoc />
+    public override DecimalExato Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        NumeroCru.Decimal(ref reader);
 
-    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value);
+    /// <inheritdoc />
+    public override void Write(Utf8JsonWriter writer, DecimalExato value, JsonSerializerOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        writer.WriteStringValue(value.TextoSimples());
+    }
 }

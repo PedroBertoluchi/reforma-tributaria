@@ -1,63 +1,116 @@
-using System.Text.Json.Nodes;
+namespace Bertoluchi.ReformaTributaria.Motor.RegimeGeral;
 
-namespace Bertoluchi.ReformaTributaria.Motor;
+internal sealed record ComContribuicao<T>(T Saida, Totais Contribuicao);
 
-internal sealed class Totais
+internal readonly record struct IbsECbs(DecimalExato Ibs, DecimalExato Cbs)
 {
-    public DecimalExato Base { get; set; }
-
-    public DecimalExato? Seletivo { get; set; }
-
-    public DecimalExato[] Diferido { get; private init; } = new DecimalExato[3];
-
-    public DecimalExato[] Valor { get; private init; } = new DecimalExato[3];
-
-    public DecimalExato Ibs { get; set; }
-
-    public DecimalExato[] Monofasico { get; private init; } = new DecimalExato[6];
-
-    public Totais Copiar() => new()
-    {
-        Base = Base,
-        Seletivo = Seletivo,
-        Diferido = [.. Diferido],
-        Valor = [.. Valor],
-        Ibs = Ibs,
-        Monofasico = [.. Monofasico],
-    };
+    public static IbsECbs operator +(IbsECbs primeiro, IbsECbs segundo) =>
+        new(primeiro.Ibs + segundo.Ibs, primeiro.Cbs + segundo.Cbs);
 }
 
-internal sealed partial class Calculo
+internal sealed record Totais
 {
-    public JsonNode Total()
+    public DecimalExato Base { get; init; }
+
+    public DecimalExato? Seletivo { get; init; }
+
+    public DecimalExato Ibs { get; init; }
+
+    public PorTributo<DecimalExato> Diferido { get; init; } = new(default, default, default);
+
+    public PorTributo<DecimalExato> Devido { get; init; } = new(default, default, default);
+
+    public IbsECbs Monofasia { get; init; }
+
+    public IbsECbs ComRetencao { get; init; }
+
+    public IbsECbs Retida { get; init; }
+
+    private static DecimalExato Zerado => DecimalExato.Zero.EmMoeda();
+
+    public static Totais DaMonofasia(IbsECbs padrao, IbsECbs comRetencao, IbsECbs retida) =>
+        new() { Monofasia = padrao, ComRetencao = comRetencao, Retida = retida };
+
+    public static Totais DasParcelas(DecimalExato baseDeCalculo, PorTributo<Parcela> parcelas) => new()
     {
-        JsonObject Parcial(int i, string nome) => Saida.Objeto(
-            ("vDif", Saida.Moeda(_totais.Diferido[i])),
-            ("vDevTrib", Saida.Moeda(default)),
-            (nome, Saida.Moeda(_totais.Valor[i])));
-        var mono = _totais.Monofasico;
-        return Saida.Objeto(
-            ("ISTot", _totais.Seletivo is { } s ? Saida.Objeto(("vIS", Saida.Moeda(s))) : null),
-            ("IBSCBSTot", Saida.Objeto(
-                ("vBCIBSCBS", Saida.Moeda(_totais.Base)),
-                ("gIBS", Saida.Objeto(
-                    ("gIBSUF", Parcial(1, "vIBSUF")),
-                    ("gIBSMun", Parcial(2, "vIBSMun")),
-                    ("vIBS", Saida.Moeda(_totais.Ibs)),
-                    ("vCredPres", Saida.Moeda(default)),
-                    ("vCredPresCondSus", Saida.Moeda(default)))),
-                ("gCBS", Saida.Objeto(
-                    ("vDif", Saida.Moeda(_totais.Diferido[0])),
-                    ("vDevTrib", Saida.Moeda(default)),
-                    ("vCBS", Saida.Moeda(_totais.Valor[0])),
-                    ("vCredPres", Saida.Moeda(default)),
-                    ("vCredPresCondSus", Saida.Moeda(default)))),
-                ("gMono", Saida.Objeto(
-                    ("vIBSMono", Saida.Moeda(mono[0])),
-                    ("vCBSMono", Saida.Moeda(mono[1])),
-                    ("vIBSMonoReten", Saida.Moeda(mono[2])),
-                    ("vCBSMonoReten", Saida.Moeda(mono[3])),
-                    ("vIBSMonoRet", Saida.Moeda(mono[4])),
-                    ("vCBSMonoRet", Saida.Moeda(mono[5])))))));
-    }
+        Base = baseDeCalculo,
+        Ibs = parcelas.IbsUf.Devido + parcelas.IbsMun.Devido,
+        Diferido = new(
+            parcelas.Cbs.Diferimento?.Valor ?? default,
+            parcelas.IbsUf.Diferimento?.Valor ?? default,
+            parcelas.IbsMun.Diferimento?.Valor ?? default),
+        Devido = new(parcelas.Cbs.Devido, parcelas.IbsUf.Devido, parcelas.IbsMun.Devido),
+    };
+
+    public static Totais Somar(IEnumerable<Totais> contribuicoes) =>
+        contribuicoes.Aggregate(new Totais(), (soma, contribuicao) => soma.Mais(contribuicao));
+
+    private Totais Mais(Totais outro) => new()
+    {
+        Base = Base + outro.Base,
+        Seletivo = Seletivo is null ? outro.Seletivo : Seletivo + (outro.Seletivo ?? default),
+        Ibs = Ibs + outro.Ibs,
+        Diferido = Somar(Diferido, outro.Diferido),
+        Devido = Somar(Devido, outro.Devido),
+        Monofasia = Monofasia + outro.Monofasia,
+        ComRetencao = ComRetencao + outro.ComRetencao,
+        Retida = Retida + outro.Retida,
+    };
+
+    private static PorTributo<DecimalExato> Somar(
+        PorTributo<DecimalExato> primeiro, PorTributo<DecimalExato> segundo) =>
+        new(primeiro.Cbs + segundo.Cbs, primeiro.IbsUf + segundo.IbsUf, primeiro.IbsMun + segundo.IbsMun);
+
+    public TotalDoRoc Montar() => new()
+    {
+        TribCalc = new TotaisDosTributos
+        {
+            ISTot = Seletivo is { } seletivo ? new TotalSeletivo { VIS = seletivo.EmMoeda() } : null,
+            IBSCBSTot = new TotalIbsCbs
+            {
+                VBCIBSCBS = Base.EmMoeda(),
+                GIBS = MontarIbs(),
+                GCBS = MontarCbs(),
+                GMono = MontarMonofasia(),
+            },
+        },
+    };
+
+    private TotalIbs MontarIbs() => new()
+    {
+        GIBSUF = new TotalIbsUf
+        {
+            VDif = Diferido.IbsUf.EmMoeda(),
+            VDevTrib = Zerado,
+            VIBSUF = Devido.IbsUf.EmMoeda(),
+        },
+        GIBSMun = new TotalIbsMun
+        {
+            VDif = Diferido.IbsMun.EmMoeda(),
+            VDevTrib = Zerado,
+            VIBSMun = Devido.IbsMun.EmMoeda(),
+        },
+        VIBS = Ibs.EmMoeda(),
+        VCredPres = Zerado,
+        VCredPresCondSus = Zerado,
+    };
+
+    private TotalCbs MontarCbs() => new()
+    {
+        VDif = Diferido.Cbs.EmMoeda(),
+        VDevTrib = Zerado,
+        VCBS = Devido.Cbs.EmMoeda(),
+        VCredPres = Zerado,
+        VCredPresCondSus = Zerado,
+    };
+
+    private TotalMonofasia MontarMonofasia() => new()
+    {
+        VIBSMono = Monofasia.Ibs.EmMoeda(),
+        VCBSMono = Monofasia.Cbs.EmMoeda(),
+        VIBSMonoReten = ComRetencao.Ibs.EmMoeda(),
+        VCBSMonoReten = ComRetencao.Cbs.EmMoeda(),
+        VIBSMonoRet = Retida.Ibs.EmMoeda(),
+        VCBSMonoRet = Retida.Cbs.EmMoeda(),
+    };
 }

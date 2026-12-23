@@ -1,130 +1,103 @@
-use super::*;
+use super::documento::{Documento, abrir_documento};
+use super::item::processar;
+use super::totais::Totais;
+use crate::decimal::Decimal;
+use crate::entrada::{ItemLido, OperacaoLida};
+use crate::erro::{ErroDeCalculo, Resultado};
+use crate::json::Json;
+use crate::localidade::{exigir_municipio, exigir_municipio_da_uf, municipio_nao_encontrado, uf_da_sigla};
+use crate::saida::{aliquota, objeto};
+use crate::tabelas::{Base, Vigente};
+
+pub(super) struct Contexto<'a> {
+    pub(super) base: &'a Base,
+    pub(super) data: &'a str,
+    pub(super) uf: &'a str,
+    pub(super) municipio: String,
+    pub(super) ente: Option<u8>,
+    redutor: Option<Decimal>,
+    pub(super) tipo_documento: Option<u64>,
+}
+
+impl Contexto<'_> {
+    pub(super) fn redutor(&self) -> Resultado<&Decimal> {
+        self.redutor.as_ref().ok_or_else(|| ErroDeCalculo::interno("Redutor de compra governamental não encontrada."))
+    }
+}
 
 pub(crate) struct Sessao<'a> {
-    x: Contexto<'a>,
+    contexto: Contexto<'a>,
     documento: Option<Documento>,
     totais: Totais,
 }
 
-pub(crate) fn abrir<'a>(base: &'a Base, op: &'a Operacao) -> R<Sessao<'a>> {
-    let codigo = op.municipio.to_string();
-    let municipio = base.por("municipios", &codigo).next();
-    let nao_achado = || base.erro("MunicipioNaoEncontrado", "MESSAGE", &[&codigo]);
-    let sigla_de = |uf: &str| base.todas("ufs").find(|u| u.s("codigo") == uf).map(|u| u.s("sigla").to_string());
-    let uf = match &op.uf {
-        Some(u) => u.clone(),
-        None => municipio.and_then(|m| sigla_de(m.s("uf"))).ok_or_else(nao_achado)?,
-    };
-    let maiuscula = uf.to_uppercase();
-    let estado = base.por("ufs", &maiuscula).next().ok_or_else(|| base.erro("UfNaoEncontrada", "MESSAGE", &[&uf]))?;
-    if municipio.ok_or_else(nao_achado)?.s("uf") != estado.s("codigo") {
-        return Err(base.erro("MunicipioNaoPertencente", "MESSAGE", &[&codigo, &uf]));
-    }
-    let data = op.data.as_deref().ok_or_else(|| base.erro("DataFatoGeradorNaoInformada", "padrao", &[]))?;
-    let documento = match op.tipo_documento {
-        None => None,
-        Some(tipo) => {
-            let tipo = tipo.to_string();
-            let t = vigente(base, "tiposDfe", &tipo, data).ok_or_else(|| base.erro("TipoDfeNaoEncontrado", "MESSAGE", &[&tipo, data]))?;
-            if !t.b("possuiTratamento") {
-                return Err(base.erro("TipoDfeNaoTratado", "MESSAGE", &[&tipo, t.s("sigla")]));
-            }
-            Some(Documento {
-                id: t.s("id").into(),
-                sigla: t.s("sigla").into(),
-                normalizada: normalizar(t.s("sigla")),
-                ncm_zero: t.b("permiteNcmZero"),
-                tipo,
-            })
-        }
-    };
-    let lido = match op.ente {
-        None => Some(zero()),
-        Some(_) => base.todas("redutoresCompraGovernamental").find(|r| r.vigente(data)).and_then(|r| r.d("valor")),
-    };
-    let sem_redutor = lido.is_none();
-    let redutor = lido.unwrap_or_else(zero);
-    let x = Contexto {
+struct Local<'a> {
+    uf: &'a str,
+    municipio: String,
+}
+
+pub(crate) fn abrir<'a>(base: &'a Base, operacao: &'a OperacaoLida) -> Resultado<Sessao<'a>> {
+    let Local { uf, municipio } = localizar(base, operacao)?;
+    let data = operacao.data.as_deref().ok_or_else(|| base.erro("DataFatoGeradorNaoInformada", "padrao", &[]))?;
+    let documento = operacao.tipo_documento.map(|tipo| abrir_documento(base, tipo, data)).transpose()?;
+    let contexto = Contexto {
         base,
         data,
-        uf: estado.s("codigo"),
-        municipio: codigo,
-        ente: op.ente,
-        redutor,
-        sem_redutor,
-        tipo_documento: op.tipo_documento,
+        uf,
+        municipio,
+        ente: operacao.ente,
+        redutor: redutor_de_compra(base, operacao.ente, data),
+        tipo_documento: operacao.tipo_documento,
     };
-    Ok(Sessao { x, documento, totais: Totais::default() })
+    Ok(Sessao { contexto, documento, totais: Totais::default() })
+}
+
+fn localizar<'a>(base: &'a Base, operacao: &OperacaoLida) -> Resultado<Local<'a>> {
+    let codigo = operacao.municipio.to_string();
+    let sigla = match &operacao.uf {
+        Some(sigla) => sigla.clone(),
+        None => sigla_do_municipio(base, &codigo)?,
+    };
+    let estado = uf_da_sigla(base, &sigla)?;
+    exigir_municipio_da_uf(base, &codigo, &sigla, |do_municipio| do_municipio == estado.codigo)?;
+    Ok(Local { uf: &estado.codigo, municipio: codigo })
+}
+
+fn sigla_do_municipio(base: &Base, codigo: &str) -> Resultado<String> {
+    let municipio = exigir_municipio(base, codigo)?;
+    let estado = base.tabelas.ufs.todas().find(|estado| estado.codigo == municipio.uf);
+    estado.map(|estado| estado.sigla.clone()).ok_or_else(|| municipio_nao_encontrado(base, codigo))
+}
+
+fn redutor_de_compra(base: &Base, ente: Option<u8>, data: &str) -> Option<Decimal> {
+    if ente.is_none() {
+        return Some(Decimal::default());
+    }
+    let redutor = base.tabelas.redutores_compra_governamental.todas().find(|redutor| redutor.vigente(data));
+    redutor.map(|redutor| redutor.valor.clone())
 }
 
 impl Sessao<'_> {
-    pub(crate) fn item(&mut self, item: &Item) -> R<Json> {
+    pub(crate) fn item(&mut self, item: &ItemLido) -> Resultado<Json> {
         let mut totais = self.totais.clone();
-        let tributos = processar(&self.x, item, self.documento.as_ref(), &mut totais)?;
+        let tributos = processar(&self.contexto, item, self.documento.as_ref(), &mut totais)?;
         self.totais = totais;
         Ok(tributos)
     }
 
-    pub(crate) fn oper(&self, op: &Operacao) -> Option<Json> {
-        op.compra_governamental.then(|| {
-            objeto(vec![(
-                "gCompraGov",
-                Some(objeto(vec![
-                    ("tpEnteGov", op.ente.map(|e| Json::Num(e.to_string()))),
-                    ("pRedutor", Some(aliquota(&self.x.redutor))),
-                    ("tpOperGov", op.tipo_operacao.map(|e| Json::Num(e.to_string()))),
-                ])),
-            )])
-        })
+    pub(crate) fn oper(&self, operacao: &OperacaoLida) -> Resultado<Option<Json>> {
+        if !operacao.compra_governamental {
+            return Ok(None);
+        }
+        let compra = objeto(vec![
+            ("tpEnteGov", operacao.ente.map(|ente| Json::Num(ente.to_string()))),
+            ("pRedutor", Some(aliquota(self.contexto.redutor()?))),
+            ("tpOperGov", operacao.tipo_operacao.map(|tipo| Json::Num(tipo.to_string()))),
+        ]);
+        Ok(Some(objeto(vec![("gCompraGov", Some(compra))])))
     }
 
     pub(crate) fn total(&self) -> Json {
-        let [dif_cbs, dif_uf, dif_mun] = &self.totais.dif;
-        let [v_cbs, v_uf, v_mun] = &self.totais.valor;
-        let parcial = |dif: &Decimal, nome: &str, v: &Decimal| {
-            objeto(vec![("vDif", Some(moeda(dif))), ("vDevTrib", Some(moeda(&zero()))), (nome, Some(moeda(v)))])
-        };
-        let zerado = || Some(moeda(&zero()));
-        let [a, b, c, d, e, f] = &self.totais.mono;
-        objeto(vec![
-            ("ISTot", self.totais.seletivo.as_ref().map(|v| objeto(vec![("vIS", Some(moeda(v)))]))),
-            (
-                "IBSCBSTot",
-                Some(objeto(vec![
-                    ("vBCIBSCBS", Some(moeda(&self.totais.base))),
-                    (
-                        "gIBS",
-                        Some(objeto(vec![
-                            ("gIBSUF", Some(parcial(dif_uf, "vIBSUF", v_uf))),
-                            ("gIBSMun", Some(parcial(dif_mun, "vIBSMun", v_mun))),
-                            ("vIBS", Some(moeda(&self.totais.vibs))),
-                            ("vCredPres", zerado()),
-                            ("vCredPresCondSus", zerado()),
-                        ])),
-                    ),
-                    (
-                        "gCBS",
-                        Some(objeto(vec![
-                            ("vDif", Some(moeda(dif_cbs))),
-                            ("vDevTrib", zerado()),
-                            ("vCBS", Some(moeda(v_cbs))),
-                            ("vCredPres", zerado()),
-                            ("vCredPresCondSus", zerado()),
-                        ])),
-                    ),
-                    (
-                        "gMono",
-                        Some(objeto(vec![
-                            ("vIBSMono", Some(moeda(a))),
-                            ("vCBSMono", Some(moeda(b))),
-                            ("vIBSMonoReten", Some(moeda(c))),
-                            ("vCBSMonoReten", Some(moeda(d))),
-                            ("vIBSMonoRet", Some(moeda(e))),
-                            ("vCBSMonoRet", Some(moeda(f))),
-                        ])),
-                    ),
-                ])),
-            ),
-        ])
+        self.totais.json()
     }
 }

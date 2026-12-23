@@ -5,11 +5,11 @@ namespace Bertoluchi.ReformaTributaria;
 /// <summary>Componentes para a base unificada de NF-e e NFC-e.</summary>
 public sealed record EntradaBaseUnificada
 {
-    /// <summary>Ano do fato gerador.</summary>
+    /// <summary>Ano do fato gerador; obrigatório.</summary>
     [JsonPropertyName("anoFatoGerador")]
     public long? AnoFatoGerador { get; init; }
 
-    /// <summary>Tipo do documento.</summary>
+    /// <summary>Modelo do documento fiscal: 55 (NF-e) ou 65 (NFC-e); obrigatório.</summary>
     [JsonPropertyName("tipoDocumento")]
     public long? TipoDocumento { get; init; }
 
@@ -81,11 +81,11 @@ public sealed record EntradaBaseUnificada
 /// <summary>Componentes para a base unificada de NFS-e.</summary>
 public sealed record EntradaBaseNfse
 {
-    /// <summary>Ano do fato gerador.</summary>
+    /// <summary>Ano do fato gerador; obrigatório.</summary>
     [JsonPropertyName("anoFatoGerador")]
     public long? AnoFatoGerador { get; init; }
 
-    /// <summary>Tipo do documento.</summary>
+    /// <summary>Campo tipoDocumento do leiaute; o cálculo da NFS-e não o lê.</summary>
     [JsonPropertyName("tipoDocumento")]
     public long? TipoDocumento { get; init; }
 
@@ -97,7 +97,7 @@ public sealed record EntradaBaseNfse
     [JsonPropertyName("opSimpNac")]
     public long? OpSimpNac { get; init; }
 
-    /// <summary>Situação.</summary>
+    /// <summary>Situação da operação: comum, salaoParceiro ou locacao9903; obrigatória.</summary>
     [JsonPropertyName("situacao")]
     public string? Situacao { get; init; }
 

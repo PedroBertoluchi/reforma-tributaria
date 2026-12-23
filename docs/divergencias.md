@@ -13,7 +13,3 @@
 | Listas muito longas (itens, inclusive no Simples Nacional, documentos de ajuste e trechos de pedágio) | não medido | recusa com 400 acima de 2.000, contando a soma das chaves repetidas, nas três linguagens | limite nosso |
 
 A conferência automática compara os campos dessa mensagem sem considerar a ordem. Todo o resto é comparado por igualdade.
-
-## Conferência grande de 23/12/2026
-
-Foram 53956 casos, respondidos pelo motor oficial (base V0074) e pelas versões TypeScript, Rust e .NET. As três versões daqui responderam igual entre si em todos. Em 51088 as três ficaram iguais ao oficial. Nos outros 2868 o status foi o mesmo e só o texto do detalhe mudou em pelo menos uma versão. Em 1608 dos casos contados como iguais, a resposta daqui é uma das que o oficial pode dar quando há vários itens com erro.

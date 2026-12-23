@@ -1,5 +1,8 @@
+use comum::{casos, corpo_da_entrada, divergencia, listar};
 use reforma_tributaria::Calculadora;
 use reforma_tributaria::json::Json;
+
+mod comum;
 
 fn sem_ordem(corpo: &str) -> Option<String> {
     if !corpo.contains(r#""title":"Campos inválidos.""#) {
@@ -14,26 +17,12 @@ fn sem_ordem(corpo: &str) -> Option<String> {
 
 #[test]
 fn vetores() -> Result<(), String> {
-    if std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml.orig").exists() {
-        return Ok(());
-    }
-    let raiz = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../vetores");
     let calculadora = Calculadora::new();
-    let (mut falhas, mut mostradas) = (0, 0);
+    let (mut conferidos, mut falhas, mut mostradas) = (0, 0, 0);
     let filtro = std::env::var("VETOR").unwrap_or_default();
-    let mut pastas: Vec<_> = std::fs::read_dir(raiz)
-        .map_err(|e| e.to_string())?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| !p.ends_with("base-alterada") && !p.ends_with("regressao"))
-        .collect();
-    pastas.sort();
-    for pasta in pastas {
-        let mut arquivos: Vec<_> = std::fs::read_dir(&pasta).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
-        arquivos.sort();
-        for arquivo in arquivos {
-            let texto = std::fs::read_to_string(&arquivo).map_err(|e| e.to_string())?;
-            let Json::Lista(casos) = Json::ler(&texto)? else { return Err("vetor invalido".into()) };
+    for pasta in comum::familias_do_motor_oficial()? {
+        for arquivo in listar(&pasta)? {
+            let casos = casos(&arquivo)?;
             let (mut iguais, mut reordenados) = (0, 0);
             let inicio = std::time::Instant::now();
             for caso in &casos {
@@ -41,11 +30,7 @@ fn vetores() -> Result<(), String> {
                     Some(Json::Texto(t)) => t.as_str(),
                     _ => "/api/calculadora/regime-geral",
                 };
-                let entrada = match caso.campo("entrada") {
-                    Some(Json::Texto(t)) if t.starts_with(['{', '[']) => t.clone(),
-                    Some(v) => v.para_texto(),
-                    None => "null".into(),
-                };
+                let entrada = corpo_da_entrada(caso);
                 let resposta = calculadora.executar(rota, &entrada);
                 let status = Json::Num(resposta.status.to_string());
                 let esperado = caso.campo("saida").map(Json::para_texto).unwrap_or_default();
@@ -59,16 +44,19 @@ fn vetores() -> Result<(), String> {
                 } else if mostradas < 10 && arquivo.to_string_lossy().contains(&filtro) {
                     mostradas += 1;
                     let nome = caso.campo("nome").map(Json::para_texto).unwrap_or_default();
-                    let ponto = resposta.corpo.chars().zip(esperado.chars()).take_while(|(a, b)| a == b).count();
-                    let trecho = |s: &str| s.chars().skip(ponto.saturating_sub(60)).take(160).collect::<String>();
-                    println!("{nome} status {}\n  obtido   {}\n  esperado {}", resposta.status, trecho(&resposta.corpo), trecho(&esperado));
+                    println!("{}", divergencia(&nome, resposta.status, &resposta.corpo, &esperado));
                 }
             }
+            conferidos += casos.len();
             falhas += casos.len() - iguais;
             let nome = arquivo.strip_prefix(pasta.parent().unwrap_or(&pasta)).unwrap_or(&arquivo);
             let media = inicio.elapsed().as_micros() / casos.len().max(1) as u128;
-            println!("{}: {iguais}/{} ({media} us por caso, {reordenados} sem ordem nos campos)", nome.display(), casos.len());
+            println!(
+                "{}: {iguais}/{} ({media} us por caso, {reordenados} sem ordem nos campos)",
+                nome.display(),
+                casos.len()
+            );
         }
     }
-    if falhas == 0 { Ok(()) } else { Err(format!("{falhas} divergencias")) }
+    if falhas == 0 && conferidos > 0 { Ok(()) } else { Err(format!("{falhas} divergencias em {conferidos} casos")) }
 }

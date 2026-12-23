@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Xunit.Abstractions;
 
 namespace Bertoluchi.ReformaTributaria.Testes;
 
@@ -52,7 +51,9 @@ public class BaseAlteradaTestes(ITestOutputHelper saida)
                 var esperado = caso.GetProperty("saida").GetRawText();
                 var ponto = esperado.Zip(resposta.Corpo).TakeWhile(p => p.First == p.Second).Count();
                 var de = Math.Max(0, ponto - 80);
-                falhas.Add($"{caso.GetProperty("nome")}: {caso.GetProperty("status")}/{resposta.Status}\n  esperado {Trecho(esperado, de)}\n  obtido   {Trecho(resposta.Corpo, de)}");
+                falhas.Add(
+                    $"{caso.GetProperty("nome")}: {caso.GetProperty("status")}/{resposta.Status}\n"
+                        + $"  esperado {Trecho(esperado, de)}\n  obtido   {Trecho(resposta.Corpo, de)}");
             }
         }
 
@@ -75,7 +76,9 @@ public class BaseAlteradaTestes(ITestOutputHelper saida)
             string.Join(' ', Alterada.Value.AliquotasVigentes(new DateOnly(2026, 8, 1)).Select(a => a.Valor)));
         Assert.Equal(
             "1.20 0.10 0.50",
-            string.Join(' ', Alterada.Value.AliquotasVigentes(new DateOnly(2026, 8, 1), municipio: 4314902).Select(a => a.Valor)));
+            string.Join(
+                ' ',
+                Alterada.Value.AliquotasVigentes(new DateOnly(2026, 8, 1), municipio: 4314902).Select(a => a.Valor)));
         Assert.All(
             Alterada.Value.AliquotasVigentes(new DateOnly(2026, 5, 5), "RS", 4314902),
             a => Assert.Equal(OrigemDaAliquota.Oficial, a.Origem));
@@ -90,7 +93,7 @@ public class BaseAlteradaTestes(ITestOutputHelper saida)
         var erro = Assert.Throws<ErroDeCalculo>(() => Alterada.Value.AliquotasVigentes(
             DateOnly.ParseExact(data, "yyyy-MM-dd", CultureInfo.InvariantCulture), uf, municipio));
         Assert.Equal(500, erro.Status);
-        Assert.StartsWith(inicio, erro.Mensagem, StringComparison.Ordinal);
+        Assert.StartsWith(inicio, erro.Message, StringComparison.Ordinal);
     }
 
     [Fact]

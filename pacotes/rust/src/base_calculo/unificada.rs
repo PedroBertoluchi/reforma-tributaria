@@ -1,9 +1,17 @@
-use super::*;
+use super::{corpo_de, inteiro};
+use crate::Servico;
+use crate::decimal::Decimal;
+use crate::entrada::{Leitura, texto_de};
+use crate::erro::{NULO_DO_JAVA, Resultado};
+use crate::json::Json;
+use crate::saida::numero;
+use crate::tabelas::Base;
+use std::ops::RangeInclusive;
 
 const RG: u8 = 1;
 const IS: u8 = 2;
 const SN: u8 = 4;
-const TOTAL: usize = 15;
+const QUANTIDADE_DE_ELEMENTOS: usize = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Natureza {
@@ -16,7 +24,7 @@ impl Natureza {
         let normalizado: String = texto
             .to_uppercase()
             .chars()
-            .map(|c| match c {
+            .map(|caractere| match caractere {
                 'Á' | 'À' | 'Ã' => 'A',
                 'Ç' => 'C',
                 'É' | 'Ê' => 'E',
@@ -47,23 +55,35 @@ struct Elemento {
     soma: bool,
     bases: u8,
     natureza: Option<Natureza>,
-    anos: (i64, i64),
+    anos: RangeInclusive<i64>,
     documentos: &'static [u64],
 }
 
-const fn soma(nome: &'static str, bases: u8, natureza: Option<Natureza>, inicio: i64, documentos: &'static [u64]) -> Elemento {
-    Elemento { nome, soma: true, bases, natureza, anos: (inicio, 2033), documentos }
+const fn soma(
+    nome: &'static str,
+    bases: u8,
+    natureza: Option<Natureza>,
+    inicio: i64,
+    documentos: &'static [u64],
+) -> Elemento {
+    Elemento { nome, soma: true, bases, natureza, anos: inicio..=2033, documentos }
 }
 
-const fn subtrai(nome: &'static str, bases: u8, natureza: Option<Natureza>, fim: i64, documentos: &'static [u64]) -> Elemento {
-    Elemento { nome, soma: false, bases, natureza, anos: (2026, fim), documentos }
+const fn subtrai(
+    nome: &'static str,
+    bases: u8,
+    natureza: Option<Natureza>,
+    fim: i64,
+    documentos: &'static [u64],
+) -> Elemento {
+    Elemento { nome, soma: false, bases, natureza, anos: 2026..=fim, documentos }
 }
 
 const AMBOS: &[u64] = &[55, 65];
 const NFE: &[u64] = &[55];
 const BEM: Option<Natureza> = Some(Natureza::Bem);
 
-const ELEMENTOS: [Elemento; TOTAL] = [
+const ELEMENTOS: [Elemento; QUANTIDADE_DE_ELEMENTOS] = [
     soma("vProd", RG | IS | SN, None, 2026, AMBOS),
     soma("vFrete", RG | IS | SN, None, 2026, AMBOS),
     soma("vSeg", RG | IS | SN, None, 2026, AMBOS),
@@ -82,8 +102,9 @@ const ELEMENTOS: [Elemento; TOTAL] = [
 ];
 
 #[derive(Debug, Clone, Default)]
-pub struct Componentes([Option<Decimal>; TOTAL]);
+pub(crate) struct Componentes([Option<Decimal>; QUANTIDADE_DE_ELEMENTOS]);
 
+#[derive(Default)]
 pub(crate) struct Bases {
     pub(crate) rg: Decimal,
     pub(crate) is: Decimal,
@@ -91,11 +112,49 @@ pub(crate) struct Bases {
     pub(crate) avisos: Vec<String>,
 }
 
+struct FatoGerador {
+    ano: i64,
+    natureza: Option<Natureza>,
+    documento: u64,
+}
+
+fn motivo_de_descarte(elemento: &Elemento, fato_gerador: &FatoGerador) -> Option<String> {
+    let campo = elemento.nome;
+    let FatoGerador { ano, natureza, documento } = *fato_gerador;
+    if !elemento.anos.contains(&ano) {
+        let (inicio, fim) = (elemento.anos.start(), elemento.anos.end());
+        return Some(format!(
+            "Campo {campo} não compõe as bases para o ano {ano} (vigência {inicio}–{fim}) e foi ignorado no cálculo"
+        ));
+    }
+    if let Some(exigida) = elemento.natureza.filter(|exigida| natureza != Some(*exigida)) {
+        let informada = natureza.map_or(NULO_DO_JAVA, Natureza::nome);
+        return Some(format!(
+            "Campo {campo} não compõe as bases para a natureza {informada} (aplicável apenas a {}) \
+             e foi ignorado no cálculo",
+            exigida.nome()
+        ));
+    }
+    (!elemento.documentos.contains(&documento)).then(|| {
+        format!("Campo {campo} não compõe as bases para o documento modelo {documento} e foi ignorado no cálculo")
+    })
+}
+
+impl Bases {
+    fn compor(&mut self, elemento: &Elemento, valor: &Decimal) {
+        for (marca, total) in [(RG, &mut self.rg), (IS, &mut self.is), (SN, &mut self.sn)] {
+            if elemento.bases & marca != 0 {
+                *total = if elemento.soma { total.mais(valor) } else { total.menos(valor) };
+            }
+        }
+    }
+}
+
 impl Componentes {
-    pub(crate) fn ler(l: &mut Leitura, o: &Json, prefixo: &str) -> R<Self> {
+    pub(crate) fn ler(leitura: &mut Leitura, objeto: &Json, prefixo: &str) -> Resultado<Self> {
         let mut componentes = Self::default();
-        for (e, destino) in ELEMENTOS.iter().zip(&mut componentes.0) {
-            *destino = l.valor(o, e.nome, prefixo, None)?;
+        for (elemento, destino) in ELEMENTOS.iter().zip(&mut componentes.0) {
+            *destino = leitura.valor(objeto, elemento.nome, prefixo, None)?;
         }
         Ok(componentes)
     }
@@ -104,51 +163,45 @@ impl Componentes {
         self.0.iter().any(Option::is_some).then_some(self)
     }
 
-    pub(crate) fn calcular(&self, base: &Base, ano: i64, natureza: Option<Natureza>, documento: Option<u64>) -> R<Bases> {
-        let Some(documento) = documento.filter(|d| AMBOS.contains(d)) else {
-            return Err(campo_invalido(base, "Tipo de documento deve ser 55 (NF-e) ou 65 (NFC-e)"));
+    pub(crate) fn calcular(
+        &self,
+        base: &Base,
+        ano: i64,
+        natureza: Option<Natureza>,
+        documento: Option<u64>,
+    ) -> Resultado<Bases> {
+        let Some(documento) = documento.filter(|modelo| AMBOS.contains(modelo)) else {
+            return Err(base.campo_invalido("Tipo de documento deve ser 55 (NF-e) ou 65 (NFC-e)"));
         };
-        let mut r = Bases { rg: Decimal::default(), is: Decimal::default(), sn: Decimal::default(), avisos: Vec::new() };
-        for (e, valor) in ELEMENTOS.iter().zip(&self.0) {
-            let Some(valor) = valor.as_ref().filter(|v| !v.eh_zero()) else { continue };
-            let (inicio, fim) = e.anos;
-            let campo = e.nome;
-            if !(inicio..=fim).contains(&ano) {
-                r.avisos.push(format!(
-                    "Campo {campo} não compõe as bases para o ano {ano} (vigência {inicio}–{fim}) e foi ignorado no cálculo"
-                ));
-            } else if let Some(exigida) = e.natureza.filter(|n| natureza != Some(*n)) {
-                let informada = natureza.map_or("null", Natureza::nome);
-                r.avisos.push(format!(
-                    "Campo {campo} não compõe as bases para a natureza {informada} (aplicável apenas a {}) e foi ignorado no cálculo",
-                    exigida.nome()
-                ));
-            } else if !e.documentos.contains(&documento) {
-                r.avisos.push(format!("Campo {campo} não compõe as bases para o documento modelo {documento} e foi ignorado no cálculo"));
-            } else {
-                for (bit, total) in [(RG, &mut r.rg), (IS, &mut r.is), (SN, &mut r.sn)] {
-                    if e.bases & bit != 0 {
-                        *total = if e.soma { total.mais(valor) } else { total.menos(valor) };
-                    }
-                }
+        let fato_gerador = FatoGerador { ano, natureza, documento };
+        let mut bases = Bases::default();
+        for (elemento, valor) in ELEMENTOS.iter().zip(&self.0) {
+            let Some(valor) = valor.as_ref().filter(|informado| !informado.eh_zero()) else { continue };
+            match motivo_de_descarte(elemento, &fato_gerador) {
+                Some(aviso) => bases.avisos.push(aviso),
+                None => bases.compor(elemento, valor),
             }
         }
-        Ok(r)
+        Ok(bases)
     }
 }
 
-pub(super) fn rota(base: &Base, corpo: &str) -> R<Json> {
-    let o = corpo_de(corpo, "BaseCalculoUnificadaInput", "BaseCalculoUnificadaOutput", "calcularBaseUnificada")?;
-    let mut l = Leitura::default();
-    let ano = inteiro(&o, "anoFatoGerador")?;
-    l.obrigatorio(&ano, "anoFatoGerador");
-    let documento = inteiro(&o, "tipoDocumento")?;
-    l.obrigatorio(&documento, "tipoDocumento");
-    let natureza = l.texto(&o, "natureza")?.as_deref().and_then(Natureza::ler);
-    l.obrigatorio(&natureza, "natureza");
-    let componentes = Componentes::ler(&mut l, &o, "componentes.")?;
-    l.concluir()?;
-    let documento = documento.and_then(|d| u64::try_from(d).ok());
+pub(super) const SERVICO: Servico = Servico {
+    ler: |corpo| corpo_de(corpo, "BaseCalculoUnificadaInput", "BaseCalculoUnificadaOutput", "calcularBaseUnificada"),
+    calcular,
+};
+
+fn calcular(base: &Base, objeto: &Json) -> Resultado<Json> {
+    let mut leitura = Leitura::default();
+    let ano = inteiro(objeto, "anoFatoGerador")?;
+    leitura.obrigatorio(&ano, "anoFatoGerador");
+    let documento = inteiro(objeto, "tipoDocumento")?;
+    leitura.obrigatorio(&documento, "tipoDocumento");
+    let natureza = texto_de(objeto, "natureza")?.as_deref().and_then(Natureza::ler);
+    leitura.obrigatorio(&natureza, "natureza");
+    let componentes = Componentes::ler(&mut leitura, objeto, "componentes.")?;
+    leitura.concluir()?;
+    let documento = documento.and_then(|modelo| u64::try_from(modelo).ok());
     let mut bases = componentes.calcular(base, ano.unwrap_or_default(), natureza, documento)?;
     bases.avisos.sort();
     Ok(Json::Obj(vec![

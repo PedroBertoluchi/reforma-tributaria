@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
-using Xunit.Abstractions;
 
 namespace Bertoluchi.ReformaTributaria.Testes;
 
@@ -10,51 +9,51 @@ public class TiposTestes(ITestOutputHelper saida)
 {
     private static JsonNode? SemNulos(JsonNode? no) => no switch
     {
-        JsonObject o => new JsonObject(o.Where(p => p.Value is not null)
+        JsonObject objeto => new JsonObject(objeto.Where(p => p.Value is not null)
             .OrderBy(p => p.Key, StringComparer.Ordinal)
             .Select(p => KeyValuePair.Create(p.Key, SemNulos(p.Value)))),
-        JsonArray a => new JsonArray([.. a.Select(SemNulos)]),
+        JsonArray lista => new JsonArray([.. lista.Select(SemNulos)]),
         null => null,
         _ => no.DeepClone(),
     };
 
     private static string Normal(string json) => SemNulos(JsonNode.Parse(json))!.ToJsonString();
 
-    private static object? Chamar(Calculadora c, string rota, string corpo, out JsonTypeInfo tipo)
+    private static object? Chamar(Calculadora calculadora, string rota, string corpo, out JsonTypeInfo tipo)
     {
-        var t = ContextoTipado.Oficial;
+        var tipos = ContextoTipado.Oficial;
         const string baseDeCalculo = "/api/calculadora/base-calculo/";
         const string simples = "/api/calculadora/observabilidade/simples-nacional";
         T Ler<T>(JsonTypeInfo<T> info) => JsonSerializer.Deserialize(corpo, info) ?? throw new JsonException();
         switch (rota)
         {
             case "/api/calculadora/regime-geral":
-                tipo = t.Roc;
-                return c.Calcular(Ler(t.Operacao));
+                tipo = tipos.Roc;
+                return calculadora.Calcular(Ler(tipos.Operacao));
             case "/api/calculadora/observabilidade/regime-geral":
-                tipo = t.Observacao;
-                return c.Observar(Ler(t.Operacao));
+                tipo = tipos.Observacao;
+                return calculadora.Observar(Ler(tipos.Operacao));
             case "/api/calculadora/pedagio":
-                tipo = t.PedagioCalculado;
-                return c.CalcularPedagio(Ler(t.OperacaoDePedagio));
+                tipo = tipos.PedagioCalculado;
+                return calculadora.CalcularPedagio(Ler(tipos.OperacaoDePedagio));
             case baseDeCalculo + "base-calculo-unificada":
-                tipo = t.BaseUnificadaCalculada;
-                return c.CalcularBase(Ler(t.EntradaBaseUnificada));
+                tipo = tipos.BaseUnificadaCalculada;
+                return calculadora.CalcularBase(Ler(tipos.EntradaBaseUnificada));
             case baseDeCalculo + "base-calculo-unificada-nfse":
-                tipo = t.BaseNfseCalculada;
-                return c.CalcularBase(Ler(t.EntradaBaseNfse));
+                tipo = tipos.BaseNfseCalculada;
+                return calculadora.CalcularBase(Ler(tipos.EntradaBaseNfse));
             case baseDeCalculo + "cbs-ibs-mercadorias":
-                tipo = t.BaseMercadoriaCalculada;
-                return c.CalcularBase(Ler(t.EntradaBaseCbsIbsMercadorias));
+                tipo = tipos.BaseMercadoriaCalculada;
+                return calculadora.CalcularBase(Ler(tipos.EntradaBaseCbsIbsMercadorias));
             case baseDeCalculo + "is-mercadorias":
-                tipo = t.BaseMercadoriaCalculada;
-                return c.CalcularBase(Ler(t.EntradaBaseSeletivoMercadorias));
+                tipo = tipos.BaseMercadoriaCalculada;
+                return calculadora.CalcularBase(Ler(tipos.EntradaBaseSeletivoMercadorias));
             case simples:
-                tipo = t.SimplesCalculado;
-                return c.CalcularSimplesNacional(Ler(t.OperacaoDoSimples));
+                tipo = tipos.SimplesCalculado;
+                return calculadora.CalcularSimplesNacional(Ler(tipos.OperacaoDoSimples));
             default:
-                tipo = t.SimplesCalculado;
-                return c.CalcularSimplesNacional(Ler(t.OperacaoDoSimples), Apuracao.NaoAssistida);
+                tipo = tipos.SimplesCalculado;
+                return calculadora.CalcularSimplesNacional(Ler(tipos.OperacaoDoSimples), Apuracao.NaoAssistida);
         }
     }
 
@@ -68,24 +67,30 @@ public class TiposTestes(ITestOutputHelper saida)
     {
         var calculadora = new Calculadora();
         var falhas = new List<string>();
+        var rotas = new HashSet<string>(StringComparer.Ordinal);
+        var rotasLidas = new HashSet<string>(StringComparer.Ordinal);
         int saidas = 0, entradas = 0, foraDoTipo = 0, recusas = 0;
         foreach (var arquivo in Directory.GetFiles(Path.Combine(Conformidade.Pasta, familia), "*.json"))
         {
             using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
             foreach (var caso in documento.RootElement.EnumerateArray())
             {
-                var rota = caso.TryGetProperty("caminho", out var c) ? c.GetString()! : "/api/calculadora/" + familia;
+                var rota = caso.TryGetProperty("caminho", out var caminho)
+                    ? caminho.GetString()!
+                    : "/api/calculadora/" + familia;
                 var corpo = Conformidade.Corpo(caso.GetProperty("entrada"));
                 var resposta = calculadora.Executar(rota, corpo);
+                rotas.Add(rota);
                 try
                 {
-                    var tipavel = corpo.Replace("\"NCM\":", "\"ncm\":", StringComparison.Ordinal).Replace("\"NBS\":", "\"nbs\":", StringComparison.Ordinal);
-                    var obtido = Chamar(calculadora, rota, tipavel, out var tipo);
+                    var obtido = Chamar(calculadora, rota, corpo, out var tipo);
+                    rotasLidas.Add(rota);
                     entradas++;
                     var texto = JsonSerializer.Serialize(obtido, tipo);
                     if (resposta.Status != 200 || Normal(texto) != Normal(resposta.Corpo))
                     {
-                        falhas.Add($"{caso.GetProperty("nome")}: entrada {resposta.Status} {Diferenca(Normal(resposta.Corpo), Normal(texto))} {corpo}");
+                        var diferenca = Diferenca(Normal(resposta.Corpo), Normal(texto));
+                        falhas.Add($"{caso.GetProperty("nome")}: entrada {resposta.Status} {diferenca} {corpo}");
                     }
                 }
                 catch (JsonException)
@@ -97,7 +102,8 @@ public class TiposTestes(ITestOutputHelper saida)
                     recusas++;
                     if (erro.Status != resposta.Status)
                     {
-                        falhas.Add($"{caso.GetProperty("nome")}: status {resposta.Status} tipado {erro.Status} {erro.Mensagem}");
+                        var nome = caso.GetProperty("nome");
+                        falhas.Add($"{nome}: status {resposta.Status} tipado {erro.Status} {erro.Message}");
                     }
                 }
 
@@ -111,35 +117,41 @@ public class TiposTestes(ITestOutputHelper saida)
 
         saida.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            $"{familia}: {saidas} saídas relidas, {entradas} entradas tipadas, {recusas} recusas, {foraDoTipo} fora do tipo, {falhas.Count} falhas"));
+            $"{familia}: {saidas} saídas relidas, {entradas} entradas tipadas, {recusas} recusas, "
+                + $"{foraDoTipo} fora do tipo, {falhas.Count} falhas"));
+        Assert.NotEmpty(rotas);
+        Assert.Subset(rotasLidas, rotas);
         Assert.True(falhas.Count == 0, string.Join('\n', falhas.Take(10)));
     }
 
     private static string Curto(string texto) => texto.Length > 400 ? texto[..400] : texto;
 
-    private static string Diferenca(string a, string b)
+    private static string Diferenca(string esperado, string obtido)
     {
-        var de = Math.Max(0, a.Zip(b).TakeWhile(p => p.First == p.Second).Count() - 100);
-        return $"\n  A {Curto(a[Math.Min(de, a.Length)..])}\n  B {Curto(b[Math.Min(de, b.Length)..])}\n  ";
+        var de = Math.Max(0, esperado.Zip(obtido).TakeWhile(p => p.First == p.Second).Count() - 100);
+        var daResposta = Curto(esperado[Math.Min(de, esperado.Length)..]);
+        return $"\n  A {daResposta}\n  B {Curto(obtido[Math.Min(de, obtido.Length)..])}\n  ";
     }
 
     private static void Chamar200(RespostaDeServico resposta, string rota, JsonElement caso, List<string> falhas)
     {
-        var t = ContextoTipado.Oficial;
+        var tipos = ContextoTipado.Oficial;
         JsonTypeInfo tipo = rota switch
         {
-            "/api/calculadora/regime-geral" => t.Roc,
-            "/api/calculadora/observabilidade/regime-geral" => t.Observacao,
-            "/api/calculadora/pedagio" => t.PedagioCalculado,
-            "/api/calculadora/base-calculo/base-calculo-unificada" => t.BaseUnificadaCalculada,
-            "/api/calculadora/base-calculo/base-calculo-unificada-nfse" => t.BaseNfseCalculada,
-            _ when rota.Contains("mercadorias", StringComparison.Ordinal) => t.BaseMercadoriaCalculada,
-            _ => t.SimplesCalculado,
+            "/api/calculadora/regime-geral" => tipos.Roc,
+            "/api/calculadora/observabilidade/regime-geral" => tipos.Observacao,
+            "/api/calculadora/pedagio" => tipos.PedagioCalculado,
+            "/api/calculadora/base-calculo/base-calculo-unificada" => tipos.BaseUnificadaCalculada,
+            "/api/calculadora/base-calculo/base-calculo-unificada-nfse" => tipos.BaseNfseCalculada,
+            _ when rota.Contains("mercadorias", StringComparison.Ordinal) => tipos.BaseMercadoriaCalculada,
+            _ => tipos.SimplesCalculado,
         };
-        var relido = JsonSerializer.Serialize(JsonSerializer.Deserialize(resposta.Corpo, tipo), tipo);
+        var lido = JsonSerializer.Deserialize(resposta.Corpo, tipo);
+        var relido = JsonSerializer.Serialize(lido, tipo);
         if (Normal(relido) != Normal(resposta.Corpo))
         {
-            falhas.Add($"{caso.GetProperty("nome")}: saída\n  {Curto(Normal(resposta.Corpo))}\n  {Curto(Normal(relido))}");
+            var nome = caso.GetProperty("nome");
+            falhas.Add($"{nome}: saída\n  {Curto(Normal(resposta.Corpo))}\n  {Curto(Normal(relido))}");
         }
     }
 
@@ -157,7 +169,10 @@ public class TiposTestes(ITestOutputHelper saida)
         }));
         var direto = new Calculadora().Executar(
             "/api/calculadora/regime-geral",
-            """{"id":"1","versao":"1.0.0","municipio":4314902,"uf":"RS","dhFatoGerador":"2026-05-05T10:00:00-03:00","itens":[{"numero":1,"cst":"000","cClassTrib":"999999","baseCalculo":100}]}""");
+            """
+            {"id":"1","versao":"1.0.0","municipio":4314902,"uf":"RS","dhFatoGerador":"2026-05-05T10:00:00-03:00",
+             "itens":[{"numero":1,"cst":"000","cClassTrib":"999999","baseCalculo":100}]}
+            """);
         Assert.Equal(direto.Status, erro.Status);
         Assert.NotEmpty(erro.Titulo);
         Assert.Equal("REG-005", erro.Codigo);
@@ -176,16 +191,72 @@ public class TiposTestes(ITestOutputHelper saida)
     [Fact]
     public void Simples_aceita_mais_de_mil_itens()
     {
-        var itens = string.Join(',', Enumerable.Range(1, 1500).Select(i => string.Create(CultureInfo.InvariantCulture, $$"""{"numero":{{i}}}""")));
+        var numeros = Enumerable.Range(1, 1500);
+        var itens = string.Join(
+            ',', numeros.Select(i => string.Create(CultureInfo.InvariantCulture, $$"""{"numero":{{i}}}""")));
         var resposta = new Calculadora().Executar(
-            "/api/calculadora/observabilidade/simples-nacional", $$"""{"data":"2027-01-10","itens":[{{itens}}]}""");
+            "/api/calculadora/observabilidade/simples-nacional",
+            $$"""{"data":"2027-01-10","itens":[{{itens}}]}""");
         Assert.DoesNotContain("acima do limite", resposta.Corpo, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("""{"NCM":"22030000","NBS":"101011100"}""", "22030000", "101011100")]
+    [InlineData("""{"ncm":"1","NCM":"2","NBS":"3","nbs":"4"}""", "2", "4")]
+    [InlineData("""{"NCM":"2","ncm":"1","nbs":"4","NBS":"3"}""", "1", "3")]
+    [InlineData("""{"ncm":"1","NCM":null}""", null, null)]
+    public void Item_do_simples_le_a_nomenclatura_em_maiusculas(string json, string? ncm, string? nbs)
+    {
+        var item = JsonSerializer.Deserialize<ItemDoSimples>(json)!;
+
+        Assert.Equal((ncm, nbs), (item.Ncm, item.Nbs));
+    }
+
+    [Fact]
+    public void Item_do_simples_respeita_as_opcoes_de_quem_le()
+    {
+        var item = JsonSerializer.Deserialize<ItemDoSimples>(
+            """{"Numero":"7","NCM":"22030000","BaseCalculo":10.50}""", JsonSerializerOptions.Web)!;
+
+        Assert.Equal((7L, "22030000", "10.50"), (item.Numero, item.Ncm, item.BaseCalculo.ToString()));
+    }
+
+    [Fact]
+    public void Item_do_simples_vai_e_volta_com_os_nomes_do_servico()
+    {
+        var item = new ItemDoSimples
+        {
+            Numero = 1,
+            CAtivSN = "01",
+            CClassTrib = "000001",
+            BaseCalculo = 10.50m,
+            Ncm = "22030000",
+            PIBSSN = 1.25m,
+            TribISSQN = 1,
+        };
+
+        var texto = JsonSerializer.Serialize(item);
+
+        const string esperado = """
+            {"numero":1,"cAtivSN":"01","cClassTrib":"000001","baseCalculo":"10.50","valorImpostoSeletivo":null,
+            "ncm":"22030000","nbs":null,"pIBSSN":"1.25","pCBSSN":null,"tribISSQN":1,"tpRetISSQN":null,"tpBM":null}
+            """;
+        Assert.Equal(esperado.ReplaceLineEndings(""), texto);
+        Assert.Equal(item, JsonSerializer.Deserialize<ItemDoSimples>(texto));
+    }
+
+    [Theory]
+    [InlineData("""{"ncm":22030000}""")]
+    [InlineData("""{"numero":1.5}""")]
+    [InlineData("""{"baseCalculo":true}""")]
+    [InlineData("[]")]
+    public void Item_do_simples_fora_do_tipo_gera_erro_de_json(string json) =>
+        Assert.ThrowsAny<JsonException>(() => JsonSerializer.Deserialize<ItemDoSimples>(json));
 
     [Fact]
     public void Versao_informa_os_dois_motores()
     {
-        var versao = new Calculadora().Versao();
+        var versao = Calculadora.VersaoEmbutida;
         Assert.NotEmpty(versao.Motor);
         Assert.NotEmpty(versao.MotorSimples);
     }

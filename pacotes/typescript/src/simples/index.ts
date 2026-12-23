@@ -1,29 +1,34 @@
-import { Calculadora as CalculadoraBase, type Resposta, type Rota } from "../calculadora.js";
-import { RecusaSimples, ROTAS_SIMPLES } from "./rota.js";
+import { Calculadora as CalculadoraBase } from "../calculadora.js";
+import { erroCampo } from "../nucleo/erros.js";
+import type { Rota } from "../nucleo/rota.js";
+import { ROTAS_SIMPLES } from "./rota.js";
 import type { Apuracao, OperacaoSimples, OperacaoSimplesNaoAssistida, SaidaSimples } from "./tipos.js";
 
-const ROTAS: Record<string, Rota> = ROTAS_SIMPLES;
+export * from "../index.js";
 
 export class Calculadora extends CalculadoraBase {
-  override executar(rota: string, corpoJson: string): Resposta {
-    const r = super.executar(rota, corpoJson);
-    if (!(r.corpo instanceof RecusaSimples)) return r;
-    const nome = rota.replace(/^\/?(api\/)?(calculadora\/)?/, "");
-    return { status: 422, corpo: r.corpo.corpo(`/api/calculadora/${nome}`) };
-  }
-
+  /**
+   * Calcula IBS e CBS do Simples Nacional. Na apuração `assistida` o item informa as alíquotas;
+   * na `naoAssistida` elas vêm de `aliquotasEfetivas`.
+   * @throws {ErroDeItens}
+   * @throws {ErroDeCalculo}
+   */
   calcularSimplesNacional(entrada: OperacaoSimples, apuracao?: "assistida"): SaidaSimples;
   calcularSimplesNacional(entrada: OperacaoSimplesNaoAssistida, apuracao: "naoAssistida"): SaidaSimples;
-  calcularSimplesNacional(entrada: OperacaoSimples | OperacaoSimplesNaoAssistida, apuracao: Apuracao = "assistida"): SaidaSimples {
-    const rota = "observabilidade/simples-nacional" + (apuracao === "naoAssistida" ? "/nao-assistido" : "");
-    return this.exigir(rota, entrada) as SaidaSimples;
+  calcularSimplesNacional(
+    entrada: OperacaoSimples | OperacaoSimplesNaoAssistida,
+    apuracao: Apuracao = "assistida",
+  ): SaidaSimples {
+    if (apuracao !== "assistida" && apuracao !== "naoAssistida") {
+      throw erroCampo(`Apuração desconhecida: ${String(apuracao).slice(0, 40)}`);
+    }
+    const sufixo = apuracao === "naoAssistida" ? "/nao-assistido" : "";
+    return this.exigir(`observabilidade/simples-nacional${sufixo}`, entrada) as SaidaSimples;
   }
 
   protected override rota(nome: string): Rota | undefined {
-    return Object.hasOwn(ROTAS, nome) ? ROTAS[nome] : super.rota(nome);
+    return Object.hasOwn(ROTAS_SIMPLES, nome) ? ROTAS_SIMPLES[nome] : super.rota(nome);
   }
 }
 
-export { ErroDeCalculo } from "../nucleo/erros.js";
-export { ErroDeItens } from "../observabilidade/erros.js";
 export type * from "./tipos.js";

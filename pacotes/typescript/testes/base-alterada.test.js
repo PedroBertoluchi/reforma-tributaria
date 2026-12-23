@@ -38,7 +38,9 @@ test("base-alterada/casos.json", (t) => {
     const b = JSON.stringify(r.corpo);
     let k = 0;
     while (a[k] === b[k]) k++;
-    t.diagnostic(`${caso.nome} | ${caso.status}/${r.status} | oficial ${a.slice(Math.max(0, k - 60), k + 90)} | motor ${b.slice(Math.max(0, k - 60), k + 90)}`);
+    t.diagnostic(
+      `${caso.nome} | ${caso.status}/${r.status} | oficial ${a.slice(Math.max(0, k - 60), k + 90)} | motor ${b.slice(Math.max(0, k - 60), k + 90)}`,
+    );
   }
   assert.equal(erradas.length, 0, `${erradas.length} divergências`);
 });

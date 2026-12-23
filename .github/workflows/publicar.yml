@@ -14,21 +14,32 @@ concurrency:
 
 jobs:
   empacotar:
-    runs-on: ubuntu-24.04
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Exigir a conferência deste commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ferramentas/exigir-conferencia.sh "$GITHUB_SHA"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
       - id: versao
         run: |
           set -euo pipefail
@@ -38,14 +49,18 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: mkdir pacote
-      - run: npm pack --workspace pacotes/typescript --workspace pacotes/componente --workspace pacotes/react --pack-destination pacote
       - run: |
-          dotnet pack pacotes/dotnet/src/Bertoluchi.ReformaTributaria --configuration Release --output pacote -p:ContinuousIntegrationBuild=true
-          dotnet pack pacotes/dotnet/src/Bertoluchi.ReformaTributaria.Blazor --configuration Release --output pacote -p:ContinuousIntegrationBuild=true
+          npm pack --pack-destination pacote \
+            --workspace pacotes/typescript --workspace pacotes/componente --workspace pacotes/react
+      - run: |
+          for projeto in Bertoluchi.ReformaTributaria Bertoluchi.ReformaTributaria.Blazor; do
+            dotnet pack "pacotes/dotnet/src/$projeto" --configuration Release --output pacote \
+              -p:ContinuousIntegrationBuild=true
+          done
       - run: |
           cargo package --locked --manifest-path pacotes/rust/Cargo.toml
           cp pacotes/rust/target/package/*.crate pacote/
-      - name: Reprovar pacote sem a licença da Receita
+      - name: Conferir a licença dentro dos pacotes
         run: bash ferramentas/conferir-licenca.sh pacote
       - run: cd pacote && sha256sum * > SOMAS.txt && cat SOMAS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -57,7 +72,7 @@ jobs:
 
   versao-no-github:
     needs: empacotar
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: write
@@ -68,10 +83,8 @@ jobs:
         with:
           name: pacote
           path: pacote
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: pacote/*
-      - env:
+      - id: release
+        env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSAO: v${{ needs.empacotar.outputs.versao }}
@@ -79,30 +92,57 @@ jobs:
           if gh release view "$VERSAO" > /dev/null 2>&1; then
             echo "$VERSAO já publicada"
           else
-            gh release create "$VERSAO" pacote/* --target "$GITHUB_SHA" --title "$VERSAO" --generate-notes
+            echo "falta=sim" >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.release.outputs.falta == 'sim'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: pacote/*
+      - if: steps.release.outputs.falta == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: v${{ needs.empacotar.outputs.versao }}
+        run: gh release create "$VERSAO" pacote/* --target "$GITHUB_SHA" --title "$VERSAO" --generate-notes
+
+  demonstracao:
+    name: Atualizar a demonstração
+    needs: versao-no-github
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/paginas.yml
 
   npm:
     needs: [empacotar, versao-no-github]
     if: vars.PUBLICAR_NPM == 'sim'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     environment: npm
     permissions:
+      contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pacote
-          path: pacote
+      - name: Baixar os pacotes da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: v${{ needs.empacotar.outputs.versao }}
+        run: gh release download "$VERSAO" --pattern '*.tgz' --dir pacote
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - env:
           VERSAO: ${{ needs.empacotar.outputs.versao }}
         run: |
           for nome in reforma-tributaria reforma-tributaria-componente reforma-tributaria-react; do
-            npm publish "./pacote/bertoluchi-$nome-$VERSAO.tgz" --access public --provenance
+            if [ "$(npm view "@bertoluchi/$nome@$VERSAO" version 2>/dev/null)" = "$VERSAO" ]; then
+              echo "$nome $VERSAO já está no registro"
+            else
+              npm publish "./pacote/bertoluchi-$nome-$VERSAO.tgz" --access public --provenance
+            fi
           done

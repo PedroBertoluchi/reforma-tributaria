@@ -16,12 +16,38 @@ public class Unidade
         Assert.Equal(esperado, DecimalExato.Ler(valor).ComEscala(casas).ToString());
 
     [Theory]
+    [InlineData("1.0", "1.00")]
+    [InlineData("0.00", "0")]
+    [InlineData("0E+3", "0.000")]
+    [InlineData("-2.50", "-2.5")]
+    [InlineData("-1E+2", "-100.0")]
+    public void Igualdade_e_pelo_valor(string um, string outro)
+    {
+        var (esquerda, direita) = (DecimalExato.Ler(um), DecimalExato.Ler(outro));
+
+        Assert.True(esquerda == direita);
+        Assert.False(esquerda != direita);
+        Assert.Equal(esquerda.GetHashCode(), direita.GetHashCode());
+        Assert.Single(new HashSet<DecimalExato> { esquerda, direita });
+    }
+
+    [Fact]
+    public void Igualdade_com_inteiro_e_decimal_ignora_as_casas()
+    {
+        var (zero, nove) = (DecimalExato.Ler("0.00"), DecimalExato.Ler("9.00"));
+
+        Assert.True(zero == 0);
+        Assert.True(nove == 9m);
+        Assert.Equal("9.00", nove.ToString());
+    }
+
+    [Theory]
     [InlineData("1", "3", "0.3333333333333333333333333333333333")]
     [InlineData("-2", "3", "-0.6666666666666666666666666666666667")]
     [InlineData("1.00", "4", "0.25")]
     [InlineData("100", "1", "100")]
-    public void Divide_com_34_digitos(string a, string b, string esperado) =>
-        Assert.Equal(esperado, (DecimalExato.Ler(a) / DecimalExato.Ler(b)).ToString());
+    public void Divide_com_34_digitos(string dividendo, string divisor, string esperado) =>
+        Assert.Equal(esperado, (DecimalExato.Ler(dividendo) / DecimalExato.Ler(divisor)).ToString());
 
     [Theory]
     [InlineData("954.50", "954.50")]
@@ -58,7 +84,9 @@ public class Unidade
         var resposta = new Calculadora().Executar(rota, "{}");
         Assert.Equal(404, resposta.Status);
         Assert.Equal(
-            $"{{\"detail\":\"Rota não encontrada: {nome}\",\"instance\":\"/api/calculadora/{nome}\",\"status\":404,\"title\":\"Rota não encontrada\",\"type\":\"http://localhost/errors/erro-de-sistema-nao-previsto\"}}",
+            $"{{\"detail\":\"Rota não encontrada: {nome}\",\"instance\":\"/api/calculadora/{nome}\","
+                + "\"status\":404,\"title\":\"Rota não encontrada\","
+                + "\"type\":\"http://localhost/errors/erro-de-sistema-nao-previsto\"}",
             resposta.Corpo);
     }
 
@@ -79,7 +107,8 @@ public class Unidade
         var profundo = "{\"a\":" + new string('[', 100_000) + new string(']', 100_000) + "}";
         var numero = "{\"vProd\":" + new string('9', 10_000) + "}";
         var grande = "{\"a\":\"" + new string('x', 5_000_000) + "\"}";
-        Assert.All(new[] { profundo, numero, grande }, c => Assert.Equal(400, calculadora.Executar(Unificada, c).Status));
+        string[] hostis = [profundo, numero, grande];
+        Assert.All(hostis, c => Assert.Equal(400, calculadora.Executar(Unificada, c).Status));
     }
 
     [Fact]

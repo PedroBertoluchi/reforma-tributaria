@@ -25,7 +25,7 @@ public sealed record SimplesCalculado
 /// <summary>Dados da operação do Simples Nacional.</summary>
 public sealed record OperacaoDoSimplesCalculada
 {
-    /// <summary>Data.</summary>
+    /// <summary>Data do fato gerador usada na apuração.</summary>
     [JsonPropertyName("data")]
     public string? Data { get; init; }
 
@@ -57,7 +57,7 @@ public sealed record OperacaoDoSimplesCalculada
     [JsonPropertyName("tpEnteGov")]
     public string? TpEnteGov { get; init; }
 
-    /// <summary>Regime de apuração.</summary>
+    /// <summary>Código do regime de apuração em que o contribuinte foi enquadrado; só na NFS-e.</summary>
     [JsonPropertyName("regimeApuracao")]
     public string? RegimeApuracao { get; init; }
 }
@@ -65,19 +65,20 @@ public sealed record OperacaoDoSimplesCalculada
 /// <summary>Resolução das alíquotas no modo não assistido.</summary>
 public sealed record ResolucaoDasAliquotas
 {
-    /// <summary>Fator R.</summary>
+    /// <summary>Fator "r" usado para escolher entre o Anexo III e o V.</summary>
     [JsonPropertyName("fatorR")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public bool? FatorR { get; init; }
 
     /// <summary>Impedimento por sublimite.</summary>
     [JsonPropertyName("indSublimite")]
     public bool IndSublimite { get; init; }
 
-    /// <summary>Itens.</summary>
+    /// <summary>Resultado de cada item.</summary>
     [JsonPropertyName("itens")]
     public IReadOnlyList<ResolucaoDoItem> Itens { get; init; } = [];
 
-    /// <summary>Avisos.</summary>
+    /// <summary>Divergências entre o regime informado e a linha de alíquotas, que não impedem o cálculo.</summary>
     [JsonPropertyName("avisos")]
     public IReadOnlyList<string> Avisos { get; init; } = [];
 }
@@ -87,37 +88,46 @@ public sealed record ResolucaoDoItem
 {
     /// <summary>Número do item.</summary>
     [JsonPropertyName("numero")]
-    public long Numero { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public long? Numero { get; init; }
 
     /// <summary>Atividade.</summary>
     [JsonPropertyName("cAtivSN")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? CAtivSN { get; init; }
 
-    /// <summary>Anexo aplicado.</summary>
+    /// <summary>Anexo do Simples Nacional de onde saiu a alíquota do item.</summary>
     [JsonPropertyName("anexoAplicado")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? AnexoAplicado { get; init; }
 
-    /// <summary>Tipo de alíquota.</summary>
+    /// <summary>Como a alíquota foi escolhida em relação à redistribuição do ISS.</summary>
     [JsonPropertyName("tipoAliquota")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? TipoAliquota { get; init; }
 
     /// <summary>Regra aplicada.</summary>
     [JsonPropertyName("regraAliquota")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public string? RegraAliquota { get; init; }
 
     /// <summary>Alíquota do IBS.</summary>
     [JsonPropertyName("pIBSSN")]
-    public string? PIBSSN { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PIBSSN { get; init; }
 
     /// <summary>Alíquota da CBS.</summary>
     [JsonPropertyName("pCBSSN")]
-    public string? PCBSSN { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PCBSSN { get; init; }
 
-    /// <summary>Motivo.</summary>
+    /// <summary>Por que a alíquota do item foi ou não resolvida.</summary>
     [JsonPropertyName("motivo")]
     public string Motivo { get; init; } = "";
 
-    /// <summary>Avisos.</summary>
+    /// <summary>Ressalvas do item que não impedem o cálculo.</summary>
     [JsonPropertyName("avisos")]
     public IReadOnlyList<string> Avisos { get; init; } = [];
 }
@@ -129,11 +139,11 @@ public sealed record ObjetoDoSimples
     [JsonPropertyName("nObj")]
     public long NObj { get; init; }
 
-    /// <summary>Estado do item.</summary>
+    /// <summary>Indica se o item foi calculado ou por que não foi.</summary>
     [JsonPropertyName("estadoItem")]
-    public string EstadoItem { get; init; } = "";
+    public EstadoDoItem EstadoItem { get; init; }
 
-    /// <summary>Motivo do estado.</summary>
+    /// <summary>Motivo de o item não ter sido calculado.</summary>
     [JsonPropertyName("motivoEstado")]
     public MotivoDoEstado? MotivoEstado { get; init; }
 
@@ -149,11 +159,11 @@ public sealed record ObjetoDoSimples
 /// <summary>Motivo do estado do item.</summary>
 public sealed record MotivoDoEstado
 {
-    /// <summary>Código.</summary>
+    /// <summary>Código do motivo, como CATIVSN_AUSENTE.</summary>
     [JsonPropertyName("codigo")]
     public string Codigo { get; init; } = "";
 
-    /// <summary>Descrição.</summary>
+    /// <summary>Explicação do motivo, por extenso.</summary>
     [JsonPropertyName("descricao")]
     public string Descricao { get; init; } = "";
 }
@@ -163,7 +173,8 @@ public sealed record TributosDoSimples
 {
     /// <summary>Receita bruta do item.</summary>
     [JsonPropertyName("vRBSNitem")]
-    public string VRBSNitem { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VRBSNitem { get; init; }
 
     /// <summary>Tipo de receita.</summary>
     [JsonPropertyName("tpRBSN")]
@@ -175,41 +186,49 @@ public sealed record TributosDoSimples
 
     /// <summary>Base de cálculo.</summary>
     [JsonPropertyName("vBC")]
-    public string? VBC { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VBC { get; init; }
 
     /// <summary>Alíquota do IBS.</summary>
     [JsonPropertyName("pIBSSN")]
-    public string? PIBSSN { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PIBSSN { get; init; }
 
     /// <summary>Valor do IBS.</summary>
     [JsonPropertyName("vIBSSN")]
-    public string? VIBSSN { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VIBSSN { get; init; }
 
     /// <summary>IBS pendente ou suspenso.</summary>
     [JsonPropertyName("vIBSPendSusp")]
-    public string? VIBSPendSusp { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VIBSPendSusp { get; init; }
 
     /// <summary>Alíquota da CBS.</summary>
     [JsonPropertyName("pCBSSN")]
-    public string? PCBSSN { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PCBSSN { get; init; }
 
     /// <summary>Valor da CBS.</summary>
     [JsonPropertyName("vCBSSN")]
-    public string? VCBSSN { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VCBSSN { get; init; }
 
     /// <summary>CBS pendente ou suspensa.</summary>
     [JsonPropertyName("vCBSPendSusp")]
-    public string? VCBSPendSusp { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VCBSPendSusp { get; init; }
 
     /// <summary>Imposto Seletivo.</summary>
     [JsonPropertyName("IS")]
     public SeletivoDoSimples? IS { get; init; }
 
-    /// <summary>Total do item.</summary>
+    /// <summary>Soma dos tributos do item.</summary>
     [JsonPropertyName("totalItem")]
-    public string? TotalItem { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? TotalItem { get; init; }
 
-    /// <summary>Memória de cálculo.</summary>
+    /// <summary>Demonstração, por extenso, de como os tributos do item foram apurados.</summary>
     [JsonPropertyName("memoriaCalculo")]
     public MemoriaDoSimples? MemoriaCalculo { get; init; }
 }
@@ -217,19 +236,20 @@ public sealed record TributosDoSimples
 /// <summary>Imposto Seletivo informado no item.</summary>
 public sealed record SeletivoDoSimples
 {
-    /// <summary>Valor.</summary>
+    /// <summary>Valor devido do tributo no item.</summary>
     [JsonPropertyName("valor")]
-    public string Valor { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato Valor { get; init; }
 }
 
 /// <summary>Memória de cálculo do Simples Nacional.</summary>
 public sealed record MemoriaDoSimples
 {
-    /// <summary>CBS.</summary>
+    /// <summary>Apuração da CBS.</summary>
     [JsonPropertyName("cbs")]
     public string Cbs { get; init; } = "";
 
-    /// <summary>IBS.</summary>
+    /// <summary>Apuração do IBS.</summary>
     [JsonPropertyName("ibs")]
     public string? Ibs { get; init; }
 }
@@ -239,33 +259,41 @@ public sealed record TotalDoSimples
 {
     /// <summary>Receita bruta total.</summary>
     [JsonPropertyName("vRBSNtot")]
-    public string VRBSNtot { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VRBSNtot { get; init; }
 
     /// <summary>Base de cálculo.</summary>
     [JsonPropertyName("vBC")]
-    public string? VBC { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VBC { get; init; }
 
     /// <summary>IBS total.</summary>
     [JsonPropertyName("vIBSSNtot")]
-    public string? VIBSSNtot { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VIBSSNtot { get; init; }
 
     /// <summary>IBS pendente ou suspenso.</summary>
     [JsonPropertyName("vIBSSNtotPendSusp")]
-    public string? VIBSSNtotPendSusp { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VIBSSNtotPendSusp { get; init; }
 
     /// <summary>CBS total.</summary>
     [JsonPropertyName("vCBSSNtot")]
-    public string? VCBSSNtot { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VCBSSNtot { get; init; }
 
     /// <summary>CBS pendente ou suspensa.</summary>
     [JsonPropertyName("vCBSSNtotPendSusp")]
-    public string? VCBSSNtotPendSusp { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? VCBSSNtotPendSusp { get; init; }
 
     /// <summary>Imposto Seletivo total.</summary>
     [JsonPropertyName("totalIs")]
-    public string? TotalIs { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? TotalIs { get; init; }
 
-    /// <summary>Total dos tributos.</summary>
+    /// <summary>Soma dos tributos de todos os itens.</summary>
     [JsonPropertyName("totalTributos")]
-    public string? TotalTributos { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? TotalTributos { get; init; }
 }

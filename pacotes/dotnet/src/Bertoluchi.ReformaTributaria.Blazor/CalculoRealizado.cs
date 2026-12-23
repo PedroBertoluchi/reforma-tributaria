@@ -3,6 +3,14 @@ using System.Text.Json;
 
 namespace Bertoluchi.ReformaTributaria.Blazor;
 
+/// <summary>Valores principais de um cálculo, em texto com ponto decimal.</summary>
+/// <param name="Total">Soma dos tributos, em reais.</param>
+/// <param name="Percentual">Total sobre a base de cálculo, em porcentagem.</param>
+/// <param name="Cbs">CBS, em reais.</param>
+/// <param name="IbsEstado">IBS estadual, em reais.</param>
+/// <param name="IbsMunicipio">IBS municipal, em reais.</param>
+/// <param name="Seletivo">Imposto Seletivo, em reais.</param>
+/// <param name="Simulacao">Se o cálculo usa alíquota informada por quem usa.</param>
 public sealed record ResumoDoCalculo(
     string Total,
     string Percentual,
@@ -12,12 +20,17 @@ public sealed record ResumoDoCalculo(
     string Seletivo,
     bool Simulacao);
 
+/// <summary>Cálculo feito no navegador.</summary>
+/// <param name="Entrada">Pedido enviado ao motor; indefinido quando o detalhe foi cortado.</param>
+/// <param name="Saida">Resposta do motor; indefinida quando o detalhe foi cortado.</param>
+/// <param name="Resumo">Valores principais.</param>
 public sealed record CalculoRealizado(JsonElement Entrada, JsonElement Saida, ResumoDoCalculo Resumo)
 {
     internal const int TamanhoMaximo = 30_000;
 
     private const int TextoMaximo = 64;
 
+    /// <summary>O detalhe passou de 30 mil bytes em UTF-8 e só o Resumo chegou.</summary>
     public bool DetalheCortado { get; init; }
 
     internal static CalculoRealizado? Ler(string? detalhe)
@@ -29,7 +42,8 @@ public sealed record CalculoRealizado(JsonElement Entrada, JsonElement Saida, Re
 
         try
         {
-            using var documento = JsonDocument.Parse(detalhe, new JsonDocumentOptions { MaxDepth = 32 });
+            var opcoes = new JsonDocumentOptions { MaxDepth = 32 };
+            using var documento = JsonDocument.Parse(Encoding.UTF8.GetBytes(detalhe), opcoes);
             var raiz = documento.RootElement;
             if (raiz.ValueKind != JsonValueKind.Object
                 || !raiz.TryGetProperty("resumo", out var resumo)
@@ -53,7 +67,7 @@ public sealed record CalculoRealizado(JsonElement Entrada, JsonElement Saida, Re
                 DetalheCortado = Marcado(raiz, "detalheCortado"),
             };
         }
-        catch (JsonException)
+        catch (Exception falha) when (falha is JsonException or InvalidOperationException)
         {
             return null;
         }

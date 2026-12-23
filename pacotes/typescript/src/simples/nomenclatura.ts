@@ -1,5 +1,7 @@
-import { vigente, type Base, type Linha } from "../nucleo/tabelas.js";
-import { coluna } from "./catalogo.js";
+import { aceitaCodigo, temAnexo, type Nomenclatura } from "../nucleo/anexos.js";
+import type { LinhaClassificacao } from "../nucleo/linhas.js";
+import { ehNotaDeMercadoria, ehNotaDeServico, normalizarSigla, SIGLAS_DE_DOCUMENTO } from "../nucleo/siglas.js";
+import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
 
 export interface Falha {
   codigo: string;
@@ -7,97 +9,181 @@ export interface Falha {
   mensagem: string;
 }
 
-interface Tipo {
-  campo: "ncm" | "nbs";
+export interface CodigosDoItem {
+  ncm: string | undefined;
+  nbs: string | undefined;
+}
+
+export interface PedidoPorClassificacao extends CodigosDoItem {
+  sigla: string;
+  classificacao: LinhaClassificacao;
+  data: string;
+}
+
+interface Confronto extends CodigosDoItem {
+  tabelas: TabelasDoMotor;
+  classificacao: LinhaClassificacao;
+  data: string;
+  documento: string;
+  siglaOficial: string;
+}
+
+interface RegraDeNomenclatura {
+  campo: Nomenclatura;
   nome: string;
-  tabela: string;
-  excecoes: string;
   tamanho: number;
   incompleto: string;
   naoAplicavel: string;
   naoEncontrado: string;
 }
 
-const NCM: Tipo = { campo: "ncm", nome: "NCM", tabela: "ncmAplicavel", excecoes: "excecoesNcmAplicavel", tamanho: 8, incompleto: "VSN-042", naoAplicavel: "VSN-047", naoEncontrado: "VSN-049" };
-const NBS: Tipo = { campo: "nbs", nome: "NBS", tabela: "nbsAplicavel", excecoes: "excecoesNbsAplicavel", tamanho: 9, incompleto: "VSN-043", naoAplicavel: "VSN-048", naoEncontrado: "VSN-050" };
+const NCM: RegraDeNomenclatura = {
+  campo: "ncm",
+  nome: "NCM",
+  tamanho: 8,
+  incompleto: "VSN-042",
+  naoAplicavel: "VSN-047",
+  naoEncontrado: "VSN-049",
+};
 
-const SIGLAS = ["NFe ABI", "NFe", "NFCe", "CTe", "CTe OS", "CT-e Simplificado", "BPe", "BPe TA", "BPe TM", "NF3e", "NFSe", "NFSe Via", "NFCom", "DERE", "DIR", "Duimp", "NFAg", "NFGas"];
+const NBS: RegraDeNomenclatura = {
+  campo: "nbs",
+  nome: "NBS",
+  tamanho: 9,
+  incompleto: "VSN-043",
+  naoAplicavel: "VSN-048",
+  naoEncontrado: "VSN-050",
+};
+
+const EXIGE_NCM_NA_NFE_E_NBS_NA_NFSE = "200038";
 
 const falha = (codigo: string, campo: string | undefined, mensagem: string): Falha => ({ codigo, campo, mensagem });
 
-const preenchido = (v: string | undefined): string | undefined => v || undefined;
+const preenchido = (codigo: string | undefined): string | undefined => codigo || undefined;
 
-export function estrutura(base: Base, ncmInformado: string | undefined, nbsInformado: string | undefined, data: string): Falha | undefined {
-  const pares = [[preenchido(ncmInformado), NCM], [preenchido(nbsInformado), NBS]] as const;
-  if (pares[0][0] && pares[1][0]) return falha("VSN-041", "ncm", "Não é permitido informar NCM e NBS simultaneamente para um item");
-  for (const [v, t] of pares) {
-    if (v && (v.length !== t.tamanho || !/^\d+$/.test(v))) return falha("VSN-051", t.campo, `O ${t.nome} deve conter exclusivamente ${t.tamanho} dígitos ASCII, sem espaços ou símbolos.`);
+export function criticarEstrutura(tabelas: TabelasDoMotor, codigos: CodigosDoItem, data: string): Falha | undefined {
+  const ncm = preenchido(codigos.ncm);
+  const nbs = preenchido(codigos.nbs);
+  if (ncm && nbs) return falha("VSN-041", "ncm", "Não é permitido informar NCM e NBS simultaneamente para um item");
+  const informados = [
+    { codigo: ncm, regra: NCM },
+    { codigo: nbs, regra: NBS },
+  ];
+  for (const { codigo, regra } of informados) {
+    if (codigo && (codigo.length !== regra.tamanho || !/^\d+$/.test(codigo))) {
+      const formato = `exclusivamente ${regra.tamanho} dígitos ASCII, sem espaços ou símbolos`;
+      return falha("VSN-051", regra.campo, `O ${regra.nome} deve conter ${formato}.`);
+    }
   }
-  for (const [v, t] of pares) {
-    if (v && !base.um(t.campo, "codigo", v, data)) return falha(t.naoEncontrado, t.campo, `${t.nome} de código ${v} não encontrada para a data ${data}`);
+  for (const { codigo, regra } of informados) {
+    if (codigo && !tabelas.um(regra.campo, "codigo", codigo, data)) {
+      const detalhe = `${regra.nome} de código ${codigo} não encontrada para a data ${data}`;
+      return falha(regra.naoEncontrado, regra.campo, detalhe);
+    }
   }
   return undefined;
 }
 
-const anexos = (base: Base, t: Tipo, classificacao: Linha): Linha[] => base.por(t.tabela, "classificacao", classificacao["id"]);
+const temAnexoDe = ({ tabelas, classificacao, data }: Confronto, { campo }: RegraDeNomenclatura): boolean =>
+  temAnexo(tabelas, campo, classificacao.id, data);
 
-const temAnexo = (base: Base, t: Tipo, c: Linha, data: string): boolean => anexos(base, t, c).some((a) => vigente(a, data));
+const incompleto = ({ incompleto, campo, nome }: RegraDeNomenclatura): Falha =>
+  falha(incompleto, campo, `${nome} completo não informado`);
 
-const incompleto = (t: Tipo): Falha => falha(t.incompleto, t.campo, `${t.nome} completo não informado`);
-
-function criticar(base: Base, t: Tipo, codigo: string, c: Linha, data: string): Falha | undefined {
-  if (!temAnexo(base, t, c, data)) return undefined;
-  const casados = anexos(base, t, c).filter((a) => codigo.startsWith(coluna(a, t.campo)));
-  const excecoesDe = (a: Linha): Linha[] => base.por(t.excecoes, "vinculo", a["id"]);
-  const aplicavel = casados.some((a) => vigente(a, data));
-  const excetuado = casados.some((a) => excecoesDe(a).some((e) => codigo.startsWith(coluna(e, t.campo)) && vigente(e, data)));
-  const livre = casados
-    .filter((a) => vigente(a, data))
-    .some((a) => {
-      const proprias = excecoesDe(a);
-      return proprias.length === 0 || proprias.some((e) => !vigente(e, data));
-    });
-  if (aplicavel && (!excetuado || livre)) return undefined;
-  return falha(t.naoAplicavel, t.campo, `${t.nome} de código ${codigo} não vinculada à Classificação Tributária de código ${coluna(c, "codigo")} (CBS e IBS)`);
+function criticarVinculo(confronto: Confronto, regra: RegraDeNomenclatura, codigo: string): Falha | undefined {
+  const { tabelas, classificacao, data } = confronto;
+  if (aceitaCodigo(tabelas, regra.campo, codigo, classificacao.id, data)) return undefined;
+  const detalhe =
+    `${regra.nome} de código ${codigo} não vinculada à Classificação Tributária de código ` +
+    `${classificacao.codigo} (CBS e IBS)`;
+  return falha(regra.naoAplicavel, regra.campo, detalhe);
 }
 
-const exigir = (base: Base, t: Tipo, codigo: string, c: Linha, data: string): Falha | undefined =>
-  codigo.length !== t.tamanho ? incompleto(t) : criticar(base, t, codigo, c, data);
-
-function aplicavel(base: Base, t: Tipo, codigo: string, c: Linha, data: string): Falha | undefined {
-  const inteiro = codigo.length === t.tamanho;
-  if (temAnexo(base, t, c, data) && !inteiro) return incompleto(t);
-  return inteiro ? criticar(base, t, codigo, c, data) : undefined;
+function exigirCompleto(confronto: Confronto, regra: RegraDeNomenclatura, codigo: string): Falha | undefined {
+  return codigo.length !== regra.tamanho ? incompleto(regra) : criticarVinculo(confronto, regra, codigo);
 }
 
-const normalizar = (sigla: string): string => sigla.replace(/[\p{White_Space}_-]/gu, "").toUpperCase();
+function criticarOpcional(confronto: Confronto, regra: RegraDeNomenclatura, codigo: string): Falha | undefined {
+  const inteiro = codigo.length === regra.tamanho;
+  if (temAnexoDe(confronto, regra) && !inteiro) return incompleto(regra);
+  return inteiro ? criticarVinculo(confronto, regra, codigo) : undefined;
+}
 
-export function porClassificacao(base: Base, sigla: string, c: Linha, ncmInformado: string | undefined, nbsInformado: string | undefined, data: string): Falha | undefined {
-  const ncm = preenchido(ncmInformado);
-  const nbs = preenchido(nbsInformado);
-  const dfe = normalizar(sigla);
-  const oficial = SIGLAS.find((s) => normalizar(s) === dfe) ?? sigla;
-  const compativel = base
-    .por("tiposDfeClassificacoes", "classificacao", c["id"])
-    .some((v) => vigente(v, data) && base.linhas("tiposDfe").some((t) => t["id"] === v["tipoDfe"] && normalizar(coluna(t, "sigla")) === dfe));
-  const nfe = dfe === "NFE" || dfe === "NFCE";
-  const nfse = dfe === "NFSE";
-  const temNcm = temAnexo(base, NCM, c, data);
-  const temNbs = temAnexo(base, NBS, c, data);
-  const [exigeNcm, exigeNbs] = !compativel ? [false, false] : coluna(c, "codigo") === "200038" ? [nfe, nfse] : nfse ? [temNcm, temNbs] : [nfe && temNcm, false];
-  const campo = ncm ? "ncm" : nbs ? "nbs" : undefined;
-  const incompativel = (nome: string): Falha =>
-    falha("VSN-045", campo, `${nome} não permitida para a Classificação Tributária de código ${coluna(c, "codigo")} no tipo de documento ${oficial}`);
-  if (exigeNcm && exigeNbs) {
-    if (ncm) return exigir(base, NCM, ncm, c, data);
-    if (nbs) return exigir(base, NBS, nbs, c, data);
-    return falha("VSN-044", undefined, `A Classificação Tributária de código ${coluna(c, "codigo")} exige NCM ou NBS completo para o tipo de documento ${oficial}`);
-  }
-  if (exigeNcm) return nbs ? incompativel("NBS") : exigir(base, NCM, ncm ?? "", c, data);
-  if (exigeNbs) return ncm ? incompativel("NCM") : exigir(base, NBS, nbs ?? "", c, data);
+function admitidaNoDocumento({ tabelas, classificacao, data, documento }: Confronto): boolean {
+  const doDocumento = (idDoTipo: number): boolean =>
+    tabelas.linhas("tiposDfe").some((tipo) => tipo.id === idDoTipo && normalizarSigla(tipo.sigla) === documento);
+  return tabelas
+    .por("tiposDfeClassificacoes", "classificacao", classificacao.id)
+    .some((vinculo) => vigente(vinculo, data) && doDocumento(vinculo.tipoDfe));
+}
+
+function exigencias(confronto: Confronto): { ncm: boolean; nbs: boolean } {
+  const { classificacao, documento } = confronto;
+  const mercadoria = ehNotaDeMercadoria(documento);
+  const servico = ehNotaDeServico(documento);
+  if (!admitidaNoDocumento(confronto)) return { ncm: false, nbs: false };
+  if (classificacao.codigo === EXIGE_NCM_NA_NFE_E_NBS_NA_NFSE) return { ncm: mercadoria, nbs: servico };
+  if (servico) return { ncm: temAnexoDe(confronto, NCM), nbs: temAnexoDe(confronto, NBS) };
+  return { ncm: mercadoria && temAnexoDe(confronto, NCM), nbs: false };
+}
+
+function campoInformado({ ncm, nbs }: CodigosDoItem): Nomenclatura | undefined {
+  if (ncm) return "ncm";
+  return nbs ? "nbs" : undefined;
+}
+
+function naoPermitida(confronto: Confronto, nome: string): Falha {
+  const detalhe =
+    `${nome} não permitida para a Classificação Tributária de código ${confronto.classificacao.codigo} ` +
+    `no tipo de documento ${confronto.siglaOficial}`;
+  return falha("VSN-045", campoInformado(confronto), detalhe);
+}
+
+function exigirUmDosDois(confronto: Confronto): Falha | undefined {
+  const { ncm, nbs, classificacao, siglaOficial } = confronto;
+  if (ncm) return exigirCompleto(confronto, NCM, ncm);
+  if (nbs) return exigirCompleto(confronto, NBS, nbs);
+  const detalhe =
+    `A Classificação Tributária de código ${classificacao.codigo} exige NCM ou NBS completo ` +
+    `para o tipo de documento ${siglaOficial}`;
+  return falha("VSN-044", undefined, detalhe);
+}
+
+function exigirSomente(
+  confronto: Confronto,
+  exigida: RegraDeNomenclatura,
+  vedada: RegraDeNomenclatura,
+): Falha | undefined {
+  if (confronto[vedada.campo]) return naoPermitida(confronto, vedada.nome);
+  return exigirCompleto(confronto, exigida, confronto[exigida.campo] ?? "");
+}
+
+function criticarSemExigencia(confronto: Confronto): Falha | undefined {
+  const { ncm, nbs, documento } = confronto;
   if (!ncm && !nbs) return undefined;
-  if (ncm && nfse) return incompativel("NCM");
-  if (nbs && nfe) return incompativel("NBS");
-  if (nfe || nfse) return undefined;
-  return ncm ? aplicavel(base, NCM, ncm, c, data) : aplicavel(base, NBS, nbs!, c, data);
+  const mercadoria = ehNotaDeMercadoria(documento);
+  const servico = ehNotaDeServico(documento);
+  if (ncm && servico) return naoPermitida(confronto, NCM.nome);
+  if (nbs && mercadoria) return naoPermitida(confronto, NBS.nome);
+  if (mercadoria || servico) return undefined;
+  return ncm ? criticarOpcional(confronto, NCM, ncm) : criticarOpcional(confronto, NBS, nbs!);
+}
+
+export function porClassificacao(tabelas: TabelasDoMotor, pedido: PedidoPorClassificacao): Falha | undefined {
+  const { sigla, classificacao, data } = pedido;
+  const documento = normalizarSigla(sigla);
+  const confronto: Confronto = {
+    tabelas,
+    classificacao,
+    data,
+    documento,
+    siglaOficial: SIGLAS_DE_DOCUMENTO[documento] ?? sigla,
+    ncm: preenchido(pedido.ncm),
+    nbs: preenchido(pedido.nbs),
+  };
+  const exigidas = exigencias(confronto);
+  if (exigidas.ncm && exigidas.nbs) return exigirUmDosDois(confronto);
+  if (exigidas.ncm) return exigirSomente(confronto, NCM, NBS);
+  if (exigidas.nbs) return exigirSomente(confronto, NBS, NCM);
+  return criticarSemExigencia(confronto);
 }

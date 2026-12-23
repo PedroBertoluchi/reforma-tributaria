@@ -35,7 +35,8 @@ public sealed record CompraGovernamentalDoRoc
 
     /// <summary>Percentual do redutor.</summary>
     [JsonPropertyName("pRedutor")]
-    public string PRedutor { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PRedutor { get; init; }
 
     /// <summary>Tipo da operação com o ente.</summary>
     [JsonPropertyName("tpOperGov")]
@@ -65,7 +66,7 @@ public sealed record TributosDoItem
     [JsonPropertyName("IS")]
     public SeletivoCalculado? IS { get; init; }
 
-    /// <summary>IBS e CBS.</summary>
+    /// <summary>Apuração do IBS e da CBS.</summary>
     [JsonPropertyName("IBSCBS")]
     public IbsCbs IBSCBS { get; init; } = new();
 }
@@ -83,19 +84,23 @@ public sealed record SeletivoCalculado
 
     /// <summary>Base de cálculo.</summary>
     [JsonPropertyName("vBCIS")]
-    public string VBCIS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VBCIS { get; init; }
 
     /// <summary>Alíquota ad valorem.</summary>
     [JsonPropertyName("pIS")]
-    public string? PIS { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PIS { get; init; }
 
     /// <summary>Alíquota específica.</summary>
     [JsonPropertyName("pISEspec")]
-    public string? PISEspec { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? PISEspec { get; init; }
 
     /// <summary>Alíquota ad rem.</summary>
     [JsonPropertyName("adRemIS")]
-    public string? AdRemIS { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? AdRemIS { get; init; }
 
     /// <summary>Unidade tributável.</summary>
     [JsonPropertyName("uTrib")]
@@ -103,13 +108,15 @@ public sealed record SeletivoCalculado
 
     /// <summary>Quantidade tributável.</summary>
     [JsonPropertyName("qTrib")]
-    public string? QTrib { get; init; }
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato? QTrib { get; init; }
 
     /// <summary>Valor do imposto.</summary>
     [JsonPropertyName("vIS")]
-    public string VIS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIS { get; init; }
 
-    /// <summary>Memória de cálculo.</summary>
+    /// <summary>Demonstração, por extenso, de como o imposto foi apurado.</summary>
     [JsonPropertyName("memoriaCalculo")]
     public string MemoriaCalculo { get; init; } = "";
 }
@@ -133,7 +140,7 @@ public sealed record IbsCbs
     [JsonPropertyName("gIBSCBSMono")]
     public GrupoMonofasia? GIBSCBSMono { get; init; }
 
-    /// <summary>Memória de cálculo.</summary>
+    /// <summary>Demonstração, por extenso, do cálculo de cada tributo.</summary>
     [JsonPropertyName("memoriaCalculo")]
     public MemoriaDosTributos MemoriaCalculo { get; init; } = new();
 }
@@ -141,7 +148,7 @@ public sealed record IbsCbs
 /// <summary>Memória de cálculo por tributo.</summary>
 public sealed record MemoriaDosTributos
 {
-    /// <summary>CBS.</summary>
+    /// <summary>Texto da contribuição federal.</summary>
     [JsonPropertyName("cbs")]
     public string Cbs { get; init; } = "";
 
@@ -159,7 +166,8 @@ public sealed record GrupoIbsCbs
 {
     /// <summary>Base de cálculo.</summary>
     [JsonPropertyName("vBC")]
-    public string VBC { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VBC { get; init; }
 
     /// <summary>IBS estadual.</summary>
     [JsonPropertyName("gIBSUF")]
@@ -171,7 +179,8 @@ public sealed record GrupoIbsCbs
 
     /// <summary>Valor do IBS.</summary>
     [JsonPropertyName("vIBS")]
-    public string VIBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBS { get; init; }
 
     /// <summary>CBS.</summary>
     [JsonPropertyName("gCBS")]
@@ -191,7 +200,8 @@ public sealed record GrupoIbsUf
 {
     /// <summary>Alíquota.</summary>
     [JsonPropertyName("pIBSUF")]
-    public string PIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PIBSUF { get; init; }
 
     /// <summary>Diferimento.</summary>
     [JsonPropertyName("gDif")]
@@ -203,7 +213,8 @@ public sealed record GrupoIbsUf
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vIBSUF")]
-    public string VIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSUF { get; init; }
 }
 
 /// <summary>IBS municipal.</summary>
@@ -211,7 +222,8 @@ public sealed record GrupoIbsMun
 {
     /// <summary>Alíquota.</summary>
     [JsonPropertyName("pIBSMun")]
-    public string PIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PIBSMun { get; init; }
 
     /// <summary>Diferimento.</summary>
     [JsonPropertyName("gDif")]
@@ -223,7 +235,8 @@ public sealed record GrupoIbsMun
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vIBSMun")]
-    public string VIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VIBSMun { get; init; }
 }
 
 /// <summary>CBS.</summary>
@@ -231,7 +244,8 @@ public sealed record GrupoCbs
 {
     /// <summary>Alíquota.</summary>
     [JsonPropertyName("pCBS")]
-    public string PCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PCBS { get; init; }
 
     /// <summary>Diferimento.</summary>
     [JsonPropertyName("gDif")]
@@ -243,7 +257,8 @@ public sealed record GrupoCbs
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vCBS")]
-    public string VCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VCBS { get; init; }
 }
 
 /// <summary>Diferimento.</summary>
@@ -251,11 +266,13 @@ public sealed record Diferimento
 {
     /// <summary>Percentual.</summary>
     [JsonPropertyName("pDif")]
-    public string PDif { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PDif { get; init; }
 
     /// <summary>Valor.</summary>
     [JsonPropertyName("vDif")]
-    public string VDif { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VDif { get; init; }
 }
 
 /// <summary>Redução de alíquota.</summary>
@@ -263,11 +280,13 @@ public sealed record Reducao
 {
     /// <summary>Percentual de redução.</summary>
     [JsonPropertyName("pRedAliq")]
-    public string PRedAliq { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PRedAliq { get; init; }
 
     /// <summary>Alíquota efetiva.</summary>
     [JsonPropertyName("pAliqEfet")]
-    public string PAliqEfet { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqEfet { get; init; }
 }
 
 /// <summary>Tributação regular calculada.</summary>
@@ -283,27 +302,33 @@ public sealed record TributacaoRegularCalculada
 
     /// <summary>Alíquota do IBS estadual.</summary>
     [JsonPropertyName("pAliqEfetRegIBSUF")]
-    public string PAliqEfetRegIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqEfetRegIBSUF { get; init; }
 
     /// <summary>Valor do IBS estadual.</summary>
     [JsonPropertyName("vTribRegIBSUF")]
-    public string VTribRegIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribRegIBSUF { get; init; }
 
     /// <summary>Alíquota do IBS municipal.</summary>
     [JsonPropertyName("pAliqEfetRegIBSMun")]
-    public string PAliqEfetRegIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqEfetRegIBSMun { get; init; }
 
     /// <summary>Valor do IBS municipal.</summary>
     [JsonPropertyName("vTribRegIBSMun")]
-    public string VTribRegIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribRegIBSMun { get; init; }
 
     /// <summary>Alíquota da CBS.</summary>
     [JsonPropertyName("pAliqEfetRegCBS")]
-    public string PAliqEfetRegCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqEfetRegCBS { get; init; }
 
     /// <summary>Valor da CBS.</summary>
     [JsonPropertyName("vTribRegCBS")]
-    public string VTribRegCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribRegCBS { get; init; }
 }
 
 /// <summary>Valores sem o redutor de compra governamental.</summary>
@@ -311,25 +336,31 @@ public sealed record TributacaoCompraGov
 {
     /// <summary>Alíquota do IBS estadual.</summary>
     [JsonPropertyName("pAliqIBSUF")]
-    public string PAliqIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqIBSUF { get; init; }
 
     /// <summary>Valor do IBS estadual.</summary>
     [JsonPropertyName("vTribIBSUF")]
-    public string VTribIBSUF { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribIBSUF { get; init; }
 
     /// <summary>Alíquota do IBS municipal.</summary>
     [JsonPropertyName("pAliqIBSMun")]
-    public string PAliqIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqIBSMun { get; init; }
 
     /// <summary>Valor do IBS municipal.</summary>
     [JsonPropertyName("vTribIBSMun")]
-    public string VTribIBSMun { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribIBSMun { get; init; }
 
     /// <summary>Alíquota da CBS.</summary>
     [JsonPropertyName("pAliqCBS")]
-    public string PAliqCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato PAliqCBS { get; init; }
 
     /// <summary>Valor da CBS.</summary>
     [JsonPropertyName("vTribCBS")]
-    public string VTribCBS { get; init; } = "";
+    [JsonConverter(typeof(DecimalEmTexto))]
+    public DecimalExato VTribCBS { get; init; }
 }

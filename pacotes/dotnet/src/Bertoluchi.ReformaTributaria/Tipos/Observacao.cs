@@ -25,9 +25,9 @@ public sealed record ObjetoObservado
     [JsonPropertyName("nObj")]
     public long NObj { get; init; }
 
-    /// <summary>Estado do item.</summary>
+    /// <summary>Se o item foi calculado, simulado ou recusado, e por que tipo de problema.</summary>
     [JsonPropertyName("estadoItem")]
-    public string EstadoItem { get; init; } = "";
+    public EstadoDoItem EstadoItem { get; init; }
 
     /// <summary>Tributos calculados.</summary>
     [JsonPropertyName("tribCalc")]

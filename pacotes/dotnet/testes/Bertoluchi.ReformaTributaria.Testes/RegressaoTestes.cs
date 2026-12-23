@@ -7,7 +7,8 @@ public class RegressaoTestes
     [Fact]
     public void Vetores_de_regressao()
     {
-        using var documento = JsonDocument.Parse(File.ReadAllText(Path.Combine(Conformidade.Pasta, "regressao", "casos.json")));
+        var arquivo = Path.Combine(Conformidade.Pasta, "regressao", "casos.json");
+        using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
         var calculadora = new Calculadora();
         var falhas = new List<string>();
         foreach (var caso in documento.RootElement.EnumerateArray())

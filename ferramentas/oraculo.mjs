@@ -1,112 +1,158 @@
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import { setTimeout as pausar } from 'node:timers/promises'
-import { pathToFileURL } from 'node:url'
-import { executar, pastaFonte, pastaSaida, raiz } from './comum.mjs'
+import { spawnSync } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as pausar } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { raiz } from "./arquivos.mjs";
+import { pastaFonte, pastaSaida } from "./motor-oficial.mjs";
+import { executar } from "./processo.mjs";
 
-const imagem = 'rtc-oraculo'
-const contentor = process.env.RTC_CONTENTOR ?? 'rtc-oraculo'
-const cpus = process.env.RTC_CPUS ?? '4'
-const portas = { geral: process.env.RTC_PORTA_GERAL ?? '18080', simples: process.env.RTC_PORTA_SIMPLES ?? '18082' }
-const portasAlteradas = { geral: process.env.RTC_PORTA_ALTERADA ?? '18081', simples: process.env.RTC_PORTA_ALTERADA_SIMPLES ?? '18083' }
-const alterados = [
-  { nome: 'geral', porta: 8081, memoria: '768m', jar: '/obra/calculadora-rtc-regime-regular/target/api-regime-geral.jar' },
-  { nome: 'simples', porta: 8083, memoria: '512m', jar: '/obra/calculadora-rtc-simples-nacional/target/api-simples-nacional.jar' }
-]
+const imagem = "rtc-oraculo";
+const conteiner = "rtc-oraculo";
+const processadores = "4";
+const portas = { geral: 18080, simples: 18082 };
+const portasAlteradas = { geral: 18081, simples: 18083 };
+const rotasDeSaude = { geral: "/api/calculadora/dados-abertos/versao", simples: "/api/versao" };
+const PASTA_ALTERADA = "/alterada";
+const motoresAlterados = [
+  {
+    nome: "geral",
+    porta: 8081,
+    memoria: "768m",
+    jar: "/obra/calculadora-rtc-regime-regular/target/api-regime-geral.jar",
+  },
+  {
+    nome: "simples",
+    porta: 8083,
+    memoria: "512m",
+    jar: "/obra/calculadora-rtc-simples-nacional/target/api-simples-nacional.jar",
+  },
+];
+const encerrarAlterados = [
+  `for f in ${PASTA_ALTERADA}/*/pid;`,
+  'do [ -f "$f" ] && kill "$(cat "$f")" && rm "$f";',
+  "done; true",
+].join(" ");
+const PRAZO_PARA_SUBIR = 45 * 60 * 1000;
+const PRAZO_PARA_SUBIR_ALTERADO = 10 * 60 * 1000;
+const PRAZO_PARA_PARAR_ALTERADO = 60 * 1000;
 
-export const enderecosAlterados = {
-  geral: `http://127.0.0.1:${portasAlteradas.geral}`,
-  simples: `http://127.0.0.1:${portasAlteradas.simples}`
-}
+const local = (porta) => `http://127.0.0.1:${porta}`;
 
-export const enderecos = {
-  geral: process.env.RTC_URL_GERAL ?? `http://127.0.0.1:${portas.geral}`,
-  simples: process.env.RTC_URL_SIMPLES ?? `http://127.0.0.1:${portas.simples}`
-}
+export const enderecos = { geral: local(portas.geral), simples: local(portas.simples) };
+
+export const enderecosAlterados = { geral: local(portasAlteradas.geral), simples: local(portasAlteradas.simples) };
 
 function docker(...argumentos) {
-  return executar('docker', argumentos, { env: { ...process.env, MSYS_NO_PATHCONV: '1' } })
+  return executar("docker", argumentos, { env: { ...process.env, MSYS_NO_PATHCONV: "1" } });
 }
 
 async function responde(url) {
   try {
-    return (await fetch(url)).ok
+    return (await fetch(url)).ok;
   } catch {
-    return false
+    return false;
   }
+}
+
+async function ambosRespondem(bases) {
+  return (
+    (await responde(`${bases.geral}${rotasDeSaude.geral}`)) &&
+    (await responde(`${bases.simples}${rotasDeSaude.simples}`))
+  );
+}
+
+async function algumResponde(bases) {
+  return (
+    (await responde(`${bases.geral}${rotasDeSaude.geral}`)) ||
+    (await responde(`${bases.simples}${rotasDeSaude.simples}`))
+  );
 }
 
 function ativo() {
-  return docker('ps', '--filter', `name=^/${contentor}$`, '--format', '{{.ID}}') !== ''
+  return docker("ps", "--filter", `name=^/${conteiner}$`, "--format", "{{.ID}}") !== "";
 }
 
-function registros() {
-  const { stdout, stderr } = spawnSync('docker', ['logs', '--tail', '40', contentor], { encoding: 'utf8', windowsHide: true })
-  return [stdout, stderr].filter(Boolean).join('\n')
+function ultimosLogs() {
+  const argumentos = ["logs", "--tail", "40", conteiner];
+  const { stdout, stderr } = spawnSync("docker", argumentos, { encoding: "utf8", windowsHide: true });
+  return [stdout, stderr].filter(Boolean).join("\n");
 }
 
-async function respondem(bases) {
-  return await responde(`${bases.geral}/api/calculadora/dados-abertos/versao`)
-    && await responde(`${bases.simples}/api/versao`)
-}
-
-export async function aguardarOraculo(limite = 45 * 60 * 1000) {
-  const fim = Date.now() + limite
-  while (Date.now() < fim) {
-    if (await respondem(enderecos)) return
-    if (!ativo()) throw new Error(`o oráculo parou\n${registros()}`)
-    await pausar(3000)
+async function aguardarOraculo() {
+  const prazo = Date.now() + PRAZO_PARA_SUBIR;
+  while (Date.now() < prazo) {
+    if (await ambosRespondem(enderecos)) return;
+    if (!ativo()) throw new Error(`o oráculo parou\n${ultimosLogs()}`);
+    await pausar(3000);
   }
-  throw new Error(`o oráculo não respondeu no prazo\n${registros()}`)
+  throw new Error(`o oráculo não respondeu no prazo\n${ultimosLogs()}`);
 }
 
-export async function subirOraculo({ testes = true } = {}) {
-  docker('build', '-q', '-t', imagem, join(raiz, 'ferramentas'))
-  rmSync(pastaSaida, { recursive: true, force: true })
-  mkdirSync(pastaSaida, { recursive: true })
-  docker('run', '-d', '--name', contentor, '--cpus', cpus,
-    '-p', `127.0.0.1:${portas.geral}:8080`, '-p', `127.0.0.1:${portas.simples}:8082`,
-    '-p', `127.0.0.1:${portasAlteradas.geral}:8081`, '-p', `127.0.0.1:${portasAlteradas.simples}:8083`,
-    '-e', `RTC_TESTES=${testes ? 1 : 0}`,
-    '-v', `${pastaFonte}:/fonte:ro`, '-v', `${pastaSaida}:/saida`, '-v', `${imagem}-m2:/root/.m2`, imagem)
-  await aguardarOraculo()
+function iniciarConteiner() {
+  const publicar = (porta, interna) => ["-p", `127.0.0.1:${porta}:${interna}`];
+  docker(
+    ...["run", "-d", "--name", conteiner, "--cpus", processadores],
+    ...publicar(portas.geral, 8080),
+    ...publicar(portas.simples, 8082),
+    ...publicar(portasAlteradas.geral, 8081),
+    ...publicar(portasAlteradas.simples, 8083),
+    ...["-v", `${pastaFonte}:/fonte:ro`, "-v", `${pastaSaida}:/saida`, "-v", `${imagem}-m2:/root/.m2`],
+    imagem,
+  );
+}
+
+export async function subirOraculo() {
+  docker("build", "-q", "-t", imagem, join(raiz, "ferramentas"));
+  rmSync(pastaSaida, { recursive: true, force: true });
+  mkdirSync(pastaSaida, { recursive: true });
+  iniciarConteiner();
+  await aguardarOraculo();
 }
 
 export async function derrubarAlterado() {
-  docker('exec', contentor, 'sh', '-c', 'for f in /alterada/*/pid; do [ -f "$f" ] && kill "$(cat "$f")" && rm "$f"; done; true')
-  const fim = Date.now() + 60 * 1000
-  while (await responde(`${enderecosAlterados.geral}/api/calculadora/dados-abertos/versao`)
-    || await responde(`${enderecosAlterados.simples}/api/versao`)) {
-    if (Date.now() > fim) throw new Error('o oráculo alterado não parou no prazo')
-    await pausar(1000)
+  docker("exec", conteiner, "sh", "-c", encerrarAlterados);
+  const prazo = Date.now() + PRAZO_PARA_PARAR_ALTERADO;
+  while (await algumResponde(enderecosAlterados)) {
+    if (Date.now() > prazo) throw new Error("o oráculo alterado não parou no prazo");
+    await pausar(1000);
   }
 }
 
-export async function subirAlterado(banco, limite = 10 * 60 * 1000) {
-  await derrubarAlterado()
-  for (const { nome, porta, memoria, jar } of alterados) {
-    const pasta = `/alterada/${nome}`
-    docker('exec', contentor, 'mkdir', '-p', `${pasta}/calculadora/db`)
-    docker('cp', banco, `${contentor}:${pasta}/calculadora/db/calculadora-pro.db`)
-    docker('exec', '-d', '-w', pasta, contentor, 'sh', '-c',
-      `echo $$ > pid; exec java -Xmx${memoria} -Duser.language=pt -Duser.country=BR -Dspring.profiles.active=offline -jar ${jar} `
-      + `--server.port=${porta} --management.server.port=-1 --logging.level.root=ERROR --logging.level.br.gov.serpro=OFF > log 2>&1`)
-  }
-  const fim = Date.now() + limite
-  while (!await respondem(enderecosAlterados)) {
-    if (Date.now() > fim) {
-      throw new Error(`o oráculo alterado não respondeu no prazo\n${docker('exec', contentor, 'sh', '-c', 'tail -n 20 /alterada/*/log')}`)
+function comandoDoMotor({ porta, memoria, jar }) {
+  return [
+    "echo $$ > pid;",
+    `exec java -Xmx${memoria} -Duser.language=pt -Duser.country=BR -Dspring.profiles.active=offline -jar ${jar}`,
+    `--server.port=${porta} --management.server.port=-1`,
+    "--logging.level.root=ERROR --logging.level.br.gov.serpro=OFF > log 2>&1",
+  ].join(" ");
+}
+
+function iniciarAlterado(motor, banco) {
+  const pasta = `${PASTA_ALTERADA}/${motor.nome}`;
+  docker("exec", conteiner, "mkdir", "-p", `${pasta}/calculadora/db`);
+  docker("cp", banco, `${conteiner}:${pasta}/calculadora/db/calculadora-pro.db`);
+  docker("exec", "-d", "-w", pasta, conteiner, "sh", "-c", comandoDoMotor(motor));
+}
+
+export async function subirAlterado(banco) {
+  await derrubarAlterado();
+  for (const motor of motoresAlterados) iniciarAlterado(motor, banco);
+  const prazo = Date.now() + PRAZO_PARA_SUBIR_ALTERADO;
+  while (!(await ambosRespondem(enderecosAlterados))) {
+    if (Date.now() > prazo) {
+      const logs = docker("exec", conteiner, "sh", "-c", `tail -n 20 ${PASTA_ALTERADA}/*/log`);
+      throw new Error(`o oráculo alterado não respondeu no prazo\n${logs}`);
     }
-    await pausar(3000)
+    await pausar(3000);
   }
 }
 
 export function derrubarOraculo() {
-  docker('rm', '-f', contentor)
+  docker("rm", "-f", conteiner);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.argv[2] === 'derrubar') derrubarOraculo()
-  else await subirOraculo({ testes: !process.argv.includes('--sem-testes') })
+  if (process.argv[2] === "derrubar") derrubarOraculo();
+  else await subirOraculo();
 }

@@ -1,26 +1,31 @@
-import { ufPorSigla } from "../calculo/consultas-base.js";
+import { ufPorSigla } from "../calculo/local.js";
+import { cstDe } from "../calculo/situacoes.js";
 import { NOMES } from "../gerado/nomes.js";
-import { vigente, type Base } from "../nucleo/tabelas.js";
+import { ordinal } from "../nucleo/ordem.js";
+import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
 import { exigirData } from "./datas.js";
 
+/** Município com o código do IBGE; sem `nome` quando é de uma base própria e o pacote não o conhece. */
 export interface Municipio {
   codigo: number;
-  nome: string;
+  nome?: string;
 }
 
+/** Classificação tributária (cClassTrib) com a CST e a vigência. */
 export interface Classificacao {
   codigo: string;
   cst: string;
-  descricao: string;
+  descricao?: string;
   tipoAliquota: string;
   nomenclatura: string | null;
   inicio: string;
   fim: string | null;
 }
 
+/** Situação tributária (CST) com os grupos que ela admite no documento fiscal. */
 export interface Situacao {
   cst: string;
-  descricao: string;
+  descricao?: string;
   gIBSCBS: boolean;
   gIBSCBSMono: boolean;
   gRed: boolean;
@@ -37,58 +42,67 @@ type Nomes = Record<"municipios" | "classificacoes" | "situacoes", [number, stri
 const mapas = new Map<keyof Nomes, Map<number, string>>();
 let nomes: Nomes | undefined;
 
-function nomeDe(grupo: keyof Nomes, chave: number): string {
+function nomeDe(grupo: keyof Nomes, chave: number): string | undefined {
   let mapa = mapas.get(grupo);
   if (!mapa) mapas.set(grupo, (mapa = new Map((nomes ??= JSON.parse(NOMES) as Nomes)[grupo])));
-  return mapa.get(chave) ?? "";
+  return mapa.get(chave);
 }
 
-const ordinal = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+function descricaoDe(grupo: keyof Nomes, chave: number): { descricao?: string } {
+  const descricao = nomeDe(grupo, chave);
+  return descricao === undefined ? {} : { descricao };
+}
 
-export function municipios(b: Base, uf: string): Municipio[] {
-  const codigoUf = ufPorSigla(b, uf);
-  if (codigoUf === undefined) throw b.erro("UfNaoEncontrada", uf);
-  const ordem = new Intl.Collator("pt-BR");
-  return b
+export function municipios(tabelas: TabelasDoMotor, uf: string): Municipio[] {
+  const codigoUf = ufPorSigla(tabelas, uf);
+  if (codigoUf === undefined) throw tabelas.erro("UfNaoEncontrada", uf);
+  const emPortugues = new Intl.Collator("pt-BR");
+  return tabelas
     .por("municipios", "uf", codigoUf)
-    .map((m) => ({ codigo: m["codigo"] as number, nome: nomeDe("municipios", m["codigo"]) }))
-    .sort((x, y) => ordem.compare(x.nome, y.nome) || x.codigo - y.codigo);
+    .map(({ codigo }): Municipio => {
+      const nome = nomeDe("municipios", codigo);
+      return nome === undefined ? { codigo } : { codigo, nome };
+    })
+    .sort(
+      (primeiro, segundo) =>
+        emPortugues.compare(primeiro.nome ?? "", segundo.nome ?? "") || primeiro.codigo - segundo.codigo,
+    );
 }
 
-export function classificacoes(b: Base, data: string): Classificacao[] {
+export function classificacoes(tabelas: TabelasDoMotor, data: string): Classificacao[] {
   exigirData(data);
-  return b
+  return tabelas
     .linhas("classificacoes")
-    .filter((c) => vigente(c, data))
-    .map((c) => ({
-      codigo: c["codigo"] as string,
-      cst: b.um("situacoesTributarias", "id", c["situacao"])!["cst"] as string,
-      descricao: nomeDe("classificacoes", c["id"]),
-      tipoAliquota: c["tipoAliquota"] as string,
-      nomenclatura: c["nomenclatura"] as string | null,
-      inicio: c["inicio"] as string,
-      fim: c["fim"] as string | null,
+    .filter((linha) => vigente(linha, data))
+    .map((linha) => ({
+      codigo: linha.codigo,
+      cst: cstDe(tabelas, linha),
+      ...descricaoDe("classificacoes", linha.id),
+      tipoAliquota: linha.tipoAliquota,
+      nomenclatura: linha.nomenclatura,
+      inicio: linha.inicio,
+      fim: linha.fim,
     }))
-    .sort((x, y) => ordinal(x.codigo, y.codigo));
+    .sort((primeiro, segundo) => ordinal(primeiro.codigo, segundo.codigo));
 }
 
-export function situacoes(b: Base, data: string): Situacao[] {
+export function situacoes(tabelas: TabelasDoMotor, data: string): Situacao[] {
   exigirData(data);
-  return b
+  return tabelas
     .linhas("situacoesTributarias")
-    .filter((s) => vigente(s, data))
-    .map((s) => ({
-      cst: s["cst"] as string,
-      descricao: nomeDe("situacoes", s["id"]),
-      gIBSCBS: s["gIBSCBS"] as boolean,
-      gIBSCBSMono: s["gIBSCBSMono"] as boolean,
-      gRed: s["gRed"] as boolean,
-      gDif: s["gDif"] as boolean,
-      gTransfCred: s["gTransfCred"] as boolean,
-      gCredPresIBSZFM: s["gCredPresIBSZFM"] as boolean,
-      gAjusteCompet: s["gAjusteCompet"] as boolean,
-      inicio: s["inicio"] as string,
-      fim: s["fim"] as string | null,
+    .filter((linha) => vigente(linha, data))
+    .map((linha) => ({
+      cst: linha.cst,
+      ...descricaoDe("situacoes", linha.id),
+      gIBSCBS: linha.gIBSCBS,
+      gIBSCBSMono: linha.gIBSCBSMono,
+      gRed: linha.gRed,
+      gDif: linha.gDif,
+      gTransfCred: linha.gTransfCred,
+      gCredPresIBSZFM: linha.gCredPresIBSZFM,
+      gAjusteCompet: linha.gAjusteCompet,
+      inicio: linha.inicio,
+      fim: linha.fim,
     }))
-    .sort((x, y) => ordinal(x.cst, y.cst));
+    .sort((primeiro, segundo) => ordinal(primeiro.cst, segundo.cst));
 }

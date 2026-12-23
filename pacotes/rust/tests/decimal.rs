@@ -4,29 +4,12 @@ fn d(t: &str) -> Decimal {
     Decimal::ler(t).unwrap_or_else(|| Decimal::inteiro(999_999_999))
 }
 
-fn escala(t: &str, casas: i64) -> String {
-    d(t).com_escala(casas).texto()
-}
-
 fn quociente(a: &str, b: &str) -> Option<String> {
     d(a).dividir(&d(b)).map(|q| q.texto())
 }
 
 #[test]
-fn empates_vao_para_o_par() {
-    for (entrada, saida) in [("2.5", "2"), ("3.5", "4"), ("1.005", "1"), ("2.5000001", "3")] {
-        assert_eq!(escala(entrada, 0), saida);
-    }
-    assert_eq!(escala("1.005", 2), "1.00");
-    assert_eq!(escala("1.015", 2), "1.02");
-    assert_eq!(escala("999.995", 2), "1000.00");
-}
-
-#[test]
 fn negativos() {
-    assert_eq!(escala("-2.5", 0), "-2");
-    assert_eq!(escala("-1.015", 2), "-1.02");
-    assert_eq!(escala("-0.004", 2), "0.00");
     assert_eq!(d("-1.5").mais(&d("1.5")).texto(), "0.0");
     assert_eq!(d("-7").vezes(&d("-3")).texto(), "21");
     assert_eq!(d("1").menos(&d("2.50")).texto(), "-1.50");
@@ -51,4 +34,29 @@ fn texto_hostil_e_recusado() {
         assert!(Decimal::ler(t).is_none(), "{t}");
     }
     assert!(Decimal::ler(&"9".repeat(10_000)).is_none());
+}
+
+#[test]
+fn brasileiro_limita_as_casas() {
+    let um = Decimal::um();
+    assert_eq!(um.brasileiro(2, i64::MAX), "1,00");
+    assert_eq!(um.brasileiro(i64::MAX, i64::MAX), format!("1,{}", "0".repeat(400)));
+    assert_eq!(um.brasileiro(i64::MIN, i64::MIN), "0");
+}
+
+#[test]
+fn display_e_from_str() {
+    let lido = "-12.50".parse::<Decimal>();
+    assert_eq!(lido.map(|valor| format!("{valor}|{valor:>8}|{valor:08}")).as_deref(), Ok("-12.50|  -12.50|-0012.50"));
+    assert!("12,50".parse::<Decimal>().is_err());
+}
+
+#[test]
+fn display_respeita_a_precisao() {
+    for (texto, casas, saida) in
+        [("1.5", 2, "1.50"), ("2.5", 0, "2"), ("-1.015", 2, "-1.02"), ("-0.004", 2, "0.00"), ("1E+3", 1, "1000.0")]
+    {
+        assert_eq!(Decimal::ler(texto).map(|lido| format!("{lido:.casas$}")).as_deref(), Some(saida), "{texto}");
+    }
+    assert_eq!(format!("{:>8.2}|{:08.2}", d("1.5"), d("-1.5")), "    1.50|-0001.50");
 }

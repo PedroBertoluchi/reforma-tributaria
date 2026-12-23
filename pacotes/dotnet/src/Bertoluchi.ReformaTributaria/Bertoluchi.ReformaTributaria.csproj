@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <NoWarn>$(NoWarn);CA1710;CA1720</NoWarn>
@@ -16,5 +16,6 @@
     <EmbeddedResource Include="../../../../dados/complementos.json" LogicalName="complementos.json" />
     <EmbeddedResource Include="../../../../dados/versao.json" LogicalName="versao.json" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Bertoluchi.ReformaTributaria.Testes" />
   </ItemGroup>
 </Project>

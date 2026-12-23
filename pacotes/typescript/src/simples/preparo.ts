@@ -1,154 +1,226 @@
-import { vigente, type Base, type Linha } from "../nucleo/tabelas.js";
-import { lerLinhas, type Fatos, type Linhas } from "./aliquotas.js";
-import { coluna, recente, type Catalogo } from "./catalogo.js";
+import type { TabelasDoMotor } from "../nucleo/tabelas.js";
+import type { ErroDeItem } from "../tipos.js";
+import { lerAliquotasDoContribuinte, type AliquotasDoContribuinte, type FatosDaOperacao } from "./aliquotas.js";
+import { recente, type Catalogo } from "./catalogo.js";
 import type { Compra } from "./conta.js";
 import type { Operacao } from "./entrada.js";
-import { descreverRegime, Erros, type Regime } from "./erros.js";
+import { VOCABULARIO, type VocabularioRegime } from "./linhas.js";
+import type { LinhaDocumentoDeCalculo, LinhaEnquadramento, LinhaRegime } from "./linhas.js";
 import { aparado, cru, numero } from "./texto.js";
-import type { ErroSimples } from "./tipos.js";
+import { descreverRegime, ValidacaoDaOperacao } from "./validacao.js";
+import type { DocumentoInformado, RegimeInformado } from "./validacao.js";
 
-export interface Contexto {
-  nucleo: Base;
+export interface ContextoDoSimples {
+  tabelas: TabelasDoMotor;
   catalogo: Catalogo;
   data: string;
   tpDoc: number;
-  regime: Linha;
+  regime: LinhaRegime;
   compra: Compra | undefined;
-  vocabulario: string | undefined;
+  vocabulario: VocabularioRegime | undefined;
   admiteSeletivo: boolean;
   casas: number | undefined;
   sigla: string;
   ncmZero: boolean;
 }
 
-export type Fonte = { tipo: "informadas" } | { tipo: "linha"; linhas: Linhas; fatos: Fatos } | { tipo: "nenhuma" };
+export type Fonte =
+  | { tipo: "informadas" }
+  | { tipo: "linha"; doContribuinte: AliquotasDoContribuinte; fatos: FatosDaOperacao }
+  | { tipo: "nenhuma" };
 
 export interface Preparo {
-  contexto: Contexto;
+  contexto: ContextoDoSimples;
   fonte: Fonte;
   avisos: string[];
 }
 
-function regimeDeApuracao(catalogo: Catalogo, vocabulario: string, i: Regime, data: string): Linha | undefined {
-  const esperado = Object.entries({ crt: i.crt, tpregimeibscbs: i.tpRegime, opsimpnac: i.opSimpNac, regapibscbssn: i.regApIbsCbs });
-  const apuracao = (e: Linha): Linha | undefined => catalogo.vigentes("regimesApuracao", data).find((r) => r["id"] === e["rasnId"]);
-  const enquadramento = recente(
-    catalogo
-      .vigentes("enquadramentosRegime", data)
-      .filter((e) => coluna(e, "vocabularioRegime") === vocabulario && esperado.every(([c, v]) => coluna(e, c) === String(v ?? "")) && apuracao(e)),
-  );
-  return enquadramento && apuracao(enquadramento);
+interface FonteLida {
+  fonte: Fonte;
+  avisos: string[];
 }
 
-function siglaEZero(nucleo: Base, documento: Linha, data: string): { sigla: string; ncmZero: boolean } {
-  const tipo = nucleo.linhas("tiposDfe").find((t) => t["id"] === documento["tpdfId"] && vigente(t, data));
-  return tipo ? { sigla: coluna(tipo, "sigla"), ncmZero: tipo["permiteNcmZero"] === true } : { sigla: "", ncmZero: false };
+interface Enquadrado {
+  operacao: Operacao;
+  regime: LinhaRegime;
+  informado: RegimeInformado;
+  vocabulario: VocabularioRegime;
 }
 
-export function prepararAssistido(nucleo: Base, catalogo: Catalogo, o: Operacao): Preparo | ErroSimples[] {
-  const erros = new Erros(catalogo);
-  erros.identificacao(o);
-  const data = erros.data(o);
-  const documento = erros.documento(nucleo, o, data);
-  erros.regimeAssistido(o);
-  erros.ente(o);
-  erros.itens(o);
-  const crt = numero(o.crt);
-  if (data === undefined || !documento || crt === undefined || erros.lista.length) return erros.lista;
-  const pedido: Regime = { crt, tpRegime: crt === 3 ? 2 : undefined, opSimpNac: undefined, regApIbsCbs: undefined };
-  const regime = regimeDeApuracao(catalogo, "CRT", pedido, data);
+type DaOperacao = "tabelas" | "catalogo" | "data" | "regime" | "compra";
+type DoVocabulario = "vocabulario" | "admiteSeletivo" | "casas";
+
+function regimeDeApuracao(
+  catalogo: Catalogo,
+  vocabulario: VocabularioRegime,
+  informado: RegimeInformado,
+  data: string,
+): LinhaRegime | undefined {
+  const corresponde = (linha: LinhaEnquadramento): boolean =>
+    linha.vocabularioRegime === vocabulario &&
+    linha.crt === (informado.crt ?? null) &&
+    linha.tpregimeibscbs === (informado.tpRegime ?? null) &&
+    linha.opsimpnac === (informado.opSimpNac ?? null) &&
+    linha.regapibscbssn === (informado.regApIbsCbs ?? null);
+  const apuracaoDe = (linha: LinhaEnquadramento): LinhaRegime | undefined =>
+    catalogo.vigentes("regimesApuracao", data).find((regime) => regime.id === linha.rasnId);
+  const enquadramentos = catalogo.vigentes("enquadramentosRegime", data);
+  const enquadramento = recente(enquadramentos.filter((linha) => corresponde(linha) && apuracaoDe(linha)));
+  return enquadramento && apuracaoDe(enquadramento);
+}
+
+function lerTipoDoDocumento(tabelas: TabelasDoMotor, documento: LinhaDocumentoDeCalculo, data: string) {
+  const { sigla, permiteNcmZero } = tabelas.um("tiposDfe", "id", documento.tpdfId, data)!;
+  return { sigla, ncmZero: permiteNcmZero === true };
+}
+
+function montarContexto(
+  daOperacao: Pick<ContextoDoSimples, DaOperacao>,
+  { tpDoc, calculo }: DocumentoInformado,
+  doVocabulario: Pick<ContextoDoSimples, DoVocabulario>,
+): ContextoDoSimples {
+  const doDocumento = lerTipoDoDocumento(daOperacao.tabelas, calculo, daOperacao.data);
+  return { ...daOperacao, ...doVocabulario, tpDoc, ...doDocumento };
+}
+
+export function prepararAssistido(
+  tabelas: TabelasDoMotor,
+  catalogo: Catalogo,
+  operacao: Operacao,
+): Preparo | ErroDeItem[] {
+  const validacao = new ValidacaoDaOperacao(catalogo);
+  validacao.identificacao(operacao);
+  const data = validacao.data(operacao);
+  const documento = validacao.documento(tabelas, operacao, data);
+  validacao.regimeAssistido(operacao);
+  validacao.ente(operacao);
+  validacao.itens(operacao);
+  const crt = numero(operacao.crt);
+  if (data === undefined || !documento || crt === undefined || validacao.erros.length) return validacao.erros;
+  const tpRegime = crt === 3 ? 2 : undefined;
+  const informado: RegimeInformado = { crt, tpRegime, opSimpNac: undefined, regApIbsCbs: undefined };
+  const regime = regimeDeApuracao(catalogo, VOCABULARIO.CRT, informado, data);
   if (!regime) {
-    erros.incluir("VSN-026", "CRT", `Não há parametrização de regime de apuração do Simples Nacional vigente para CRT=${cru(o.crt)} e tpRegimeIBSCBS=${cru(o.tpRegime)} na data '${data}'.`);
-    return erros.lista;
+    const detalhe =
+      "Não há parametrização de regime de apuração do Simples Nacional vigente para " +
+      `CRT=${cru(operacao.crt)} e tpRegimeIBSCBS=${cru(operacao.tpRegime)} na data '${data}'.`;
+    validacao.incluir("VSN-026", "CRT", detalhe);
+    return validacao.erros;
   }
-  const lida = erros.compra(o, data);
-  if (!lida) return erros.lista;
-  const contexto: Contexto = {
-    nucleo,
-    catalogo,
-    data,
-    tpDoc: documento.tpDoc,
-    regime,
-    compra: lida.compra,
-    vocabulario: undefined,
-    admiteSeletivo: true,
-    casas: undefined,
-    ...siglaEZero(nucleo, documento.linha, data),
-  };
+  const transicao = validacao.compra(operacao, data);
+  if (!transicao) return validacao.erros;
+  const daOperacao = { tabelas, catalogo, data, regime, compra: transicao.compra };
+  const doVocabulario = { vocabulario: undefined, admiteSeletivo: true, casas: undefined };
+  const contexto = montarContexto(daOperacao, documento, doVocabulario);
   return { contexto, fonte: { tipo: "informadas" }, avisos: [] };
 }
 
-export function prepararNaoAssistido(nucleo: Base, catalogo: Catalogo, o: Operacao): Preparo | ErroSimples[] {
-  const erros = new Erros(catalogo);
-  erros.identificacao(o);
-  const data = erros.data(o);
-  erros.ente(o);
-  erros.itens(o);
-  const documento = erros.documento(nucleo, o, data);
-  if (documento) {
-    const d = documento.linha;
-    if (coluna(d, "vocabularioRegime") === "NFSE") {
-      erros.proibido(o.crt, "CRT", "NFS-e");
-      erros.proibido(o.tpRegime, "tpRegimeIBSCBS", "NFS-e");
-      erros.regimeNfse(o);
-    } else {
-      erros.proibido(o.opSimpNac, "opSimpNac", "documento com CRT");
-      erros.proibido(o.regApIbsCbs, "regApIBSCBSSN", "documento com CRT");
-      erros.proibido(o.regApTrib, "regApTribSN", "documento com CRT");
-      erros.regimeCrt(o);
-    }
-    const quantidade = o.itens?.length ?? 0;
-    const maximo = Number(coluna(d, "maximoItens") || Infinity);
-    if (quantidade > maximo) {
-      const admite = maximo === 1 ? "exatamente 1 item" : `no máximo ${maximo} itens`;
-      erros.incluir("VSN-034", "itens", `O documento ${aparado(cru(o.tpDoc))} admite ${admite}, recebidos ${quantidade}.`);
-    }
+function validarDocumentoNaoAssistido(
+  validacao: ValidacaoDaOperacao,
+  operacao: Operacao,
+  { vocabularioRegime, maximoItens }: LinhaDocumentoDeCalculo,
+): void {
+  if (vocabularioRegime === VOCABULARIO.NFSE) {
+    validacao.proibido(operacao.crt, "CRT", "NFS-e");
+    validacao.proibido(operacao.tpRegime, "tpRegimeIBSCBS", "NFS-e");
+    validacao.regimeNfse(operacao);
+  } else {
+    validacao.proibido(operacao.opSimpNac, "opSimpNac", "documento com CRT");
+    validacao.proibido(operacao.regApIbsCbs, "regApIBSCBSSN", "documento com CRT");
+    validacao.proibido(operacao.regApTrib, "regApTribSN", "documento com CRT");
+    validacao.regimeCrt(operacao);
   }
-  if (data === undefined || !documento || erros.lista.length) return erros.lista;
-  const d = documento.linha;
-  const vocabulario = coluna(d, "vocabularioRegime");
-  const informado: Regime = { crt: numero(o.crt), tpRegime: numero(o.tpRegime), opSimpNac: numero(o.opSimpNac), regApIbsCbs: numero(o.regApIbsCbs) };
-  const regApTrib = numero(o.regApTrib);
+  const quantidade = operacao.itens?.length ?? 0;
+  const maximo = maximoItens ?? Infinity;
+  if (quantidade <= maximo) return;
+  const admite = maximo === 1 ? "exatamente 1 item" : `no máximo ${maximo} itens`;
+  const detalhe = `O documento ${aparado(cru(operacao.tpDoc))} admite ${admite}, recebidos ${quantidade}.`;
+  validacao.incluir("VSN-034", "itens", detalhe);
+}
+
+function fatosDaOperacao({ crt, regApIbsCbs }: RegimeInformado, regApTrib: number | undefined): FatosDaOperacao {
+  const fatos: FatosDaOperacao = new Map();
+  if (crt !== undefined) fatos.set("CRT", crt);
+  if (regApIbsCbs !== undefined) fatos.set("regApIBSCBSSN", regApIbsCbs);
+  if (regApTrib !== undefined) fatos.set("regApTribSN", regApTrib);
+  return fatos;
+}
+
+function lerDoContribuinte(
+  validacao: ValidacaoDaOperacao,
+  catalogo: Catalogo,
+  { operacao, regime, informado, vocabulario }: Enquadrado,
+): FonteLida | ErroDeItem[] {
+  if (!operacao.efetivas) {
+    const detalhe =
+      "A linha de alíquotas efetivas do contribuinte (aliquotasEfetivas) é obrigatória no cálculo não " +
+      "assistido quando o regime calcula tributos.";
+    validacao.incluir("VSN-039", "aliquotasEfetivas", detalhe);
+    return validacao.erros;
+  }
+  const doContribuinte = lerAliquotasDoContribuinte(catalogo, operacao.efetivas);
+  if (Array.isArray(doContribuinte)) return doContribuinte;
+  const avisos: string[] = [];
+  if ((regime.inGeraIbs === true) === doContribuinte.impedimento) {
+    avisos.push(
+      `Regime de apuração ${regime.cd} (${descreverRegime(informado, vocabulario)}) diverge do indicador de ` +
+        `impedimento por sublimite da linha de alíquotas (${doContribuinte.impedimento})`,
+    );
+  }
+  const fatos = fatosDaOperacao(informado, numero(operacao.regApTrib));
+  return { fonte: { tipo: "linha", doContribuinte, fatos }, avisos };
+}
+
+function lerFonte(
+  validacao: ValidacaoDaOperacao,
+  catalogo: Catalogo,
+  enquadrado: Enquadrado,
+): FonteLida | ErroDeItem[] {
+  const { operacao, regime, informado } = enquadrado;
+  const semTributos: FonteLida = { fonte: { tipo: "nenhuma" }, avisos: [] };
+  const calcula = regime.inCalculaTributos === true;
+  const lida = calcula ? lerDoContribuinte(validacao, catalogo, enquadrado) : semTributos;
+  if (Array.isArray(lida)) return lida;
+  if (informado.regApIbsCbs === 2 && numero(operacao.regApTrib) === 1) {
+    lida.avisos.push(
+      "regApIBSCBSSN 2 (excesso de sublimite) com regApTribSN 1: incoerente \u2014 quem excede o sublimite " +
+        "tem o ISS fora do Simples Nacional",
+    );
+  }
+  return lida;
+}
+
+export function prepararNaoAssistido(
+  tabelas: TabelasDoMotor,
+  catalogo: Catalogo,
+  operacao: Operacao,
+): Preparo | ErroDeItem[] {
+  const validacao = new ValidacaoDaOperacao(catalogo);
+  validacao.identificacao(operacao);
+  const data = validacao.data(operacao);
+  validacao.ente(operacao);
+  validacao.itens(operacao);
+  const documento = validacao.documento(tabelas, operacao, data);
+  if (documento) validarDocumentoNaoAssistido(validacao, operacao, documento.calculo);
+  if (data === undefined || !documento || validacao.erros.length) return validacao.erros;
+  const { vocabularioRegime: vocabulario, inAdmiteIs, casasAliquotaCalculo } = documento.calculo;
+  const informado: RegimeInformado = {
+    crt: numero(operacao.crt),
+    tpRegime: numero(operacao.tpRegime),
+    opSimpNac: numero(operacao.opSimpNac),
+    regApIbsCbs: numero(operacao.regApIbsCbs),
+  };
   const regime = regimeDeApuracao(catalogo, vocabulario, informado, data);
   if (!regime) {
-    erros.foraDoEscopo(vocabulario, informado, data);
-    return erros.lista;
+    validacao.foraDoEscopo(vocabulario, informado, data);
+    return validacao.erros;
   }
-  const lida = erros.compra(o, data);
-  if (!lida) return erros.lista;
-  const avisos: string[] = [];
-  let fonte: Fonte = { tipo: "nenhuma" };
-  if (regime["inCalculaTributos"] === true) {
-    if (!o.efetivas) {
-      erros.incluir("VSN-039", "aliquotasEfetivas", "A linha de alíquotas efetivas do contribuinte (aliquotasEfetivas) é obrigatória no cálculo não assistido quando o regime calcula tributos.");
-      return erros.lista;
-    }
-    const linhas = lerLinhas(catalogo, o.efetivas);
-    if (Array.isArray(linhas)) return linhas;
-    if ((regime["inGeraIbs"] === true) === linhas.impedimento) {
-      avisos.push(`Regime de apuração ${coluna(regime, "cd")} (${descreverRegime(informado, vocabulario)}) diverge do indicador de impedimento por sublimite da linha de alíquotas (${linhas.impedimento})`);
-    }
-    const fatos: Fatos = new Map();
-    if (informado.crt !== undefined) fatos.set("CRT", informado.crt);
-    if (informado.regApIbsCbs !== undefined) fatos.set("regApIBSCBSSN", informado.regApIbsCbs);
-    if (regApTrib !== undefined) fatos.set("regApTribSN", regApTrib);
-    fonte = { tipo: "linha", linhas, fatos };
-  }
-  if (informado.regApIbsCbs === 2 && regApTrib === 1) {
-    avisos.push("regApIBSCBSSN 2 (excesso de sublimite) com regApTribSN 1: incoerente \u2014 quem excede o sublimite tem o ISS fora do Simples Nacional");
-  }
-  const casas = coluna(d, "casasAliquotaCalculo");
-  const contexto: Contexto = {
-    nucleo,
-    catalogo,
-    data,
-    tpDoc: documento.tpDoc,
-    regime,
-    compra: lida.compra,
-    vocabulario,
-    admiteSeletivo: d["inAdmiteIs"] === true,
-    casas: casas === "" ? undefined : Number(casas),
-    ...siglaEZero(nucleo, d, data),
-  };
-  return { contexto, fonte, avisos };
+  const transicao = validacao.compra(operacao, data);
+  if (!transicao) return validacao.erros;
+  const lida = lerFonte(validacao, catalogo, { operacao, regime, informado, vocabulario });
+  if (Array.isArray(lida)) return lida;
+  const daOperacao = { tabelas, catalogo, data, regime, compra: transicao.compra };
+  const casas = casasAliquotaCalculo ?? undefined;
+  const doVocabulario = { vocabulario, admiteSeletivo: inAdmiteIs === true, casas };
+  return { contexto: montarContexto(daOperacao, documento, doVocabulario), ...lida };
 }

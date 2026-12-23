@@ -13,9 +13,10 @@ public class LimiteTestes
     [InlineData("base-calculo")]
     [InlineData("pedagio")]
     [InlineData("simples-nacional")]
-    public void Corpo_de_ate_4_MiB_em_utf8_e_aceito_como_no_Rust(string familia)
+    public void Corpo_de_ate_4_MiB_em_utf8_e_aceito(string familia)
     {
-        using var documento = JsonDocument.Parse(File.ReadAllText(Path.Combine(Conformidade.Pasta, familia, "oficiais.json")));
+        var arquivo = Path.Combine(Conformidade.Pasta, familia, "oficiais.json");
+        using var documento = JsonDocument.Parse(File.ReadAllText(arquivo));
         var caso = documento.RootElement.EnumerateArray().First(c => c.GetProperty("status").GetInt32() == 200);
         var rota = caso.GetProperty("caminho").GetString()!;
         var entrada = Conformidade.Corpo(caso.GetProperty("entrada"));
@@ -35,10 +36,10 @@ public class LimiteTestes
 
     private void RecusadaPor(string rota, string corpo, string detalhe)
     {
-        var r = _calculadora.Executar(rota, corpo);
-        using var documento = JsonDocument.Parse(r.Corpo);
+        var resposta = _calculadora.Executar(rota, corpo);
+        using var documento = JsonDocument.Parse(resposta.Corpo);
 
-        Assert.Equal(400, r.Status);
+        Assert.Equal(400, resposta.Status);
         Assert.Equal("JSON parse error: " + detalhe, documento.RootElement.GetProperty("detail").GetString());
     }
 
@@ -55,7 +56,8 @@ public class LimiteTestes
     {
         RecusadaPor(rota, $"{{\"{nome}\":{Vazios(2001)}}}", detalhe);
         RecusadaPor(rota, $"{{\"{nome}\":{Vazios(1001)},\"{nome}\":{Vazios(1000)}}}", detalhe);
-        Assert.DoesNotContain(detalhe, _calculadora.Executar(rota, $"{{\"{nome}\":{Vazios(2000)}}}").Corpo, StringComparison.Ordinal);
+        var noTeto = _calculadora.Executar(rota, $"{{\"{nome}\":{Vazios(2000)}}}").Corpo;
+        Assert.DoesNotContain(detalhe, noTeto, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -66,7 +68,9 @@ public class LimiteTestes
     {
         var folga = Limite - "{\"enchimento\":\"\"}".Length;
 
-        RecusadaPor(rota, "{\"enchimento\":\"" + new string('x', folga + 1) + "\"}", "Corpo da requisição grande demais");
-        RecusadaPor(rota, "{\"enchimento\":\"" + new string('é', (folga / 2) + 1) + "\"}", "Corpo da requisição grande demais");
+        const string mensagem = "Corpo da requisição grande demais";
+
+        RecusadaPor(rota, "{\"enchimento\":\"" + new string('x', folga + 1) + "\"}", mensagem);
+        RecusadaPor(rota, "{\"enchimento\":\"" + new string('é', (folga / 2) + 1) + "\"}", mensagem);
     }
 }

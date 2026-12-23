@@ -2,42 +2,36 @@ mod mercadorias;
 mod nfse;
 mod unificada;
 
-pub(crate) use crate::pedagio::numero;
-pub use unificada::Componentes;
-pub(crate) use unificada::Natureza;
+pub(crate) use unificada::{Componentes, Natureza};
 
-use crate::decimal::Decimal;
-use crate::entrada::{Leitura, inteiro_de, raiz};
-use crate::erro::ErroDeCalculo;
+use crate::entrada::{TipoInteiro, inteiro_de, raiz};
+use crate::erro::Resultado;
 use crate::json::Json;
-use crate::tabelas::Base;
-
-type R<T> = Result<T, ErroDeCalculo>;
+use crate::{PREFIXO_DAS_ROTAS, Servico};
 
 const PACOTE: &str = "br.gov.serpro.rtc.api.model";
+const ANO_SEM_PIS_COFINS: i64 = 2027;
+const ANO_SEM_ICMS_ISS: i64 = 2033;
 
-fn corpo_de(corpo: &str, entrada: &str, saida: &str, metodo: &str) -> R<Json> {
+fn corpo_de(corpo: &str, entrada: &str, saida: &str, metodo: &str) -> Resultado<Json> {
     let tipo = format!("{PACOTE}.input.basecalculo.{entrada}");
     let assinatura = format!(
-        "org.springframework.http.ResponseEntity<{PACOTE}.output.basecalculo.{saida}> br.gov.serpro.rtc.api.controller.BaseCalculoController.{metodo}({tipo})"
+        "org.springframework.http.ResponseEntity<{PACOTE}.output.basecalculo.{saida}> \
+         br.gov.serpro.rtc.api.controller.BaseCalculoController.{metodo}({tipo})"
     );
     raiz(corpo, &tipo, &assinatura)
 }
 
-fn inteiro(o: &Json, nome: &str) -> R<Option<i64>> {
-    inteiro_de(o, nome, "java.lang.Integer", 31)
+fn inteiro(objeto: &Json, nome: &str) -> Resultado<Option<i64>> {
+    inteiro_de(objeto, nome, TipoInteiro::Integer)
 }
 
-fn campo_invalido(base: &Base, mensagem: &str) -> ErroDeCalculo {
-    base.erro("CampoInvalido", mensagem, &[])
-}
-
-pub(crate) fn executar(base: &Base, rota: &str, corpo: &str) -> Option<R<Json>> {
-    match rota.strip_prefix("/api/calculadora/base-calculo/")? {
-        "base-calculo-unificada" => Some(unificada::rota(base, corpo)),
-        "base-calculo-unificada-nfse" => Some(nfse::rota(base, corpo)),
-        "cbs-ibs-mercadorias" => Some(mercadorias::cbs_ibs(base, corpo)),
-        "is-mercadorias" => Some(mercadorias::seletivo(base, corpo)),
+pub(crate) fn servico(rota: &str) -> Option<Servico> {
+    match rota.strip_prefix(PREFIXO_DAS_ROTAS)?.strip_prefix("base-calculo/")? {
+        "base-calculo-unificada" => Some(unificada::SERVICO),
+        "base-calculo-unificada-nfse" => Some(nfse::SERVICO),
+        "cbs-ibs-mercadorias" => Some(mercadorias::SERVICO_CBS_IBS),
+        "is-mercadorias" => Some(mercadorias::SERVICO_SELETIVO),
         _ => None,
     }
 }

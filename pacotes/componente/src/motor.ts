@@ -1,16 +1,44 @@
-import { Calculadora, type Classificacao } from "@bertoluchi/reforma-tributaria";
-import linguagem from "../../../dados/linguagem.json";
-import { aliquotaDoSeletivo, cobranca } from "../../typescript/dist/consultas/seletivo.js";
+import {
+  aliquotaDoSeletivo,
+  Calculadora,
+  cobranca,
+  type Classificacao,
+  type Roc,
+} from "@bertoluchi/reforma-tributaria";
+import { exemplos, populares, tratamentos } from "../../../dados/linguagem.json";
 import { base as NOME_BASE, dataBase as DATA_BASE } from "../../../dados/versao.json";
+import { INICIO_DA_CBS } from "./datas.js";
 
-export { NOME_BASE, DATA_BASE, linguagem, aliquotaDoSeletivo };
+export { NOME_BASE, DATA_BASE, exemplos, aliquotaDoSeletivo };
 export const COBRANCA = cobranca();
+export const CLASSIFICACAO_COMUM = "000001";
+export const CST_COMUM = "000";
+
+const TRIBUTO_SELETIVO = 1;
+const ALIQUOTAS_DE_SONDAGEM = { cbs: "1", ibsEstadual: "1", ibsMunicipal: "1" };
 
 export type Tipo = "ncm" | "nbs";
-export type TratamentoNomeado = (typeof linguagem.tratamentos)[number] & { direto?: string[]; soCompleto?: boolean };
-export type Popular = { nome: string; termos: string[]; tipo: string; codigo?: string; aviso?: string; opcoes?: { rotulo: string; codigo: string; cClassTrib?: string }[] };
+export type TratamentoNomeado = Omit<(typeof tratamentos)[number], "perguntas"> & {
+  perguntas?: Record<string, string>;
+  direto?: string[];
+  soCompleto?: boolean;
+  prefixosDaLei?: string[];
+};
 
-export const POPULARES = linguagem.populares as Popular[];
+const NOMEADOS = tratamentos as TratamentoNomeado[];
+
+export interface Popular {
+  nome: string;
+  termos: string[];
+  tipo: string;
+  codigo?: string;
+  cClassTrib?: string;
+  aviso?: string;
+  combustivel?: boolean;
+  opcoes?: { rotulo: string; codigo: string; cClassTrib?: string }[];
+}
+
+export const POPULARES = populares as Popular[];
 
 export interface Seletivo {
   cst: string;
@@ -47,45 +75,93 @@ export interface Contexto {
   uf: string;
   municipio: number;
   nominais?: Nominais;
-  compra?: { tpEnteGov: number; tpOperGov?: number };
+  compra?: { tpEnteGov: number };
 }
 
-export type Resultado = { ok: true; entrada: object; saida: any } | { ok: false; entrada: object; tipo: string; detalhe: string };
+export type Resultado =
+  { ok: true; entrada: object; saida: Roc } | { ok: false; entrada: object; tipo: string; detalhe: string };
+
+interface ClassificacoesSeparadas {
+  cbs: Classificacao[];
+  seletivo: Classificacao[];
+}
 
 export class Motor extends Calculadora {
-  private readonly localPadrao = new Map<string, number>();
+  readonly #municipiosPadrao = new Map<string, number>();
 
-  private readonly porData = new Map<string, { cbs: Classificacao[]; seletivo: Classificacao[] }>();
+  readonly #porData = new Map<string, ClassificacoesSeparadas>();
 
-  separadas(data: string): { cbs: Classificacao[]; seletivo: Classificacao[] } {
-    let r = this.porData.get(data);
-    if (!r) {
-      const impostoSeletivo = new Set(this.base.linhas("tributosSituacoes").filter((s) => s["tributo"] === 1).map((s) => s["situacao"]));
-      const linhas = this.base
-        .linhas("classificacoes")
-        .filter((l) => l["inicio"] <= data && (l["fim"] === null || data <= l["fim"]))
-        .sort((a, b) => (a["codigo"] < b["codigo"] ? -1 : a["codigo"] > b["codigo"] ? 1 : 0));
-      r = { cbs: [], seletivo: [] };
-      for (const [i, c] of this.classificacoes(data).entries()) r[impostoSeletivo.has(linhas[i]!["situacao"]) ? "seletivo" : "cbs"].push(c);
-      this.porData.set(data, r);
+  separadas(data: string): ClassificacoesSeparadas {
+    let separadas = this.#porData.get(data);
+    if (!separadas) {
+      separadas = this.#separar(data);
+      this.#porData.set(data, separadas);
     }
-    return r;
+    return separadas;
+  }
+
+  #separar(data: string): ClassificacoesSeparadas {
+    const doSeletivo = new Set(
+      this.tabelas
+        .linhas("tributosSituacoes")
+        .filter(({ tributo }) => tributo === TRIBUTO_SELETIVO)
+        .map(({ situacao }) => situacao),
+    );
+    const separadas: ClassificacoesSeparadas = { cbs: [], seletivo: [] };
+    for (const classificacao of this.classificacoes(data)) {
+      const grupo = doSeletivo.has(this.#situacaoDaClassificacao(classificacao)) ? "seletivo" : "cbs";
+      separadas[grupo].push(classificacao);
+    }
+    return separadas;
+  }
+
+  #situacaoDaClassificacao({ codigo, inicio, fim, tipoAliquota, nomenclatura }: Classificacao): number {
+    const linha = this.tabelas
+      .por("classificacoes", "codigo", codigo)
+      .find(
+        (candidata) =>
+          candidata.inicio === inicio &&
+          candidata.fim === fim &&
+          candidata.tipoAliquota === tipoAliquota &&
+          candidata.nomenclatura === nomenclatura,
+      );
+    return linha!.situacao;
+  }
+
+  #classificacao(cClassTrib: string, data: string): Classificacao | undefined {
+    return this.separadas(data).cbs.find((classificacao) => classificacao.codigo === cClassTrib);
   }
 
   cst(cClassTrib: string, data: string): string {
-    return this.separadas(data).cbs.find((c) => c.codigo === cClassTrib)?.cst ?? cClassTrib.slice(0, 3);
+    return this.#classificacao(cClassTrib, data)?.cst ?? cClassTrib.slice(0, 3);
   }
 
   cstSeletivo(cClassTrib: string, data: string): string {
-    return this.separadas(data).seletivo.find((c) => c.codigo === cClassTrib)?.cst ?? "000";
+    return this.separadas(data).seletivo.find((classificacao) => classificacao.codigo === cClassTrib)?.cst ?? CST_COMUM;
   }
 
   descricao(cClassTrib: string, data: string): string {
-    return this.separadas(data).cbs.find((c) => c.codigo === cClassTrib)?.descricao ?? cClassTrib;
+    return this.#classificacao(cClassTrib, data)?.descricao ?? cClassTrib;
   }
 
   nomeado(cClassTrib: string): TratamentoNomeado | undefined {
-    return (linguagem.tratamentos as TratamentoNomeado[]).find((t) => t.cClassTrib === cClassTrib);
+    return NOMEADOS.find((tratamento) => tratamento.cClassTrib === cClassTrib);
+  }
+
+  /** A condição do tratamento, dita para os produtos daquele código quando a lei os distingue. */
+  condicao(cClassTrib: string, codigo: string): string {
+    const nomeado = this.nomeado(cClassTrib);
+    const [maisEspecifica] = Object.entries(nomeado?.perguntas ?? {})
+      .filter(([prefixo]) => codigo.startsWith(prefixo))
+      .sort(([a], [b]) => b.length - a.length);
+    return maisEspecifica?.[1] ?? nomeado?.pergunta ?? "";
+  }
+
+  /** Tratamentos que a lei dá ao código e que a base não liga a ele. */
+  admitidosPelaLei(codigo: string): string[] {
+    return NOMEADOS.filter(({ prefixosDaLei }) => prefixosDaLei?.some((prefixo) => codigo.startsWith(prefixo))).map(
+      ({ cClassTrib }) => cClassTrib,
+    );
   }
 
   nomeDoTratamento(cClassTrib: string, data: string): string {
@@ -94,16 +170,12 @@ export class Motor extends Calculadora {
 
   ligados(tipo: Tipo, codigo: string, data: string): { cClassTrib: string; prefixo: string }[] {
     const achados = [];
-    for (const t of this.tratamentosDoItem(codigo, data)) {
-      if (t.nomenclatura !== tipo) continue;
-      for (let n = codigo.length; n > 0; n--) {
-        const prefixo = codigo.slice(0, n);
-        const deCbs = this.base.por(tipo + "Aplicavel", tipo, prefixo).some((l) => {
-          const c = this.base.um("classificacoes", "id", l["classificacao"], data);
-          return c?.["codigo"] === t.cClassTrib && !this.base.por("tributosSituacoes", "situacao", c["situacao"]).some((s) => s["tributo"] === 1);
-        });
-        if (deCbs) {
-          achados.push({ cClassTrib: t.cClassTrib, prefixo });
+    for (const tratamento of this.tratamentosDoItem(codigo, data)) {
+      if (tratamento.nomenclatura !== tipo) continue;
+      for (let tamanho = codigo.length; tamanho > 0; tamanho--) {
+        const prefixo = codigo.slice(0, tamanho);
+        if (this.#aplicaNaCbs(tipo, prefixo, tratamento.cClassTrib, data)) {
+          achados.push({ cClassTrib: tratamento.cClassTrib, prefixo });
           break;
         }
       }
@@ -111,14 +183,22 @@ export class Motor extends Calculadora {
     return achados;
   }
 
-  local(uf: string): number {
-    let m = this.localPadrao.get(uf);
-    if (m === undefined) this.localPadrao.set(uf, (m = this.municipios(uf)[0]!.codigo));
-    return m;
+  #aplicaNaCbs(tipo: Tipo, prefixo: string, cClassTrib: string, data: string): boolean {
+    return this.tabelas.por(`${tipo}Aplicavel`, tipo, prefixo).some((linha) => {
+      const classificacao = this.tabelas.um("classificacoes", "id", linha.classificacao, data);
+      if (classificacao?.codigo !== cClassTrib) return false;
+      const tributos = this.tabelas.por("tributosSituacoes", "situacao", classificacao.situacao);
+      return !tributos.some(({ tributo }) => tributo === TRIBUTO_SELETIVO);
+    });
   }
 
-  aliquotas(data: string, uf: string, municipio: number) {
-    return this.aliquotasVigentes(data, uf, municipio);
+  municipioPadrao(uf: string): number {
+    let municipio = this.#municipiosPadrao.get(uf);
+    if (municipio === undefined) {
+      municipio = this.municipios(uf)[0]!.codigo;
+      this.#municipiosPadrao.set(uf, municipio);
+    }
+    return municipio;
   }
 
   montar(contexto: Contexto, pedidos: Pedido[]): object {
@@ -129,50 +209,71 @@ export class Motor extends Calculadora {
       municipio: contexto.municipio,
       uf: contexto.uf,
       ...(contexto.compra ? { gCompraGov: contexto.compra } : {}),
-      itens: pedidos.map((p, i) => {
-        const s = p.seletivo;
-        const taxas = s && (s.adValorem !== undefined || s.adRem !== undefined) ? { impostoSeletivo: limpo({ adValorem: s.adValorem, adRem: s.adRem }) } : {};
-        return limpo({
-          numero: i + 1,
-          ncm: p.tipo === "ncm" ? p.codigo : undefined,
-          nbs: p.tipo === "nbs" ? p.codigo : undefined,
-          cst: p.cst || this.cst(p.cClassTrib, contexto.data),
-          cClassTrib: p.cClassTrib,
-          baseCalculo: s ? undefined : p.valor,
-          quantidade: p.quantidade || (s ? "1" : undefined),
-          unidade: p.unidade || (s ? "UN" : undefined),
-          tributacaoRegular: p.regular ? { cst: this.cst(p.regular, contexto.data), cClassTrib: p.regular } : undefined,
-          impostoSeletivo: s ? limpo({ cst: s.cst, cClassTrib: s.cClassTrib, baseCalculo: s.base || p.valor, quantidade: s.quantidade || p.quantidade || "1", unidade: s.unidade || p.unidade || "UN", impostoInformado: s.impostoInformado }) : undefined,
-          aliquotasNominais: contexto.nominais ? { ...contexto.nominais, ...taxas } : undefined,
-        });
-      }),
+      itens: pedidos.map((pedido, posicao) => this.#montarItem(contexto, pedido, posicao + 1)),
     };
+  }
+
+  #montarItem(contexto: Contexto, pedido: Pedido, numero: number): object {
+    const { seletivo, regular } = pedido;
+    const comTaxa = seletivo && (seletivo.adValorem !== undefined || seletivo.adRem !== undefined);
+    const taxas = comTaxa
+      ? { impostoSeletivo: semVazios({ adValorem: seletivo.adValorem, adRem: seletivo.adRem }) }
+      : {};
+    return semVazios({
+      numero,
+      ncm: pedido.tipo === "ncm" ? pedido.codigo : undefined,
+      nbs: pedido.tipo === "nbs" ? pedido.codigo : undefined,
+      cst: pedido.cst || this.cst(pedido.cClassTrib, contexto.data),
+      cClassTrib: pedido.cClassTrib,
+      baseCalculo: seletivo ? undefined : pedido.valor,
+      quantidade: pedido.quantidade || (seletivo ? "1" : undefined),
+      unidade: pedido.unidade || (seletivo ? "UN" : undefined),
+      tributacaoRegular: regular ? { cst: this.cst(regular, contexto.data), cClassTrib: regular } : undefined,
+      impostoSeletivo: seletivo ? this.#montarSeletivo(pedido, seletivo) : undefined,
+      aliquotasNominais: contexto.nominais ? { ...contexto.nominais, ...taxas } : undefined,
+    });
+  }
+
+  #montarSeletivo(pedido: Pedido, seletivo: Seletivo): object {
+    return semVazios({
+      cst: seletivo.cst,
+      cClassTrib: seletivo.cClassTrib,
+      baseCalculo: seletivo.base || pedido.valor,
+      quantidade: seletivo.quantidade || pedido.quantidade || "1",
+      unidade: seletivo.unidade || pedido.unidade || "UN",
+      impostoInformado: seletivo.impostoInformado,
+    });
   }
 
   rodar(contexto: Contexto, pedidos: Pedido[]): Resultado {
     const entrada = this.montar(contexto, pedidos);
-    const r = this.executar("regime-geral", JSON.stringify(entrada));
-    if (r.status === 200) return { ok: true, entrada, saida: r.corpo };
-    const corpo = r.corpo as { type: string; detail: string };
+    const resposta = this.executar("regime-geral", JSON.stringify(entrada));
+    if (resposta.status === 200) return { ok: true, entrada, saida: resposta.corpo as Roc };
+    const corpo = resposta.corpo as { type: string; detail: string };
     return { ok: false, entrada, tipo: corpo.type, detalhe: corpo.detail };
   }
 
   oficialDoSeletivo(contexto: Contexto, pedido: Pedido): { adValorem: string; adRem: string } | null {
     if (!pedido.seletivo) return null;
     const { adValorem, adRem, ...seletivo } = pedido.seletivo;
-    const r = this.rodar({ ...contexto, nominais: { cbs: "1", ibsEstadual: "1", ibsMunicipal: "1" } }, [{ ...pedido, seletivo }]);
-    const is = r.ok ? r.saida.objetos.at(-1)?.tribCalc?.IS : undefined;
-    return is?.pIS !== undefined ? { adValorem: String(is.pIS), adRem: is.pISEspec === undefined ? "" : String(is.pISEspec) } : null;
+    const sondagem = { ...contexto, nominais: ALIQUOTAS_DE_SONDAGEM };
+    const resultado = this.rodar(sondagem, [{ ...pedido, seletivo }]);
+    const imposto = resultado.ok ? resultado.saida.objetos.at(-1)?.tribCalc?.IS : undefined;
+    if (imposto?.pIS === undefined) return null;
+    const porUnidade = imposto.pISEspec === undefined ? "" : String(imposto.pISEspec);
+    return { adValorem: String(imposto.pIS), adRem: porUnidade };
   }
 
   pagaSeletivo(contexto: Contexto, pedido: Pedido): boolean {
-    if (!pedido.tipo || contexto.data < "2027-01-01") return false;
-    const { seletivo, ...sem } = pedido;
-    const r = this.rodar({ ...contexto, nominais: contexto.nominais ?? { cbs: "1", ibsEstadual: "1", ibsMunicipal: "1" } }, [{ ...sem, cClassTrib: "000001", cst: "000" }]);
-    return !r.ok && /imposto-seletivo/.test(r.tipo);
+    if (!pedido.tipo || contexto.data < INICIO_DA_CBS) return false;
+    const { seletivo, ...semSeletivo } = pedido;
+    const sondagem = { ...contexto, nominais: contexto.nominais ?? ALIQUOTAS_DE_SONDAGEM };
+    const resultado = this.rodar(sondagem, [{ ...semSeletivo, cClassTrib: CLASSIFICACAO_COMUM, cst: CST_COMUM }]);
+    return !resultado.ok && /imposto-seletivo/.test(resultado.tipo);
   }
 }
 
-function limpo<T extends object>(o: T): T {
-  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")) as T;
+function semVazios<T extends object>(objeto: T): T {
+  const preenchidos = Object.entries(objeto).filter(([, valor]) => valor !== undefined && valor !== "");
+  return Object.fromEntries(preenchidos) as T;
 }
