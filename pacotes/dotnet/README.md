@@ -6,7 +6,7 @@ Tem o regime geral, a observabilidade item a item, o pedágio, as bases de cálc
 
 ## Instalar
 
-Baixe o arquivo `Bertoluchi.ReformaTributaria.1.0.0.nupkg` da página de [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases) para a pasta `pacotes` do projeto e salve ao lado dela este `nuget.config`, que prende os ids `Bertoluchi.*` à pasta local e deixa o resto no nuget.org:
+O pacote ainda não está no nuget.org. Salve este `nuget.config` na pasta do projeto: ele busca os ids `Bertoluchi.*` no endereço do projeto e deixa o resto no nuget.org:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -14,7 +14,7 @@ Baixe o arquivo `Bertoluchi.ReformaTributaria.1.0.0.nupkg` da página de [Releas
   <packageSources>
     <clear />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="reforma" value="./pacotes" />
+    <add key="reforma" value="https://pedrobertoluchi.github.io/reforma-tributaria/nuget/index.json" />
   </packageSources>
   <packageSourceMapping>
     <packageSource key="nuget.org">
@@ -31,7 +31,7 @@ Baixe o arquivo `Bertoluchi.ReformaTributaria.1.0.0.nupkg` da página de [Releas
 dotnet add package Bertoluchi.ReformaTributaria --version 1.0.0
 ```
 
-Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org poderia ser restaurado no lugar deste. O `<clear />` tira as outras fontes: se o projeto usa alguma, ou já tem um `nuget.config`, junte tudo, com um mapeamento para cada fonte. Versione o `nuget.config` e a pasta `pacotes` para outras máquinas restaurarem o projeto.
+Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org poderia ser restaurado no lugar deste. O `<clear />` tira as outras fontes: se o projeto usa alguma, ou já tem um `nuget.config`, junte tudo, com um mapeamento para cada fonte. Versione o `nuget.config` com o projeto. Os mesmos arquivos `.nupkg` ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com a soma de verificação, para quem prefere guardar uma cópia.
 
 ## Regime geral
 

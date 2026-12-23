@@ -31,9 +31,11 @@ disparar_e_esperar() {
   done
   [ -n "$execucao" ] || { echo "$arquivo não começou" >&2; return 1; }
   gh run watch "$execucao" --exit-status --interval 20 > /dev/null || { echo "$arquivo falhou na execução $execucao" >&2; return 1; }
+  conferida=$execucao
 }
 
 disparar_e_esperar ci.yml "$ramo"
+gh api "repos/$GITHUB_REPOSITORY/statuses/$commit" -f state=success -f context=ci-ok -f description="Conferência completa neste commit" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$conferida" > /dev/null
 git push origin "HEAD:main"
 disparar_e_esperar publicar.yml main
 disparar_e_esperar paginas.yml main

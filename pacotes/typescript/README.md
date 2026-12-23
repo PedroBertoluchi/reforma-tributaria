@@ -12,7 +12,7 @@ O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da ve
 npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v1.0.0/bertoluchi-reforma-tributaria-1.0.0.tgz
 ```
 
-Requer Node 20 ou mais novo. O pacote é ESM.
+Requer Node 20 ou mais novo. O pacote é ESM: use `"type": "module"` no `package.json` do projeto ou arquivos `.mjs`.
 
 ## Pontos de entrada
 

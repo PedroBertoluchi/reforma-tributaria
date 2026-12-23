@@ -57,7 +57,7 @@ const paineis = exemplos
     return `<div class="painel" role="tabpanel" id="painel-${e.id}" aria-labelledby="aba-${e.id}"${i === 0 ? "" : " hidden"}>
 ${e.estilo ? "" : '<p class="etiqueta">Motor, sem tela</p>'}
 ${REQUISITOS[e.id] ? `<p class="requisito">${REQUISITOS[e.id]}</p>` : ""}
-${e.instalar.includes(".nupkg") ? `<p class="requisito">Antes, salve este nuget.config na pasta do projeto: ele prende os pacotes Bertoluchi.* à pasta pacotes. Já tem um? Junte os dois trechos a ele.</p>
+${e.instalar.startsWith("dotnet add") ? `<p class="requisito">Antes, salve este nuget.config na pasta do projeto: ele busca os pacotes Bertoluchi.* neste endereço e o resto no nuget.org. Já tem um? Junte os dois trechos a ele.</p>
 ${blocoDeCodigo(e, "configurar", "nuget.config", instalacao.nugetConfig)}` : ""}
 ${blocoDeCodigo(e, "instalar", "Instale", e.instalar)}
 ${blocoDeCodigo(e, "usar", "Use", e.usar, modelo)}
