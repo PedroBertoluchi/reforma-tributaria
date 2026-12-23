@@ -51,7 +51,7 @@ function amostra(c, data) {
 
 function porData(c) {
   const r = c.sorteio('datas')
-  return c.datas.flatMap(data => {
+  return [...new Set([...c.datas, '2027-02-28', '2027-03-01'])].flatMap(data => {
     const disponiveis = c.classificacoesEm(data)
     const escolhidas = ['000001', '200003', '510001', '620001'].map(k => c.porCodigo(k, data)).filter(Boolean)
     if (disponiveis.length) escolhidas.push(r.um(disponiveis), r.um(disponiveis))
