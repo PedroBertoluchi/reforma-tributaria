@@ -146,3 +146,63 @@ jobs:
               npm publish "./pacote/bertoluchi-$nome-$VERSAO.tgz" --access public --provenance
             fi
           done
+
+  nuget:
+    needs: [empacotar, versao-no-github]
+    if: vars.PUBLICAR_NUGET == 'sim'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Baixar os pacotes da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSAO: v${{ needs.empacotar.outputs.versao }}
+        run: gh release download "$VERSAO" --pattern '*.nupkg' --dir pacote
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - id: acesso
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USUARIO }}
+      - env:
+          CHAVE: ${{ steps.acesso.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push 'pacote/*.nupkg' --api-key "$CHAVE" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  crates:
+    needs: [empacotar, versao-no-github]
+    if: vars.PUBLICAR_CRATES == 'sim'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: crates
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: registro
+        env:
+          VERSAO: ${{ needs.empacotar.outputs.versao }}
+        run: |
+          if curl --fail --silent --show-error "https://index.crates.io/re/fo/reforma-tributaria" |
+            jq --exit-status --slurp --arg versao "$VERSAO" 'any(.vers == $versao)' > /dev/null; then
+            echo "$VERSAO já está no registro"
+          else
+            echo "falta=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.registro.outputs.falta == 'sim'
+        id: acesso
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - if: steps.registro.outputs.falta == 'sim'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.acesso.outputs.token }}
+        run: cargo publish --locked --manifest-path pacotes/rust/Cargo.toml

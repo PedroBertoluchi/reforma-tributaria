@@ -1,6 +1,6 @@
 {
   "name": "@bertoluchi/reforma-tributaria",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Motor de cálculo da Reforma Tributária (CBS, IBS, Imposto Seletivo e Simples Nacional), portado da calculadora oficial, sem dependências",
   "license": "MIT",
   "author": "Bertoluchi Software",
