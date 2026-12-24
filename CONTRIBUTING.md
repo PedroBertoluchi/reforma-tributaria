@@ -40,6 +40,7 @@ O `npm run build` vem antes do `dotnet test`: o pacote Blazor copia o componente
 - Regra de cálculo muda nas três linguagens no mesmo pull request, com um caso que falhava antes.
 - Os motores não têm dependência de produção.
 - Os campos do JSON têm os nomes da Receita; o resto do código é em português.
+- Mudança na página é conferida em sete larguras, com a calculadora vazia, carregando, com erro e com resultado. `portoes.json` diz o que cada mudança precisa provar e `.portoes/` guarda o registro.
 
 ## Publicar uma versão
 
@@ -47,7 +48,7 @@ O `npm run build` vem antes do `dotnet test`: o pacote Blazor copia o componente
 2. Abra o pull request e faça o merge com o `ci-ok` verde.
 3. Quando a conferência da `main` terminar, dispare o workflow "Publicar versão" na `main`.
 
-Ele cria a release `vX.Y.Z` com os pacotes e atualiza a demonstração. O npm só recebe os pacotes quando a variável `PUBLICAR_NPM` é `sim`. Se ninguém disparar, a rotina diária publica a versão da `main` que ainda estiver sem release.
+Ele cria a release `vX.Y.Z` com os pacotes e atualiza a demonstração. O npm, o nuget.org e o crates.io só recebem a versão quando `PUBLICAR_NPM`, `PUBLICAR_NUGET` e `PUBLICAR_CRATES` são `sim`. Se ninguém disparar, a rotina diária publica a versão da `main` que ainda estiver sem release.
 
 ## Dados e vetores
 

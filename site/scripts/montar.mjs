@@ -37,7 +37,7 @@ async function montarPagina() {
     JSONLD: dadosEstruturados(ENDERECO, perguntas),
     DATA_BASE: dataBr(versao.dataBase),
     ABAS: htmlDasAbas(exemplos),
-    PAINEIS: htmlDosPaineis(exemplos, instalacao.nugetConfig, realcar),
+    PAINEIS: htmlDosPaineis(exemplos, realcar),
     CASOS: linhasDosConjuntos(conjuntos),
     TOTAL_DE_CASOS: totalDosConjuntos(conjuntos),
     PERGUNTAS: htmlDasPerguntas(perguntas),

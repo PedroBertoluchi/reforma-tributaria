@@ -48,7 +48,7 @@ const COMENTARIO_E_TEXTO: readonly Regra[] = [
   ["c", "//[^\\n]*|<!--[\\s\\S]*?-->"],
   ["s", '"(?:\\\\.|[^"\\\\\\n])*"'],
 ];
-const COM_MARCACAO = new Set(["react", "blazor", "html", "xml"]);
+const COM_MARCACAO = new Set(["react", "blazor", "html"]);
 const ENTIDADES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 
 const escapar = (texto: string): string => texto.replace(/[&<>"]/g, (caractere) => ENTIDADES[caractere] ?? caractere);

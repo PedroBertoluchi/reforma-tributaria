@@ -1,9 +1,8 @@
 {
   "html": "<script type=\"module\" src=\"https://pedrobertoluchi.github.io/reforma-tributaria/v1/calculadora.js\"></script>",
-  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.1/bertoluchi-reforma-tributaria-react-2.0.1.tgz",
-  "blazor": "dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 2.0.1",
-  "dotnet": "dotnet add package Bertoluchi.ReformaTributaria --version 2.0.1",
+  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-react-2.0.2.tgz",
+  "blazor": "dotnet add package Bertoluchi.ReformaTributaria.Blazor",
+  "dotnet": "dotnet add package Bertoluchi.ReformaTributaria",
   "rust": "cargo add reforma-tributaria",
-  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.1/bertoluchi-reforma-tributaria-2.0.1.tgz",
-  "nugetConfig": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add\n      key=\"nuget.org\"\n      value=\"https://api.nuget.org/v3/index.json\" />\n    <add\n      key=\"reforma\"\n      value=\"https://pedrobertoluchi.github.io/reforma-tributaria/nuget/index.json\" />\n  </packageSources>\n  <packageSourceMapping>\n    <packageSource key=\"nuget.org\">\n      <package pattern=\"*\" />\n    </packageSource>\n    <packageSource key=\"reforma\">\n      <package pattern=\"Bertoluchi.*\" />\n    </packageSource>\n  </packageSourceMapping>\n</configuration>"
+  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-2.0.2.tgz"
 }

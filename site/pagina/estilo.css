@@ -327,8 +327,7 @@ section {
   grid-template-areas: "requisito" "passos" "metodos" "documentacao";
 }
 .requisito,
-.documentacao,
-.explicacao {
+.documentacao {
   padding: 11px var(--recuo) 12px;
 }
 .requisito {
@@ -346,9 +345,6 @@ section {
 }
 .documentacao {
   grid-area: documentacao;
-}
-.explicacao {
-  border-bottom: 1px solid var(--linha);
 }
 
 .bloco {
@@ -687,9 +683,6 @@ caption {
   .casos,
   .casos caption {
     border-left: var(--traco);
-  }
-  .explicacao {
-    padding-right: var(--coluna);
   }
   .perguntas > div {
     grid-template-columns: minmax(0, 1fr) var(--coluna);
