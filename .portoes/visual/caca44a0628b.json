@@ -1,0 +1,210 @@
+{
+ "tipo": "visual",
+ "quando": "2026-12-24T16:33:34.762Z",
+ "arquivos": {
+  "site/dados/instalacao.json": "git:27fdd242c2be6583bf6c1600e4ccbf03d4610018",
+  "site/package.json": "git:76c88ec305e44ef406e7cadb7ea81cc93664c7b6",
+  "site/pagina/estilo.css": "git:99ea6503aebc63bc9c33683cebc64f7a3ed7be21",
+  "site/scripts/montar.mjs": "git:b3154a1647792d7c92fcc9add6dfab9d9e49e756",
+  "site/scripts/paineis.mjs": "git:06635ef3cdd2d04a69112ce9337b7fb56202e8b0",
+  "site/src/realce.ts": "git:e912c02a5bbdb47432b79559210d4ff3b333a2cb"
+ },
+ "commit": "caca44a0628b0666fb6b2422b92103101131b0f2",
+ "veredito": "APROVADO",
+ "revisao": {
+  "arquivo": "revisao-visual.md",
+  "sha256": "5bab48af8065e5e058d724975442d4209291bb751846432b27baa94dbae00877"
+ },
+ "referencia": {
+  "arquivo": "reforma-tributaria__1280.png",
+  "sha256": "9b2fa564d26bbf5278a45a8d3e00fb4b0d56da68bb34c20a2656b93e21583ef7"
+ },
+ "abertos": {
+  "P0": 0,
+  "P1": 0
+ },
+ "itens": {
+  "hierarquia": "ok",
+  "espacamento": "ok",
+  "alinhamento": "ok",
+  "tipografia": "ok",
+  "cor-e-contraste": "ok",
+  "carregamento": "ok",
+  "textos": "ok",
+  "igual-a-referencia": "ok"
+ },
+ "fotos": [
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "1024",
+   "sha256": "5a1e587fef2a71f7777d2be940953326dd670b97eb56d1201d7316ac92508b6c"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "1280",
+   "sha256": "33e9e4d18fc63dd90a03de5ce164a98f02c241fcd1d81935ec95fc753b95cc12"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "1366",
+   "sha256": "761f98d4eac407fe8cd3b93152c53a831fb8ef3ad7da98f68f7e8bca87331286"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "360",
+   "sha256": "d7df9346611950e6918782381619d738fbc8b262b5abc519199f055f7f47e81e"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "390",
+   "sha256": "06203ae8c6e873034b6408c07a6a354fe9f48aab7065c4caed1ad12cff4897c4"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "768",
+   "sha256": "efec50d1a36b99c20dd2a4918166cdbab014224a90f0c5373ea82c9d7c5c81fe"
+  },
+  {
+   "tela": "inicio",
+   "estado": "carregando",
+   "largura": "900",
+   "sha256": "be67c7486d884278dc37d1faaf46d42c333eefc1b1b41cc88b00feaa38d900f2"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "1024",
+   "sha256": "b0e23bfb8cfba32b05c37eece297349c9f2a0168a29d49419ed3f06d8858cc11"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "1280",
+   "sha256": "e7b2770021aac484469316efbcc370bb5032135037dee5fe8f46d437b818bc93"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "1366",
+   "sha256": "ed8f3ba3d78f05e05fb21d37b2a294c2081b4e22cf6f9f1e31a0ccb2d52dfce2"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "360",
+   "sha256": "6c6179271c536dee638f26398153d7ef38e2ac512a8b7a21f592ec93edcbe649"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "390",
+   "sha256": "f048849fbca2ddaaf039c57c1d06156e69ed2529a45f5d703b6df233b54d43e3"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "768",
+   "sha256": "ba2d13e8f9ae1211570f5137570475beb5360ce1b6a093e2a6573861e2e2caf6"
+  },
+  {
+   "tela": "inicio",
+   "estado": "erro",
+   "largura": "900",
+   "sha256": "a205f7dde9347edb34e03b644710d1b99081587a4136532570129d0f860a91db"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "1024",
+   "sha256": "774b37ee59e934efc5a8967aca49a611db2db5b17596276802b09b1cef2c8f41"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "1280",
+   "sha256": "319e83d12bdfee8fed4077be29e7be419b7c0c5e8ccc9d9a39e2a0f7a6c0e977"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "1366",
+   "sha256": "1a7209e87b55fa6b341caee5573cde21a6e36d91bf2bbb6a49c1d427fd032169"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "360",
+   "sha256": "02dcc808cc1f8f8c4932f75e358ae83deff51872b3c29811b2308c6726204670"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "390",
+   "sha256": "14270879610b9e36014ad0ce0f22437000c49a6edfe9568466f2e8604a742bb2"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "768",
+   "sha256": "517ae3036e51cd2e40669e2f40dabc5dc88c522a7ae8dac2f62d974c33414126"
+  },
+  {
+   "tela": "inicio",
+   "estado": "sucesso",
+   "largura": "900",
+   "sha256": "71008652e1ea900ce2b13a521b89edbded4b3f6f2fb009a4815457f67ab39530"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "1024",
+   "sha256": "45f7cc0fe254ed2dae68572af185c68a3261208b850423a87ff3bbba172aa32e"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "1280",
+   "sha256": "957dbd89698fa025b33299329d4880f33b0187502e188fe4be52c5b2de4f6ca1"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "1366",
+   "sha256": "68dc4325f710c5cfdb50eb656f3f00dd57aa8e4fef21c14e73f78b74dad21861"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "360",
+   "sha256": "889c508e91a67a7878f890e2f079e407d90bed5882b5531344e137b19ba0167a"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "390",
+   "sha256": "d0ce9306770cc70ffe46b4755d7a43a8addffbf5ca85986c8e0c0fd8847fabc6"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "768",
+   "sha256": "d03688fa2f4c921afca14d4286d4f3d5211fe09fe53a300b8751b87eddc9f74d"
+  },
+  {
+   "tela": "inicio",
+   "estado": "vazio",
+   "largura": "900",
+   "sha256": "5f097157d51672456c208a6ddc9d08d132ee4ea1f49a629bb5781069a47ed172"
+  }
+ ],
+ "telas": [
+  "inicio"
+ ],
+ "estouros": 0
+}
