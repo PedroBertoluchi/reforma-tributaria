@@ -95,6 +95,8 @@ jobs:
             11.0.x
       - run: dotnet test pacotes/dotnet --configuration Release
       - run: dotnet build exemplos/blazor/Exemplo.csproj --configuration Release
+      - name: Instalar o componente Blazor como quem usa
+        run: bash ferramentas/conferir-blazor-instalado.sh 10 11
 
   rust:
     name: Rust
