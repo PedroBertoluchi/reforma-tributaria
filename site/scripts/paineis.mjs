@@ -1,7 +1,6 @@
 import { escapar } from "./html.mjs";
 
 const REPOSITORIO = "https://github.com/PedroBertoluchi/reforma-tributaria/blob/main/";
-const COMANDO_NUGET = "dotnet add package";
 
 export const htmlDasAbas = (exemplos) =>
   exemplos
@@ -24,30 +23,14 @@ function blocoDeCodigo({ id, titulo, objeto, nome, linguagem, conteudo, dobra = 
 </div>`;
 }
 
-function blocoDoNuget({ id, nome }, nugetConfig, realcar) {
-  const explicacao =
-    "Salve este nuget.config na pasta do projeto. Ele busca os pacotes Bertoluchi.* neste endereço " +
-    "e o resto no nuget.org. Se o projeto já tem um, junte os dois.";
-  const bloco = blocoDeCodigo({
-    id: "configurar-" + id,
-    titulo: "nuget.config",
-    objeto: "o nuget.config",
-    nome,
-    linguagem: "xml",
-    conteudo: realcar(nugetConfig, "xml"),
-  });
-  return `<p class="explicacao">${explicacao}</p>\n${bloco}`;
-}
-
 const tabelaDeMetodos = (metodos) =>
   `<table class="metodos"><caption>O que o motor calcula</caption><tbody>${metodos
     .map(({ calculo, metodo }) => `<tr><th scope="row">${calculo}</th><td><code>${metodo}</code></td></tr>`)
     .join("")}</tbody></table>`;
 
-function passos(exemplo, nugetConfig, realcar) {
+function passos(exemplo, realcar) {
   const { id, nome, atributos, instalar, usar } = exemplo;
   return [
-    instalar.startsWith(COMANDO_NUGET) ? blocoDoNuget(exemplo, nugetConfig, realcar) : "",
     blocoDeCodigo({
       id: "instalar-" + id,
       titulo: "Instalar",
@@ -66,16 +49,14 @@ function passos(exemplo, nugetConfig, realcar) {
       conteudo: realcar(usar, id),
       atributos: atributos ? ` data-atributos="${atributos}" data-modelo="${escapar(usar)}"` : "",
     }),
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].join("\n");
 }
 
-function painel(exemplo, posicao, nugetConfig, realcar) {
+function painel(exemplo, posicao, realcar) {
   const { id, nome, requisito, atributos, metodos, documentacao } = exemplo;
   const partes = [
     `<div class="requisito"><p class="rotulo">Requisito</p><p>${requisito}</p></div>`,
-    `<div class="passos">\n${passos(exemplo, nugetConfig, realcar)}\n</div>`,
+    `<div class="passos">\n${passos(exemplo, realcar)}\n</div>`,
     metodos.length > 0 ? tabelaDeMetodos(metodos) : "",
     `<p class="documentacao"><a href="${REPOSITORIO}${documentacao}">Documentação de ${nome}</a></p>`,
   ];
@@ -87,5 +68,5 @@ ${partes.filter(Boolean).join("\n")}
 </div>`;
 }
 
-export const htmlDosPaineis = (exemplos, nugetConfig, realcar) =>
-  exemplos.map((exemplo, posicao) => painel(exemplo, posicao, nugetConfig, realcar)).join("\n");
+export const htmlDosPaineis = (exemplos, realcar) =>
+  exemplos.map((exemplo, posicao) => painel(exemplo, posicao, realcar)).join("\n");

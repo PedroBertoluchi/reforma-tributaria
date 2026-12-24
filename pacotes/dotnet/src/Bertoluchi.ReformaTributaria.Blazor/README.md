@@ -4,32 +4,11 @@ Calculadora da CBS, do IBS e do Imposto Seletivo como componente Blazor (.NET 10
 
 ## Instalar
 
-O pacote ainda não está no nuget.org. Salve este `nuget.config` na pasta do projeto: ele busca os ids `Bertoluchi.*` no endereço do projeto e deixa o resto no nuget.org:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="reforma" value="https://pedrobertoluchi.github.io/reforma-tributaria/nuget/index.json" />
-  </packageSources>
-  <packageSourceMapping>
-    <packageSource key="nuget.org">
-      <package pattern="*" />
-    </packageSource>
-    <packageSource key="reforma">
-      <package pattern="Bertoluchi.*" />
-    </packageSource>
-  </packageSourceMapping>
-</configuration>
-```
-
 ```sh
-dotnet add package Bertoluchi.ReformaTributaria.Blazor --version 2.0.1
+dotnet add package Bertoluchi.ReformaTributaria.Blazor
 ```
 
-Sem o `packageSourceMapping`, um pacote de terceiro com o mesmo id no nuget.org poderia ser restaurado no lugar deste. O `<clear />` tira as outras fontes: se o projeto usa alguma, ou já tem um `nuget.config`, junte tudo, com um mapeamento para cada fonte. Versione o `nuget.config` com o projeto. Os mesmos arquivos `.nupkg` ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com a soma de verificação, para quem prefere guardar uma cópia.
+Os arquivos `.nupkg` de cada versão também ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com a soma de verificação.
 
 ## Usar
 

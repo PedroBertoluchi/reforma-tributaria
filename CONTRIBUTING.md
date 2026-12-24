@@ -47,7 +47,7 @@ O `npm run build` vem antes do `dotnet test`: o pacote Blazor copia o componente
 2. Abra o pull request e faça o merge com o `ci-ok` verde.
 3. Quando a conferência da `main` terminar, dispare o workflow "Publicar versão" na `main`.
 
-Ele cria a release `vX.Y.Z` com os pacotes e atualiza a demonstração. O npm só recebe os pacotes quando a variável `PUBLICAR_NPM` é `sim`. Se ninguém disparar, a rotina diária publica a versão da `main` que ainda estiver sem release.
+Ele cria a release `vX.Y.Z` com os pacotes e atualiza a demonstração. O npm, o nuget.org e o crates.io só recebem a versão quando `PUBLICAR_NPM`, `PUBLICAR_NUGET` e `PUBLICAR_CRATES` são `sim`. Se ninguém disparar, a rotina diária publica a versão da `main` que ainda estiver sem release.
 
 ## Dados e vetores
 
