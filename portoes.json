@@ -1,0 +1,63 @@
+{
+  "versao": 1,
+  "superficie": "web",
+  "preparo": "npm ci --ignore-scripts",
+  "navegador": [
+    "site/",
+    "pacotes/componente/src/",
+    "pacotes/react/src/"
+  ],
+  "controles": {
+    "autenticacao": {
+      "naoSeAplica": "Bibliotecas e página estática: não há conta nem login."
+    },
+    "autorizacao-por-dono": {
+      "naoSeAplica": "Nenhum registro é guardado, então não há dono para conferir."
+    },
+    "regra-no-servidor": {
+      "naoSeAplica": "A conta roda dentro do sistema de quem usa; o projeto não tem servidor."
+    },
+    "limite": {
+      "teste": "pacotes/rust/tests/entrada_hostil.rs::corpo_limitado_a_4_mib_em_utf8"
+    },
+    "entrada": {
+      "teste": "pacotes/rust/tests/entrada_hostil.rs::tipo_trocado"
+    },
+    "segredos": {
+      "naoSeAplica": "Os pacotes e a página não usam segredo; o CI procura segredo em cada mudança."
+    },
+    "exposicao": {
+      "naoSeAplica": "Não há rota, painel nem registro: a operação não sai do sistema de quem calcula."
+    },
+    "backup": {
+      "naoSeAplica": "Não há banco nem arquivo de usuário para guardar."
+    }
+  },
+  "jornadas": [
+    {
+      "nome": "calculadora na página",
+      "arquivos": [
+        "site/",
+        "pacotes/componente/src/"
+      ],
+      "comando": "npm run build && npm run test:tela -w site",
+      "teste": "site/testes/comportamento.spec.js::sem cálculo a barra não mostra valor"
+    }
+  ],
+  "telas": [
+    {
+      "nome": "inicio",
+      "arquivos": [
+        "site/",
+        "pacotes/componente/src/",
+        "pacotes/react/src/"
+      ],
+      "estados": {
+        "carregando": true,
+        "vazio": true,
+        "erro": true,
+        "sucesso": true
+      }
+    }
+  ]
+}
