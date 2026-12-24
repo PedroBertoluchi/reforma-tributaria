@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+: "${1:?informe os SDKs, por exemplo: 10 11}"
 raiz=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 pacote=Bertoluchi.ReformaTributaria.Blazor
 arquivos=(calculadora-reforma-tributaria.js componente/index.js "$pacote.lib.module.js")
@@ -10,7 +11,7 @@ servidor=
 
 encerrar_servidor() {
   [ -z "$servidor" ] && return
-  kill "$servidor"
+  kill "$servidor" 2> /dev/null || true
   wait "$servidor" 2> /dev/null || true
   servidor=
 }
