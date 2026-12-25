@@ -13,7 +13,7 @@ Projeto independente, sem vínculo com a Receita Federal nem com o Comitê Gesto
 Com Node 22 ou mais novo:
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-2.0.2.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-2.0.3.tgz
 ```
 
 ```js

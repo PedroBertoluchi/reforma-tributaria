@@ -40,7 +40,7 @@ O `npm run build` vem antes do `dotnet test`: o pacote Blazor copia o componente
 - Regra de cálculo muda nas três linguagens no mesmo pull request, com um caso que falhava antes.
 - Os motores não têm dependência de produção.
 - Os campos do JSON têm os nomes da Receita; o resto do código é em português.
-- Mudança na página é conferida em sete larguras, com a calculadora vazia, carregando, com erro e com resultado. `portoes.json` diz o que cada mudança precisa provar e `.portoes/` guarda o registro.
+- Mudança na página é conferida em sete larguras, com a calculadora vazia, carregando, com erro e com resultado.
 
 ## Publicar uma versão
 

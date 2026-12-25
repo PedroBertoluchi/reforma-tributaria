@@ -20,6 +20,7 @@ const CAMPOS = Object.keys(FORMATOS) as (keyof EstadoCalculadora)[];
 const PADROES_DO_LINK = {
   produto: "",
   codigo: "",
+  valor: "",
   uf: "",
   seletivo: "",
   quantidade: "",

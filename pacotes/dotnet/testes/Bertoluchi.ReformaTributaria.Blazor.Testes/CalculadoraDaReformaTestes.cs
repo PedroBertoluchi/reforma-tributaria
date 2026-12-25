@@ -89,6 +89,38 @@ public class CalculadoraDaReformaTestes
         await calculadora.ReceberCalculo("{}");
     }
 
+    [Fact]
+    public async Task Entrega_ao_Blazor_a_excecao_de_AoCalcular()
+    {
+        var registro = new RegistroDeFalhas();
+        await using var servicos = new ServiceCollection()
+            .AddSingleton<IJSRuntime, SemJavaScript>()
+            .AddSingleton<IErrorBoundaryLogger>(registro)
+            .BuildServiceProvider();
+        await using var renderizador = new HtmlRenderer(servicos, NullLoggerFactory.Instance);
+        var falha = new InvalidOperationException("gravação recusada");
+        Action<CalculoRealizado> registrar = _ => throw falha;
+        CalculadoraDaReforma? calculadora = null;
+        RenderFragment conteudo = montagem =>
+        {
+            montagem.OpenComponent<CalculadoraDaReforma>(0);
+            montagem.AddComponentParameter(
+                1, nameof(CalculadoraDaReforma.AoCalcular), new EventCallback<CalculoRealizado>(null, registrar));
+            montagem.AddComponentReferenceCapture(2, criada => calculadora = (CalculadoraDaReforma)criada);
+            montagem.CloseComponent();
+        };
+
+        await renderizador.Dispatcher.InvokeAsync(async () =>
+        {
+            var vista = ParameterView.FromDictionary(
+                new Dictionary<string, object?> { [nameof(ErrorBoundary.ChildContent)] = conteudo });
+            await renderizador.RenderComponentAsync<ErrorBoundary>(vista);
+            await calculadora!.ReceberCalculo("{\"resumo\":{}}");
+        });
+
+        Assert.Same(falha, registro.Falha);
+    }
+
     private static async Task<string> Renderizar(Dictionary<string, object?> parametros)
     {
         await using var servicos = new ServiceCollection()
@@ -100,6 +132,17 @@ public class CalculadoraDaReformaTestes
             var vista = ParameterView.FromDictionary(parametros);
             return (await renderizador.RenderComponentAsync<CalculadoraDaReforma>(vista)).ToHtmlString();
         });
+    }
+
+    private sealed class RegistroDeFalhas : IErrorBoundaryLogger
+    {
+        public Exception? Falha { get; private set; }
+
+        public ValueTask LogErrorAsync(Exception exception)
+        {
+            Falha = exception;
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class SemJavaScript : IJSRuntime

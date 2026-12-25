@@ -106,14 +106,14 @@ export class ElementoCalculadora extends HTMLElement {
   }
   /** Valor da venda com ponto decimal, como `1200.00`. */
   get valor(): string {
-    return lerValor(this.#venda.valor.texto) ?? "";
+    return lerValor(this.#vendaDefinida().valor.texto) ?? "";
   }
   set valor(valor: string) {
     this.#definir("valor", valor);
   }
   /** Data da venda como AAAA-MM-DD. */
   get data(): string {
-    return dataDaVenda(this.#venda, hojeEmSaoPaulo());
+    return dataDaVenda(this.#vendaDefinida(), hojeEmSaoPaulo());
   }
   set data(data: string) {
     this.#definir("data", data);
@@ -199,6 +199,15 @@ export class ElementoCalculadora extends HTMLElement {
     const { trocouItem } = aplicarEstado(this.#venda, estado, hojeEmSaoPaulo(), pertenceAUf);
     if (trocouItem) this.#mostrarItem();
     if (typeof estado.valor === "string") this.#mostrarValor();
+  }
+
+  #vendaDefinida(): Venda {
+    if (this.#tela) return this.#venda;
+    const venda = novaVenda();
+    usarValor(venda, this.getAttribute("valor") ?? "");
+    usarDataPadrao(venda, hojeEmSaoPaulo());
+    usarData(venda, this.getAttribute("data") ?? "", hojeEmSaoPaulo());
+    return venda;
   }
 
   #definir(atributo: string, texto: string): void {

@@ -212,6 +212,16 @@ test("um link de venda comum colado sobre um cálculo troca o produto", async ({
   expect(await calculadora.evaluate((e) => e.estado().codigo)).toBe("");
 });
 
+test("um link sem valor não herda o valor da venda anterior", async ({ page, url }) => {
+  const calculadora = await abrir(page, url + "#codigo=10063021&valor=1000.00&data=2027-03-01");
+  const valor = calculadora.getByLabel("Valor da venda");
+  await expect(valor).toHaveValue("1.000,00");
+  await page.evaluate(() => (location.hash = "#codigo=122011200&data=2027-03-01"));
+  await expect(valor).toHaveValue("");
+  await expect.poll(() => page.evaluate(() => location.hash)).toContain("codigo=122011200");
+  expect(await page.evaluate(() => location.hash)).not.toContain("valor=");
+});
+
 test("a base do Seletivo vale com a classificação automática", async ({ page, url }) => {
   const calculadora = await abrir(page, url);
   await calculadora.getByRole("button", { name: "Cerveja" }).click();

@@ -98,6 +98,7 @@ function examinarAutores(regras) {
 const termos = lerTermosPrivados();
 const regras = termos.length ? [...regrasFixas, regraDeTermos(termos)] : regrasFixas;
 const arquivos = git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0").filter(Boolean);
+const ressalva = termos.length ? "" : "; lista de termos vazia: só as regras gerais foram conferidas";
 const achados = [
   ...arquivos.flatMap((arquivo) => examinarArquivo(arquivo, regras)),
   ...examinarMensagensDeCommit(regras),
@@ -106,7 +107,8 @@ const achados = [
 
 if (achados.length) {
   console.error(achados.slice(0, LIMITE_DE_ACHADOS).join("\n"));
-  console.error(`${achados.length} achado(s) em ${arquivos.length} arquivos`);
+  console.error(`${achados.length} achado(s) em ${arquivos.length} arquivos${ressalva}`);
   process.exit(1);
 }
-console.log(`Nada indevido em ${arquivos.length} arquivos`);
+console.log(`Nada indevido em ${arquivos.length} arquivos${ressalva}`);
+if (!termos.length && process.env.EXIGIR_TERMOS === "sim") process.exit(1);
