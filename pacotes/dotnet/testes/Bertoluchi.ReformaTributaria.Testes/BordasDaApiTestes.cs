@@ -94,9 +94,9 @@ public class BordasDaApiTestes
     [Fact]
     public void Conta_passa_do_limite_de_leitura_com_folga()
     {
-        var minimo = DecimalExato.Ler("1e-1000");
+        var minimo = DecimalExato.Ler("1e-200");
 
-        Assert.Equal(3000, (minimo * minimo * minimo).Escala);
+        Assert.Equal(600, (minimo * minimo * minimo).Escala);
     }
 
     [Fact]

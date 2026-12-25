@@ -168,7 +168,7 @@ internal static class LeitorDaOperacao
 
     private static bool EhInteiro(string numero) => numero.AsSpan().IndexOfAny('.', 'e', 'E') < 0;
 
-    private static bool? LogicoEscrito(string texto, string nome) => texto.Trim() switch
+    private static bool? LogicoEscrito(string texto, string nome) => Texto.Aparar(texto) switch
     {
         "" or "null" => null,
         "true" or "True" or "TRUE" => true,

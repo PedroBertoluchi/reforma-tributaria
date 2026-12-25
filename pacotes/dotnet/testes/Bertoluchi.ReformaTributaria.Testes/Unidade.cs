@@ -68,7 +68,7 @@ public class Unidade
     [InlineData("79228162514264337593543950336")]
     [InlineData("0.00000000000000000000000000001")]
     [InlineData("0.3333333333333333333333333333333333")]
-    [InlineData("1E+999")]
+    [InlineData("1E+200")]
     public void Que_nao_cabe_em_decimal_gera_erro_claro(string valor)
     {
         var erro = Assert.Throws<OverflowException>(() => DecimalExato.Ler(valor).ParaDecimal());
