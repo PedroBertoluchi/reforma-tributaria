@@ -28,6 +28,20 @@ const operacao = {
   ],
 };
 
+test("fatorR em texto aceita controle em volta e recusa outros espaços", () => {
+  const rota = "observabilidade/simples-nacional/nao-assistido";
+  const status = (fatorR) => calc.executar(rota, JSON.stringify({ ...operacao, aliquotasEfetivas: { fatorR } })).status;
+  assert.notEqual(status("\u0001true\u0001"), 400);
+  for (const espaco of ["\u2003", "\u00a0"]) assert.equal(status(espaco + "true"), 400);
+});
+
+test("percentual gigante em número acusa o item, sem recusar o pedido", () => {
+  const corpo = JSON.stringify(operacao).replace('"pCBSSN":"1.1612"', '"pCBSSN":1e201');
+  const { status, corpo: resposta } = calc.executar("observabilidade/simples-nacional", corpo);
+  assert.equal(status, 200);
+  assert.equal(resposta.objetos[0].erros[0].code, "VSN-005");
+});
+
 test("calcularSimplesNacional reproduz todos os vetores do Simples Nacional", () => {
   const erradas = [];
   for (const caso of casos) {

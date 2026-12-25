@@ -205,7 +205,18 @@ internal static class LeituraDaOperacao
             estadual,
             municipal,
             seletivo is { } comAdValorem ? LerAliquota(comAdValorem, CamposDaEntrada.AdValorem) : null,
-            seletivo?.NaoNegativo(CamposDaEntrada.AdRem));
+            seletivo is { } comAdRem ? LerAdRem(comAdRem) : null);
+    }
+
+    private static DecimalExato? LerAdRem(ObjetoDeEntrada objeto)
+    {
+        var lido = objeto.Numero(CamposDaEntrada.AdRem);
+        if (lido is { Sinal: < 0 })
+        {
+            objeto.Recusar(CamposDaEntrada.AdRem, "deve ser maior que ou igual a 0.00");
+        }
+
+        return lido;
     }
 
     private static List<Componente>? LerComponentes(ObjetoDeEntrada grupo)

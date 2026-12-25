@@ -21,7 +21,7 @@ Todas são membros de `Calculadora`. Onde a data é texto, o formato é `AAAA-MM
 
 ## Códigos de erro
 
-O campo `codigo` do erro não segue o mesmo padrão nas três. No TypeScript é o nome da exceção do serviço oficial. No .NET e no Rust é o código oficial do problema, como `REG-002`; sem código oficial, fica vazio no .NET e `None` no Rust. A relação completa está em `dados/nucleo.json`, em `erros.problemas`.
+O campo `codigo` do erro não segue o mesmo padrão nas três. No TypeScript é o nome da exceção do serviço oficial. No .NET e no Rust é o código oficial do problema, como `REG-002`; sem código oficial, fica vazio no .NET e, no Rust, `None` no cálculo e `CampoInvalido` nas consultas. A relação completa está em `dados/nucleo.json`, em `erros.problemas`.
 
 | Falha | TypeScript | .NET | Rust |
 |---|---|---|---|

@@ -119,7 +119,7 @@ const incompativel = (tipo: string): ErroDeLeitura => new ErroDeLeitura(`Cannot 
 
 export function paraInteiro(valorJson: Json, tipo: string, bits: number): number {
   let texto: string;
-  if (valorJson instanceof Numero) texto = Decimal.de(valorJson.texto).comEscala(0, "baixo").textoPlano();
+  if (valorJson instanceof Numero) texto = converterDecimal(valorJson.texto).comEscala(0, "baixo").textoPlano();
   else if (typeof valorJson !== "string") throw incompativel(tipo);
   else if (INTEIRO.test(aparado(valorJson))) texto = aparado(valorJson);
   else {

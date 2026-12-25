@@ -31,6 +31,7 @@ fn tratamentos_do_item_por_prefixo() -> Result<(), ErroDeCalculo> {
         ("00000000", 404),
         ("000000000", 404),
         ("10063021            xyz", 400),
+        ("1006\u{2003}30 21", 400),
     ] {
         assert_eq!(
             calculadora.tratamentos_do_item(codigo, "2027-03-15").err().map(|e| e.status),

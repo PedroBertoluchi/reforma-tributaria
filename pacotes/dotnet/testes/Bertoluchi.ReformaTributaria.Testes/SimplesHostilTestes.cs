@@ -34,6 +34,8 @@ public class SimplesHostilTestes
     [InlineData("{\"itens\":[{\"ncm\":[]}]}")]
     [InlineData("{\"aliquotasEfetivas\":[]}")]
     [InlineData("{\"aliquotasEfetivas\":{\"fatorR\":\"sim\"}}")]
+    [InlineData("{\"aliquotasEfetivas\":{\"fatorR\":\"\\u2003true\"}}")]
+    [InlineData("{\"aliquotasEfetivas\":{\"fatorR\":\"\\u00a0true\"}}")]
     [InlineData("{\"aliquotasEfetivas\":{\"anexoI\":\"x\"}}")]
     public void Tipo_trocado_ou_texto_quebrado_vira_400(string corpo) =>
         Assert.Equal(400, _calculadora.Executar(NaoAssistido, corpo).Status);

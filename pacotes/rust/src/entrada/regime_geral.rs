@@ -188,9 +188,17 @@ fn ler_aliquotas(leitura: &mut Leitura, item: &Json) -> Resultado<Option<Aliquot
     if let Some(seletivo) = objeto_de(grupo, "impostoSeletivo", &tipo)? {
         let prefixo = format!("{prefixo}impostoSeletivo.");
         aliquotas.seletivo_ad_valorem = ler_aliquota(leitura, seletivo, "adValorem", &prefixo)?;
-        aliquotas.seletivo_ad_rem = leitura.valor(seletivo, "adRem", &prefixo, None)?;
+        aliquotas.seletivo_ad_rem = ler_ad_rem(leitura, seletivo, &prefixo)?;
     }
     Ok(Some(aliquotas))
+}
+
+fn ler_ad_rem(leitura: &mut Leitura, seletivo: &Json, prefixo: &str) -> Resultado<Option<Decimal>> {
+    let lido = decimal_de(seletivo, "adRem")?;
+    if lido.as_ref().is_some_and(Decimal::eh_negativo) {
+        leitura.falha(&format!("{prefixo}adRem"), "deve ser maior que ou igual a 0.00");
+    }
+    Ok(lido)
 }
 
 fn ler_aliquota(leitura: &mut Leitura, objeto: &Json, nome: &str, prefixo: &str) -> Resultado<Option<Decimal>> {

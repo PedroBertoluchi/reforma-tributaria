@@ -23,13 +23,14 @@ const ASSINATURA: &str = "org.springframework.http.ResponseEntity<\
 const ERROS_DO_CORPO: &str = "http://localhost/calculadora/observabilidade/erros";
 const ERROS_DO_ITEM: &str = "http://localhost/api/calculadora/observabilidade/erros";
 
-const VALIDACOES: [(&str, &str, &str); 10] = [
+const VALIDACOES: [(&str, &str, &str); 11] = [
     ("não deve ser nulo", "VAL-001", "Campo obrigatório não informado"),
     ("não deve estar em branco", "VAL-002", "Campo obrigatório em branco"),
     ("não deve estar vazio", "VAL-003", "Lista ou campo não pode estar vazio"),
     ("tamanho deve ser", "VAL-004", "Tamanho fora do intervalo permitido"),
     ("deve ser maior que ou igual à ", "VAL-005", "Valor abaixo do mínimo permitido"),
     ("deve ser menor que ou igual à ", "VAL-006", "Valor acima do máximo permitido"),
+    ("deve ser maior que ou igual a ", "VAL-007", "Valor decimal abaixo do mínimo permitido"),
     ("deve ser menor que ou igual a ", "VAL-008", "Valor decimal acima do máximo permitido"),
     ("Informar somente", "VAL-009", "Formato inválido"),
     ("valor númerico fora", "VAL-010", "Quantidade de dígitos inválida"),

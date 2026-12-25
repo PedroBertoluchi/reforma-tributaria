@@ -59,16 +59,16 @@ internal sealed class PreparacaoDoItem(ContextoDaOperacao contexto)
                 ? item
                 : throw _tabelas.Erro(
                     "BaseCalculoInconsistente",
-                    informada.TextoSimples(),
-                    doSeletivo.TextoSimples(),
-                    imposto.TextoSimples());
+                    informada.ToString(),
+                    doSeletivo.ToString(),
+                    imposto.ToString());
         }
 
         return informada < doSeletivo
             ? throw _tabelas.Erro(
                 "BaseCalculoMenorBaseCalculoImpostoSeletivo",
-                informada.TextoSimples(),
-                doSeletivo.TextoSimples())
+                informada.ToString(),
+                doSeletivo.ToString())
             : item;
     }
 
