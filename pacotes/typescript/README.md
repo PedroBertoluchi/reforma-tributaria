@@ -6,10 +6,8 @@ Cobre regime geral, observabilidade, pedágio, base de cálculo, Simples Naciona
 
 ## Instalar
 
-O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
-
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-2.0.3.tgz
+npm install @bertoluchi/reforma-tributaria
 ```
 
 Requer Node 22 ou mais novo. O pacote é ESM: use `"type": "module"` no `package.json` do projeto ou arquivos `.mjs`.
@@ -341,7 +339,7 @@ console.log(JSON.stringify(new Calculadora().buscarNcm("0101.21.00")));
 Sem argumento, o construtor usa a base embutida. Para calcular com outra, baixe `dados/nucleo.json` do repositório na mesma etiqueta da versão instalada, altere o que precisar e passe o conteúdo ao construtor.
 
 ```sh
-curl -LO https://raw.githubusercontent.com/PedroBertoluchi/reforma-tributaria/v2.0.3/dados/nucleo.json
+curl -LO https://raw.githubusercontent.com/PedroBertoluchi/reforma-tributaria/v2.0.4/dados/nucleo.json
 ```
 
 ```ts
