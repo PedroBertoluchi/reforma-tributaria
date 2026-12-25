@@ -10,7 +10,7 @@ pub(super) fn codigo_numerico(codigo: &str) -> Option<String> {
     if codigo.chars().nth(CARACTERES_MAXIMOS_DO_CODIGO).is_some() {
         return None;
     }
-    let limpo: String = codigo.chars().filter(|caractere| *caractere != '.' && !caractere.is_whitespace()).collect();
+    let limpo: String = codigo.chars().filter(|caractere| !matches!(caractere, '\0'..=' ' | '.' | '\u{a0}')).collect();
     let valido = (2..=9).contains(&limpo.len()) && limpo.bytes().all(|byte| byte.is_ascii_digit());
     valido.then_some(limpo)
 }

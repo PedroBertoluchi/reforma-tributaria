@@ -123,6 +123,10 @@ test("tratamentosDoItem vai do prefixo mais específico para o mais geral", () =
     { cClassTrib: "200038", cst: "200", nomenclatura: "ncm", prefixo: "10" },
     { cClassTrib: "515001", cst: "515", nomenclatura: "ncm", prefixo: "10" },
   ]);
+  assert.deepEqual(
+    calc.tratamentosDoItem("1006\u00a020 10", "2026-06-01"),
+    calc.tratamentosDoItem("10062010", "2026-06-01"),
+  );
   for (const t of calc.tratamentosDoItem("10062010", "2026-06-01"))
     assert.equal(calcularItem("10062010", t.cClassTrib).status, 200);
 });

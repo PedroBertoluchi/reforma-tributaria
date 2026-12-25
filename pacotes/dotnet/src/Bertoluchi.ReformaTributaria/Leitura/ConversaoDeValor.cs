@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 
@@ -8,7 +9,31 @@ internal static class ConversaoDeValor
     public static ErroDeCalculo TipoErrado(string tipo, JsonElement valor) =>
         ErroDeCalculo.DeLeitura($"Cannot deserialize value of type `{tipo}` from {valor.ValueKind} value");
 
-    public static bool SemValor(string texto) => texto.Trim() is "" or "null";
+    public static bool SemValor(string texto) => Aparar(texto) is "" or "null";
+
+    public static bool SemCodigo([NotNullWhen(false)] string? texto) => texto is null || Aparar(texto).Length == 0;
+
+    public static bool SoEspacos([NotNullWhen(false)] string? texto) =>
+        texto is null || texto.All(caractere => caractere is (>= '\t' and <= '\r') or (>= '\u001c' and <= ' ')
+            or '\u1680' or (>= '\u2000' and <= '\u2006') or (>= '\u2008' and <= '\u200a') or '\u2028' or '\u2029'
+            or '\u205f' or '\u3000');
+
+    public static string Aparar(string texto)
+    {
+        var inicio = 0;
+        var fim = texto.Length;
+        while (inicio < fim && texto[inicio] <= ' ')
+        {
+            inicio++;
+        }
+
+        while (fim > inicio && texto[fim - 1] <= ' ')
+        {
+            fim--;
+        }
+
+        return texto[inicio..fim];
+    }
 
     public static string ComoTexto(JsonElement valor) => valor.ValueKind switch
     {
@@ -22,7 +47,7 @@ internal static class ConversaoDeValor
         var texto = valor.ValueKind switch
         {
             JsonValueKind.Number => valor.GetRawText(),
-            JsonValueKind.String => valor.GetString()!.Trim(),
+            JsonValueKind.String => Aparar(valor.GetString()!),
             _ => throw TipoErrado("java.math.BigDecimal", valor),
         };
         if (valor.ValueKind == JsonValueKind.String && SemValor(texto))
@@ -47,7 +72,7 @@ internal static class ConversaoDeValor
         else if (valor.ValueKind == JsonValueKind.String)
         {
             var texto = valor.GetString()!;
-            escrito = texto.Trim();
+            escrito = Aparar(texto);
             var digitos = escrito.AsSpan(escrito.StartsWith('+') || escrito.StartsWith('-') ? 1 : 0);
             if (digitos.IsEmpty || digitos.IndexOfAnyExceptInRange('0', '9') >= 0)
             {

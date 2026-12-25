@@ -2,6 +2,6 @@
 export function digitosDoCodigo(codigo: string): string | undefined {
   const texto = String(codigo);
   if (texto.length > 20) return undefined;
-  const digitos = texto.replace(/[.\s]/g, "");
+  const digitos = texto.replace(/[.\u0000-\u0020\u00a0]/g, "");
   return /^\d{2,9}$/.test(digitos) ? digitos : undefined;
 }

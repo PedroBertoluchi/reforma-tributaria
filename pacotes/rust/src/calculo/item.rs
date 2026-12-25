@@ -11,7 +11,7 @@ use super::seletivo::{self, SeletivoApurado};
 use super::sessao::Contexto;
 use super::totais::Totais;
 use crate::decimal::Decimal;
-use crate::entrada::{AliquotasLidas, ItemLido};
+use crate::entrada::{AliquotasLidas, ItemLido, aparado};
 use crate::erro::Resultado;
 use crate::json::Json;
 use crate::saida::objeto;
@@ -19,7 +19,7 @@ use crate::tabelas::Base;
 use crate::tributo::{PorTributo, Tributo};
 
 pub(super) fn em_branco(texto: Option<&str>) -> bool {
-    texto.is_none_or(|texto| texto.trim().is_empty())
+    texto.is_none_or(|texto| aparado(texto).is_empty())
 }
 
 pub(super) fn quantidade_tributavel(item: &ItemLido) -> Decimal {

@@ -22,7 +22,7 @@ internal sealed class Nucleo(string json)
     public ErroDeCalculo CampoInvalido(string mensagem) => Base.CampoInvalido(mensagem);
 
     public void ValidarMunicipio(long codigo, string uf) => ValidarMunicipio(
-        codigo.ToString(CultureInfo.InvariantCulture), uf, Base.Ufs.Primeira(uf)?.Codigo);
+        codigo.ToString(CultureInfo.InvariantCulture), uf, Base.Ufs.Primeira(uf.ToUpperInvariant())?.Codigo);
 
     public void ValidarMunicipio(string codigo, string? uf, string? codigoDaUf)
     {
@@ -33,7 +33,8 @@ internal sealed class Nucleo(string json)
         }
     }
 
-    public string CodigoDaUf(string uf) => Base.Ufs.Primeira(uf)?.Codigo ?? throw Base.Erro("UfNaoEncontrada", uf);
+    public string CodigoDaUf(string uf) =>
+        Base.Ufs.Primeira(uf.ToUpperInvariant())?.Codigo ?? throw Base.Erro("UfNaoEncontrada", uf);
 
     public DecimalExato AliquotaPadrao(string tributo, string uf, string municipio, string data) =>
         Base.AliquotaAplicavel(tributo, data, uf, municipio)

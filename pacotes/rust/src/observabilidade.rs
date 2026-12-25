@@ -1,7 +1,7 @@
 use crate::calculo::{Sessao, abrir};
 use crate::decimal::Decimal;
 use crate::entrada::{
-    FalhaDeCampo, ItemLido, LeituraDaOperacao, OperacaoLida, TipoInteiro, converter_inteiro, inteiro_de, ler,
+    FalhaDeCampo, ItemLido, LeituraDaOperacao, OperacaoLida, TipoInteiro, aparado, converter_inteiro, inteiro_de, ler,
     raiz_da_operacao,
 };
 use crate::erro::{ErroDeCalculo, Resultado};
@@ -77,12 +77,12 @@ fn valor_recebido(origem: &Json, caminho: &str) -> Option<String> {
     match valor {
         Json::Texto(texto) | Json::Num(texto) if textual => Some(texto.clone()),
         Json::Bool(logico) if textual => Some(logico.to_string()),
-        Json::Texto(texto) if matches!(texto.trim(), "" | "null") => None,
+        Json::Texto(texto) if matches!(aparado(texto), "" | "null") => None,
         inteiro if INTEIROS.contains(&nome) => {
             converter_inteiro(inteiro, TipoInteiro::Long).ok().map(|lido| lido.to_string())
         }
         Json::Texto(texto) | Json::Num(texto) => {
-            Decimal::ler(texto.trim()).map(|decimal| numero(&decimal).para_texto())
+            Decimal::ler(aparado(texto)).map(|decimal| numero(&decimal).para_texto())
         }
         Json::Lista(itens) if itens.is_empty() => Some("[]".into()),
         _ => None,

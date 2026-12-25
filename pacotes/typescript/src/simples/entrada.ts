@@ -1,4 +1,4 @@
-import { paraInteiro } from "../nucleo/entrada.js";
+import { aparado, paraInteiro } from "../nucleo/entrada.js";
 import {
   ErroDeLeitura,
   LIMITE_DE_LISTA,
@@ -110,7 +110,7 @@ function lerApelido(objeto: ObjetoJson, apelidos: string[]): string | undefined 
 
 function lerNumeroDoItem(objeto: ObjetoJson): number | undefined {
   const valor = lerCampo(objeto, "numero");
-  if (valor === undefined || (typeof valor === "string" && ["", "null"].includes(valor.trim()))) return undefined;
+  if (valor === undefined || (typeof valor === "string" && ["", "null"].includes(aparado(valor)))) return undefined;
   return paraInteiro(valor, "java.lang.Integer", 31);
 }
 

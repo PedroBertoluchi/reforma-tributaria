@@ -63,7 +63,7 @@ internal static class LeituraDaOperacao
         var enumeracao = "br.gov.serpro.rtc.api.model.input.calculadora.enumeration." + classe;
         var texto = lido.ValueKind switch
         {
-            JsonValueKind.String => lido.GetString()!.Trim(),
+            JsonValueKind.String => ConversaoDeValor.Aparar(lido.GetString()!),
             JsonValueKind.Number when lido.GetRawText().AsSpan().IndexOfAny('.', 'e', 'E') < 0 => lido.GetRawText(),
             _ => throw ErroDeCalculo.DeLeitura($"Cannot deserialize value of type `{enumeracao}`"),
         };

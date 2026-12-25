@@ -1,5 +1,6 @@
 import { ANO_DA_CBS_PLENA, ANO_DO_FIM_DO_ICMS } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
+import { soEspacos } from "../nucleo/entrada.js";
 import { erroCampo } from "../nucleo/erros.js";
 import { moeda, paraFracao, valorFiscal } from "../nucleo/formato.js";
 import type { EntradaBaseNfse, NumeroExato, SaidaBaseNfse } from "../tipos.js";
@@ -66,7 +67,7 @@ function filtrarDocumentos(documentos: (Documento | undefined)[], { avisos, erro
     const tipo = documento.tpAjusteBC;
     if (!REPERCUTE_IBS_CBS.has(tipo) && tipo !== PROFISSIONAL_PARCEIRO) {
       avisos.push(`Tipo de ajuste '${tipo}' desconhecido: documento ignorado`);
-    } else if (tipo === OUTROS && !documento.xTpAjusteBC?.trim()) {
+    } else if (tipo === OUTROS && soEspacos(documento.xTpAjusteBC ?? "")) {
       const mensagem = `Campo xTpAjusteBC obrigatório para tipo de ajuste ${OUTROS}`;
       erros.push({ codigo: "LEIAUTE-XTP", mensagem });
     } else validos.push(documento);

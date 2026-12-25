@@ -1,8 +1,6 @@
 use crate::erro::NULO_DO_JAVA;
 
-pub(super) fn aparado(texto: &str) -> &str {
-    texto.trim_matches(|caractere| caractere <= ' ')
-}
+pub(super) use crate::entrada::aparado;
 
 pub(super) fn informado(campo: &Option<String>) -> Option<&str> {
     campo.as_deref().filter(|texto| !texto.chars().all(char::is_whitespace))

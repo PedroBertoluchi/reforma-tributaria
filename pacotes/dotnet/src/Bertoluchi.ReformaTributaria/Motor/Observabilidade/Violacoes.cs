@@ -103,6 +103,6 @@ internal static class Violacoes
                 .ToString(CultureInfo.InvariantCulture);
         }
 
-        return DecimalExato.TentarLer(texto.Trim(), out var numero) ? numero.ToString() : null;
+        return DecimalExato.TentarLer(ConversaoDeValor.Aparar(texto), out var numero) ? numero.ToString() : null;
     }
 }

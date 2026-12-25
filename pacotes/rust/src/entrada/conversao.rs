@@ -64,8 +64,29 @@ pub(crate) fn data_hora_de(objeto: &Json, nome: &str) -> Resultado<Option<String
     })
 }
 
+pub(crate) fn aparado(texto: &str) -> &str {
+    texto.trim_matches(|caractere| caractere <= ' ')
+}
+
+pub(crate) fn so_espacos(texto: &str) -> bool {
+    texto.chars().all(|caractere| {
+        matches!(
+            caractere,
+            '\t'..='\r'
+                | '\u{1c}'..=' '
+                | '\u{1680}'
+                | '\u{2000}'..='\u{2006}'
+                | '\u{2008}'..='\u{200a}'
+                | '\u{2028}'
+                | '\u{2029}'
+                | '\u{205f}'
+                | '\u{3000}'
+        )
+    })
+}
+
 fn sem_valor(texto: &str) -> bool {
-    matches!(texto.trim(), "" | "null")
+    matches!(aparado(texto), "" | "null")
 }
 
 pub(crate) fn decimal_de(objeto: &Json, nome: &str) -> Resultado<Option<Decimal>> {
@@ -73,7 +94,7 @@ pub(crate) fn decimal_de(objeto: &Json, nome: &str) -> Resultado<Option<Decimal>
         let texto = match valor {
             Json::Num(numero) => numero,
             Json::Texto(texto) if sem_valor(texto) => return Ok(None),
-            Json::Texto(texto) => texto.trim(),
+            Json::Texto(texto) => aparado(texto),
             _ => return Err(de_tipo("java.math.BigDecimal")),
         };
         Decimal::ler(texto).map(Some).ok_or_else(|| {
@@ -99,12 +120,12 @@ pub(crate) fn converter_inteiro(valor: &Json, tipo: TipoInteiro) -> Resultado<i6
             exato.split('.').next().unwrap_or_default().to_string()
         }
         Json::Texto(texto) => {
-            let aparado = texto.trim();
-            let digitos = aparado.strip_prefix(['+', '-']).unwrap_or(aparado);
+            let limpo = aparado(texto);
+            let digitos = limpo.strip_prefix(['+', '-']).unwrap_or(limpo);
             if digitos.is_empty() || !digitos.bytes().all(|byte| byte.is_ascii_digit()) {
                 return Err(invalido(texto));
             }
-            aparado.to_string()
+            limpo.to_string()
         }
         _ => return Err(de_tipo(classe)),
     };
@@ -205,6 +226,6 @@ pub(crate) fn data_hora(valor: &str) -> bool {
         _ => 0,
     };
     let zona_valida = zona == "Z"
-        || (zona.get(1..3).is_some_and(|horas| horas <= "18") && zona.get(4..6).is_some_and(|minutos| minutos <= "59"));
+        || (zona.get(1..).is_some_and(|fuso| fuso <= "18:00") && zona.get(4..).is_some_and(|minutos| minutos <= "59"));
     (1..=dias).contains(&dia) && numero(11, 2) < 24 && numero(14, 2) < 60 && numero(17, 2) < 60 && zona_valida
 }

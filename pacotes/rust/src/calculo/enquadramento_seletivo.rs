@@ -7,6 +7,7 @@ use super::enquadramento::{ClassificacaoVigente, Enquadramento, classificacao, s
 use super::item::em_branco;
 use super::sessao::Contexto;
 use crate::decimal::Decimal;
+use crate::entrada::so_espacos;
 use crate::entrada::{ItemLido, SeletivoLido};
 use crate::erro::{ErroDeCalculo, NULO_DO_JAVA, Resultado};
 use crate::nomenclatura::Nomenclatura;
@@ -64,7 +65,9 @@ fn aliquota_seletivo(contexto: &Contexto, item: &ItemLido) -> Resultado<Option<A
     let informadas = item.seletivo.as_ref().and(item.aliquotas.as_ref());
     let mut ad_valorem = informadas.and_then(|aliquotas| aliquotas.seletivo_ad_valorem.clone());
     let mut ad_rem = informadas.and_then(|aliquotas| aliquotas.seletivo_ad_rem.clone());
-    if ad_rem.is_some() && item.seletivo.as_ref().is_some_and(|seletivo| em_branco(seletivo.unidade.as_deref())) {
+    if ad_rem.is_some()
+        && item.seletivo.as_ref().is_some_and(|seletivo| seletivo.unidade.as_deref().is_none_or(so_espacos))
+    {
         let mensagem = "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é \
                         informada pelo usuário";
         return Err(contexto.base.recusa_generica(mensagem));

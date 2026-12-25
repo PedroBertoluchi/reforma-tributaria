@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-const DIGITOS_MAXIMOS: usize = 200;
+const TEXTO_MAXIMO: usize = 200;
 const ESCALA_MAXIMA: i64 = 200;
 const PRECISAO: usize = 34;
 const CASAS_MAXIMAS: i64 = 2 * ESCALA_MAXIMA;
@@ -97,19 +97,20 @@ impl Decimal {
             None => (false, texto.strip_prefix('+').unwrap_or(texto)),
         };
         let (mantissa, expoente) = match resto.split_once(['e', 'E']) {
-            Some((mantissa, expoente)) => {
-                let no_limite = |lido: &i64| lido.unsigned_abs() <= ESCALA_MAXIMA.unsigned_abs();
-                (mantissa, expoente.parse::<i64>().ok().filter(no_limite)?)
-            }
+            Some((mantissa, expoente)) => (mantissa, expoente.parse::<i64>().ok()?),
             None => (resto, 0),
         };
         let (antes, depois) = mantissa.split_once('.').unwrap_or((mantissa, ""));
         let total = antes.len().saturating_add(depois.len());
-        if total == 0 || total > DIGITOS_MAXIMOS || !antes.chars().chain(depois.chars()).all(|c| c.is_ascii_digit()) {
+        if total == 0 || texto.len() > TEXTO_MAXIMO || !antes.chars().chain(depois.chars()).all(|c| c.is_ascii_digit())
+        {
             return None;
         }
         let digitos = aparar(antes.bytes().chain(depois.bytes()).rev().map(|b| b.saturating_sub(b'0')).collect());
         let escala = i64::try_from(depois.len()).ok()?.saturating_sub(expoente);
+        if escala.unsigned_abs() > ESCALA_MAXIMA.unsigned_abs() {
+            return None;
+        }
         Some(Self { negativo: negativo && !digitos.is_empty(), digitos, escala })
     }
 
@@ -259,7 +260,7 @@ impl Decimal {
     /// Texto no formato brasileiro, como `1.234,50`: arredonda para até `maximo` casas e completa até
     /// `minimo`.
     ///
-    /// Acima de 400, o maior número de casas que [`Decimal::ler`] produz, os dois limites valem 400.
+    /// Acima de 400, o dobro das casas que [`Decimal::ler`] aceita, os dois limites valem 400.
     pub fn brasileiro(&self, minimo: i64, maximo: i64) -> String {
         let (minimo, maximo) = (minimo.min(CASAS_MAXIMAS), maximo.min(CASAS_MAXIMAS));
         let mut ajustado = self.com_escala(maximo).enxuto();

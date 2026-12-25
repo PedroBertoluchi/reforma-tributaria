@@ -7,8 +7,8 @@ mod regime_geral;
 pub(crate) mod tipadas;
 
 pub(crate) use conversao::{
-    TipoInteiro, converter_inteiro, convertido, data_hora_de, data_valida, de_tipo, decimal_de, inteiro_de, lista_de,
-    objeto_de, raiz, raiz_com, texto_de, total_de,
+    TipoInteiro, aparado, converter_inteiro, convertido, data_hora_de, data_valida, de_tipo, decimal_de, inteiro_de,
+    lista_de, objeto_de, raiz, raiz_com, so_espacos, texto_de, total_de,
 };
 pub(crate) use leitura::{Digitos, Faixa, FalhaDeCampo, Leitura};
 pub(crate) use regime_geral::{LeituraDaOperacao, ler, raiz_da_operacao, raiz_do_calculo};

@@ -19,6 +19,8 @@ fn local_opcional_nas_aliquotas() -> Result<(), ErroDeCalculo> {
 fn tratamentos_do_item_por_prefixo() -> Result<(), ErroDeCalculo> {
     let calculadora = Calculadora::new();
     let lista = calculadora.tratamentos_do_item(" 1006.30.21 ", "2027-03-15")?;
+    let colado = calculadora.tratamentos_do_item("1006\u{a0}30 21", "2027-03-15")?;
+    assert_eq!(format!("{colado:?}"), format!("{lista:?}"));
     assert!(!lista.is_empty());
     assert!(lista.windows(2).all(|p| p.first().map(|t| t.prefixo.len()) >= p.last().map(|t| t.prefixo.len())));
     for (codigo, status) in [

@@ -1,7 +1,7 @@
 use super::{
     AliquotasLidas, Digitos, Faixa, FalhaDeCampo, ITENS_ACIMA_DO_LIMITE, ITENS_MAXIMOS, ItemLido, Leitura,
-    OperacaoLida, SelecaoLida, SeletivoLido, TipoInteiro, convertido, data_hora_de, de_tipo, decimal_de, lista_de,
-    objeto_de, raiz, texto_de, total_de,
+    OperacaoLida, SelecaoLida, SeletivoLido, TipoInteiro, aparado, convertido, data_hora_de, de_tipo, decimal_de,
+    lista_de, objeto_de, raiz, texto_de, total_de,
 };
 use crate::base_calculo::Componentes;
 use crate::decimal::Decimal;
@@ -59,7 +59,7 @@ fn ler_cabecalho(leitura: &mut Leitura, raiz: &Json) -> Resultado<OperacaoLida> 
     let municipio = leitura.inteiro(raiz, "municipio", "municipio", Faixa::MUNICIPIO, TipoInteiro::Long)?;
     leitura.obrigatorio(&municipio, "municipio");
     let uf = texto_de(raiz, "uf")?;
-    if uf.as_ref().is_some_and(|sigla| sigla.chars().count() != 2) {
+    if uf.as_ref().is_some_and(|sigla| sigla.encode_utf16().count() != 2) {
         leitura.falha("uf", "tamanho deve ser entre 2 e 2");
     }
     let modelos = Faixa { minimo: 1, maximo: Some(999) };
@@ -88,7 +88,7 @@ fn enumerado(grupo: &Json, nome: &str, classe: &str, maximo: u8) -> Resultado<Op
     let enumeracao = format!("{PACOTE}.calculadora.enumeration.{classe}");
     convertido(grupo, nome, |valor| {
         let texto = match valor {
-            Json::Texto(texto) => texto.trim(),
+            Json::Texto(texto) => aparado(texto),
             Json::Num(numero) if !numero.contains(['.', 'e', 'E']) => numero,
             _ => return Err(de_tipo(&enumeracao)),
         };
@@ -230,7 +230,7 @@ fn ler_codigo(leitura: &mut Leitura, objeto: &Json, nome: &str, prefixo: &str, t
         if codigo.is_empty() || !codigo.chars().all(|caractere| caractere.is_ascii_digit()) {
             leitura.falha(&caminho, "Informar somente dígitos");
         }
-        if codigo.chars().count() != tamanho {
+        if codigo.encode_utf16().count() != tamanho {
             leitura.falha(&caminho, &format!("tamanho deve ser entre {tamanho} e {tamanho}"));
         }
     }

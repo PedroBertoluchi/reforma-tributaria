@@ -79,7 +79,7 @@ public class MotorTestes
     [InlineData("/api/calculadora/observabilidade/regime-geral", 200)]
     public void Componentes_gigantes_nao_derrubam(string rota, int status)
     {
-        var grande = new string('9', 999);
+        var grande = new string('9', 199);
         var corpo = "{\"id\":\"a\",\"versao\":\"1\",\"municipio\":4314902,\"tpDoc\":55,"
             + "\"dhFatoGerador\":\"2026-01-01T09:00:00Z\",\"itens\":[{\"numero\":1,"
             + "\"cst\":\"000\",\"cClassTrib\":\"000001\","

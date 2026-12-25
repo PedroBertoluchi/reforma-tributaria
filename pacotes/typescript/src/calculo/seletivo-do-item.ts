@@ -1,5 +1,6 @@
 import { anoDe, ANO_DA_CBS_PLENA } from "../nucleo/calendario.js";
 import type { Decimal } from "../nucleo/decimal.js";
+import { soEspacos } from "../nucleo/entrada.js";
 import { erroGenerico } from "../nucleo/erros.js";
 import type { LinhaClassificacao } from "../nucleo/linhas.js";
 import { ehNotaDeMercadoria } from "../nucleo/siglas.js";
@@ -52,7 +53,7 @@ function aliquotasDoSeletivo(
 ): AliquotasDoSeletivo | undefined {
   const declarado = item.impostoSeletivo;
   const informadas = declarado ? item.aliquotasNominais?.impostoSeletivo : undefined;
-  if (informadas?.adRem && branco(declarado!.unidade)) {
+  if (informadas?.adRem && soEspacos(declarado!.unidade ?? "")) {
     throw erroGenerico(
       "A unidade de medida do Imposto Seletivo deve ser informada quando a alíquota ad rem é informada pelo usuário",
     );

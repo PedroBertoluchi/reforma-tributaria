@@ -188,7 +188,7 @@ public sealed partial class Calculadora
             return null;
         }
 
-        var limpo = string.Concat(codigo.Where(caractere => caractere != '.' && !char.IsWhiteSpace(caractere)));
+        var limpo = string.Concat(codigo.Where(caractere => caractere is > ' ' and not ('.' or '\u00a0')));
         return limpo.Length is >= 2 and <= TipoDeNomenclatura.DigitosDaNbs
             && limpo.AsSpan().IndexOfAnyExceptInRange('0', '9') < 0
                 ? limpo

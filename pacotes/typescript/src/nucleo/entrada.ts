@@ -93,7 +93,7 @@ const POSICAO_EM_TEXTO = /^(0|[1-9]\d*)$/;
 function horaExiste(dataHora: string): boolean {
   const parte = (inicio: number): number => Number(dataHora.slice(inicio, inicio + 2));
   const zona = dataHora.slice(19);
-  const zonaExiste = zona === "Z" || (Number(zona.slice(1, 3)) <= 18 && Number(zona.slice(4)) < 60);
+  const zonaExiste = zona === "Z" || (zona.slice(1) <= "18:00" && Number(zona.slice(4)) < 60);
   return parte(11) < 24 && parte(14) < 60 && parte(17) < 60 && zonaExiste;
 }
 
@@ -103,13 +103,25 @@ function textoDe(valorJson: Json): string | undefined {
   return typeof valorJson === "boolean" ? String(valorJson) : undefined;
 }
 
+export function aparado(texto: string): string {
+  let inicio = 0;
+  let fim = texto.length;
+  while (inicio < fim && texto.charCodeAt(inicio) <= 32) inicio++;
+  while (fim > inicio && texto.charCodeAt(fim - 1) <= 32) fim--;
+  return texto.slice(inicio, fim);
+}
+
+const ESPACOS_DO_JAVA = /^[\t-\r\u001c- \u1680\u2000-\u2006\u2008-\u200a\u2028\u2029\u205f\u3000]*$/;
+
+export const soEspacos = (texto: string): boolean => ESPACOS_DO_JAVA.test(texto);
+
 const incompativel = (tipo: string): ErroDeLeitura => new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\``);
 
 export function paraInteiro(valorJson: Json, tipo: string, bits: number): number {
   let texto: string;
   if (valorJson instanceof Numero) texto = Decimal.de(valorJson.texto).comEscala(0, "baixo").textoPlano();
   else if (typeof valorJson !== "string") throw incompativel(tipo);
-  else if (INTEIRO.test(valorJson.trim())) texto = valorJson.trim();
+  else if (INTEIRO.test(aparado(valorJson))) texto = aparado(valorJson);
   else {
     const recebido = `from String "${valorJson}": not a valid \`${tipo}\` value`;
     throw new ErroDeLeitura(`Cannot deserialize value of type \`${tipo}\` ${recebido}`);
@@ -133,7 +145,7 @@ function escolher(campo: CampoEnum, valorJson: Json): string | number {
   const cru = textoDe(valorJson);
   const fracionario = valorJson instanceof Numero && /[.eE]/.test(valorJson.texto);
   if (cru === undefined || typeof valorJson === "boolean" || fracionario) throw incompativel(campo.tipo);
-  const texto = cru.trim();
+  const texto = aparado(cru);
   const formaDePosicao = valorJson instanceof Numero ? POSICAO_EM_NUMERO : POSICAO_EM_TEXTO;
   const porPosicao = campo.porPosicao && formaDePosicao.test(texto);
   const achado = porPosicao ? campo.valores[Number(texto)] : campo.valores.find((valor) => String(valor) === texto);
@@ -156,7 +168,7 @@ function converterBooleano(texto: string): boolean {
 
 function converterDecimal(texto: string): Decimal {
   try {
-    return Decimal.de(texto.trim());
+    return Decimal.de(aparado(texto));
   } catch {
     const recebido = `from String "${texto}": not a valid representation`;
     throw new ErroDeLeitura(`Cannot deserialize value of type \`java.math.BigDecimal\` ${recebido}`);
@@ -169,7 +181,7 @@ function converterSimples(campo: CampoSimples, valorJson: Json, nome: string): u
   if (campo.especie === "texto") return campo.normalizar ? campo.normalizar(texto) : texto;
   if (campo.especie === "booleano") return converterBooleano(texto);
   if (campo.especie === "data" || campo.especie === "dataHora") return converterData(campo.especie, texto, nome);
-  if (typeof valorJson === "string" && ["", "null"].includes(valorJson.trim())) return undefined;
+  if (typeof valorJson === "string" && ["", "null"].includes(aparado(valorJson))) return undefined;
   if (campo.especie !== "inteiro") return converterDecimal(texto);
   return paraInteiro(valorJson, campo.longo ? "java.lang.Long" : "java.lang.Integer", campo.longo ? 63 : 31);
 }
@@ -206,7 +218,7 @@ function validarDecimal({ naoNegativo, casas, maximo, minimo }: CampoDecimal, va
   if (naoNegativo && valor.sinal() < 0) falhar("PositiveOrZero", "deve ser maior ou igual a 0");
   if (casas) {
     const { inteiras, decimais } = casas;
-    if (valor.inteiros() > inteiras || Math.max(valor.semZeros().escala, 0) > decimais) {
+    if (valor.inteiros() > inteiras || Math.max(valor.escala, 0) > decimais) {
       falhar("Digits", `valor númerico fora do limite (<${inteiras} dígito>.<${decimais} dígitos> esperar)`);
     }
   }
@@ -221,7 +233,7 @@ function validarInteiro({ min, max, positivo }: CampoInteiro, inteiro: number, f
 }
 
 function validar(campo: Campo, valor: unknown, falhar: Falhar): void {
-  if (campo.especie === "texto" && campo.naoEmBranco && !(valor as string | undefined)?.trim()) {
+  if (campo.especie === "texto" && campo.naoEmBranco && soEspacos((valor as string | undefined) ?? "")) {
     falhar("NotBlank", "não deve estar em branco");
   } else if (valor === undefined) {
     if (campo.especie === "lista" && campo.naoVazia) falhar("NotEmpty", "não deve estar vazio");
