@@ -15,10 +15,8 @@ Funciona com `Content-Security-Policy: default-src 'self'; style-src 'self'`. A 
 
 ## Por npm
 
-O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
-
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-componente-2.0.3.tgz
+npm install @bertoluchi/reforma-tributaria-componente
 ```
 
 ```js

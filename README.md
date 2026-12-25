@@ -13,7 +13,7 @@ Projeto independente, sem vínculo com a Receita Federal nem com o Comitê Gesto
 Com Node 22 ou mais novo:
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-2.0.3.tgz
+npm install @bertoluchi/reforma-tributaria
 ```
 
 ```js
@@ -57,7 +57,7 @@ Em uma página HTML, basta a tag:
 | Blazor | `Bertoluchi.ReformaTributaria.Blazor` | [Blazor](pacotes/dotnet/src/Bertoluchi.ReformaTributaria.Blazor) |
 | Rust 1.88+ | `reforma-tributaria` | [rust](pacotes/rust) |
 
-O crate está no [crates.io](https://crates.io/crates/reforma-tributaria) e os pacotes .NET, no [nuget.org](https://www.nuget.org/packages/Bertoluchi.ReformaTributaria). Os pacotes npm ainda se instalam pelos arquivos de cada versão, e cada guia mostra como. Os arquivos ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com as somas em `SOMAS.txt` e atestado de origem:
+Os pacotes de JavaScript estão no [npm](https://www.npmjs.com/package/@bertoluchi/reforma-tributaria), os de .NET, no [nuget.org](https://www.nuget.org/packages/Bertoluchi.ReformaTributaria), e o crate, no [crates.io](https://crates.io/crates/reforma-tributaria). Os arquivos de cada versão também ficam em [Releases](https://github.com/PedroBertoluchi/reforma-tributaria/releases), com as somas em `SOMAS.txt` e atestado de origem:
 
 ```sh
 gh attestation verify <arquivo> --repo PedroBertoluchi/reforma-tributaria

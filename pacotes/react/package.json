@@ -1,6 +1,6 @@
 {
   "name": "@bertoluchi/reforma-tributaria-react",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Calculadora da Reforma Tributária como componente React",
   "type": "module",
   "license": "MIT",
@@ -30,8 +30,8 @@
     "react": ">=18"
   },
   "devDependencies": {
-    "@bertoluchi/reforma-tributaria": "2.0.3",
-    "@bertoluchi/reforma-tributaria-componente": "2.0.3",
+    "@bertoluchi/reforma-tributaria": "2.0.4",
+    "@bertoluchi/reforma-tributaria-componente": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@types/react": "19.3.4",
