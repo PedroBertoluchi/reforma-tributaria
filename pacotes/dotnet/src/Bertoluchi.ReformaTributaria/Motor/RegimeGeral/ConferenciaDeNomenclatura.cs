@@ -18,16 +18,16 @@ internal sealed class ConferenciaDeNomenclatura(ContextoDaOperacao contexto)
         {
             ConferirDoDocumento(_documento, classificacao, item);
         }
-        else if (string.IsNullOrWhiteSpace(item.Ncm) && string.IsNullOrWhiteSpace(item.Nbs))
+        else if (ConversaoDeValor.SemCodigo(item.Ncm) && ConversaoDeValor.SemCodigo(item.Nbs))
         {
             ValidarAplicavel(TipoDeNomenclatura.Ncm, "", classificacao);
             ValidarAplicavel(TipoDeNomenclatura.Nbs, "", classificacao);
         }
-        else if (item.Ncm is { } ncm && string.IsNullOrWhiteSpace(item.Nbs))
+        else if (item.Ncm is { } ncm && ConversaoDeValor.SemCodigo(item.Nbs))
         {
             ValidarAplicavel(TipoDeNomenclatura.Ncm, ncm, classificacao);
         }
-        else if (item.Nbs is { } nbs && string.IsNullOrWhiteSpace(item.Ncm))
+        else if (item.Nbs is { } nbs && ConversaoDeValor.SemCodigo(item.Ncm))
         {
             ValidarAplicavel(TipoDeNomenclatura.Nbs, nbs, classificacao);
         }
@@ -87,8 +87,8 @@ internal sealed class ConferenciaDeNomenclatura(ContextoDaOperacao contexto)
     private void ConferirDoDocumento(
         DocumentoFiscal documento, ClassificacaoTributaria classificacao, ItemCalculavel item)
     {
-        var ncm = string.IsNullOrWhiteSpace(item.Ncm) ? null : item.Ncm;
-        var nbs = string.IsNullOrWhiteSpace(item.Nbs) ? null : item.Nbs;
+        var ncm = ConversaoDeValor.SemCodigo(item.Ncm) ? null : item.Ncm;
+        var nbs = ConversaoDeValor.SemCodigo(item.Nbs) ? null : item.Nbs;
         var exigida = ExigenciaDoDocumento(documento, classificacao);
         if (exigida is { Ncm: true, Nbs: true })
         {

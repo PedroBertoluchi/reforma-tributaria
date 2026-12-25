@@ -19,6 +19,7 @@ internal static class Violacoes
         new("tamanho deve ser", "VAL-004", "Tamanho fora do intervalo permitido"),
         new("deve ser maior que ou igual à ", "VAL-005", "Valor abaixo do mínimo permitido"),
         new("deve ser menor que ou igual à ", "VAL-006", "Valor acima do máximo permitido"),
+        new("deve ser maior que ou igual a ", "VAL-007", "Valor decimal abaixo do mínimo permitido"),
         new("deve ser menor que ou igual a ", "VAL-008", "Valor decimal acima do máximo permitido"),
         new("Informar somente", "VAL-009", "Formato inválido"),
         new("valor númerico fora", "VAL-010", "Quantidade de dígitos inválida"),
@@ -103,6 +104,6 @@ internal static class Violacoes
                 .ToString(CultureInfo.InvariantCulture);
         }
 
-        return DecimalExato.TentarLer(texto.Trim(), out var numero) ? numero.ToString() : null;
+        return DecimalExato.TentarLer(ConversaoDeValor.Aparar(texto), out var numero) ? numero.ToString() : null;
     }
 }

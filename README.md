@@ -13,7 +13,7 @@ Projeto independente, sem vínculo com a Receita Federal nem com o Comitê Gesto
 Com Node 22 ou mais novo:
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-2.0.2.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-2.0.3.tgz
 ```
 
 ```js
@@ -76,7 +76,7 @@ Não gera nem valida o XML da nota e não emite DANFSe.
 
 ## Como saber se a conta bate
 
-`vetores/` guarda milhares de entradas, certas e erradas, com o status e o corpo que o motor oficial devolveu. Os três motores precisam responder igual. As exceções (limites de entrada, o texto de algumas mensagens e qual item é acusado quando vários têm erro) estão em [docs/divergencias.md](docs/divergencias.md).
+`vetores/` guarda milhares de entradas, certas e erradas, com o status e o corpo que o motor oficial devolveu. Os três motores precisam responder igual. As exceções (limites de entrada, o texto de algumas mensagens e qual item é acusado quando vários têm erro) estão em [docs/divergencias.md](docs/divergencias.md). Os nomes das consultas e os códigos de erro de cada linguagem estão em [docs/equivalencias.md](docs/equivalencias.md).
 
 Uma vez por dia o GitHub Actions procura versão nova no repositório da Receita. Se houver, roda o motor oficial em um contêiner, gera de novo `dados/` e `vetores/` e só publica se as três linguagens passarem. Se não passarem, abre uma issue e a versão anterior continua no ar.
 

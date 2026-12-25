@@ -2,7 +2,8 @@ use super::{ANO_SEM_ICMS_ISS, ANO_SEM_PIS_COFINS, PACOTE, corpo_de, inteiro};
 use crate::Servico;
 use crate::decimal::Decimal;
 use crate::entrada::{
-    Leitura, TipoInteiro, converter_inteiro, convertido, de_tipo, decimal_de, lista_de, objeto_de, texto_de, total_de,
+    Leitura, TipoInteiro, aparado, converter_inteiro, convertido, de_tipo, decimal_de, lista_de, objeto_de, so_espacos,
+    texto_de, total_de,
 };
 use crate::erro::{ErroDeCalculo, Resultado};
 use crate::json::Json;
@@ -91,7 +92,7 @@ fn ler_situacao(objeto: &Json) -> Resultado<Option<Situacao>> {
     let tipo = format!("{PACOTE}.input.basecalculo.enumeration.SituacaoOperacaoNfse");
     convertido(objeto, "situacao", |valor| {
         let (texto, numerico) = match valor {
-            Json::Texto(texto) => (texto.trim(), false),
+            Json::Texto(texto) => (aparado(texto), false),
             Json::Num(numero) if !numero.contains(['.', 'e', 'E']) => (numero.as_str(), true),
             _ => return Err(de_tipo(&tipo)),
         };
@@ -136,7 +137,7 @@ fn ler_documentos(leitura: &mut Leitura, objeto: &Json) -> Resultado<Vec<Option<
 fn ler_documento(leitura: &mut Leitura, objeto: &Json, indice: usize) -> Resultado<DocumentoDeAjuste> {
     let prefixo = format!("documentos[{indice}].");
     let tipo = texto_de(objeto, "tpAjusteBC")?;
-    if tipo.as_ref().is_none_or(|informado| informado.trim().is_empty()) {
+    if tipo.as_ref().is_none_or(|informado| so_espacos(informado)) {
         leitura.falha(&format!("{prefixo}tpAjusteBC"), "não deve estar em branco");
     }
     Ok(DocumentoDeAjuste {
@@ -258,7 +259,7 @@ fn somar_ajustes(nfse: &Nfse, apontamentos: &mut Apontamentos) -> Resultado<Ajus
         let repercute_ibs = matches!(documento.tipo.as_str(), "101" | "102" | "103" | "104" | "105" | "199");
         if !repercute_ibs && documento.tipo != "9" {
             apontamentos.avisar(format!("Tipo de ajuste '{}' desconhecido: documento ignorado", documento.tipo));
-        } else if documento.tipo == "199" && documento.descricao.trim().is_empty() {
+        } else if documento.tipo == "199" && so_espacos(&documento.descricao) {
             apontamentos.recusar("LEIAUTE-XTP", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199");
         } else if !locacao && repercute_ibs {
             ajustes.do_servico = ajustes.do_servico.mais(&documento.valor);

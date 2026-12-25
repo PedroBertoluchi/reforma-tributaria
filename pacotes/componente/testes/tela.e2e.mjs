@@ -422,7 +422,10 @@ await caso("sem conexão para a tabela", async () => {
   await tela.page.route("**/busca-catalogo*", (r) => r.abort());
   await tela.busca.fill("parafuso");
   await tela.busca.press("Enter");
-  await tela.calculadora.getByRole("paragraph").filter({ hasText: "Sem conexão para baixar a tabela" }).waitFor();
+  await tela.calculadora
+    .getByRole("paragraph")
+    .filter({ hasText: "Não deu para baixar a tabela de produtos" })
+    .waitFor();
   ignorarFalhasDeRede();
   await tela.contexto.close();
 });
@@ -523,6 +526,42 @@ await caso("definirEstado antes de o elemento entrar na página vale na montagem
   await tela.contexto.close();
 });
 
+await caso("antes de entrar na página, valor e data devolvem o que foi definido", async () => {
+  const tela = await abrir(390, "", "light", { agora: new Date("2026-12-24T12:00:00Z") });
+  const lidos = await tela.page.evaluate(() => {
+    const ler = (valor, data) => {
+      const nova = document.createElement("calculadora-reforma-tributaria");
+      if (valor !== undefined) nova.valor = valor;
+      if (data !== undefined) nova.data = data;
+      return [nova.valor, nova.data];
+    };
+    return [ler("1200.00", "2027-05-01"), ler(), ler("muito", "2027-02-30")];
+  });
+  assert.deepEqual(lidos, [
+    ["1200.00", "2027-05-01"],
+    ["", "2027-03-01"],
+    ["", "2027-03-01"],
+  ]);
+  await tela.contexto.close();
+});
+
+await caso("teclado: Escape num botão da lista fecha a lista e volta ao campo", async () => {
+  const tela = await abrir(1280);
+  const comum = tela.calculadora.getByRole("button", { name: "Calcular como venda comum" });
+  await tela.page.keyboard.type("qwzxqwzx");
+  await comum.waitFor();
+  await tela.page.keyboard.press("Tab");
+  await tela.page.evaluate(() => {
+    window.escapes = 0;
+    document.addEventListener("keydown", (evento) => evento.key === "Escape" && window.escapes++);
+  });
+  await tela.page.keyboard.press("Escape");
+  assert.equal(await tela.busca.getAttribute("aria-expanded"), "false");
+  assert.equal(await temFoco(tela.busca), true, "o foco não voltou para a busca");
+  assert.equal(await tela.page.evaluate(() => window.escapes), 0, "o Escape saiu da calculadora");
+  await tela.contexto.close();
+});
+
 await caso("atribuir de novo o mesmo valor, código ou data restaura a venda", async () => {
   const tela = await abrir(390);
   const atribuir = (propriedade, novo) =>
@@ -590,6 +629,7 @@ await caso("sem área de transferência, o botão de copiar avisa", async () => 
   await tela.calculadora.getByRole("button", { name: "Pré-escola" }).click();
   await tela.calculadora.getByRole("button", { name: "Copiar resultado" }).click();
   await tela.calculadora.getByRole("button", { name: "Não deu para copiar" }).waitFor({ timeout: 3000 });
+  await tela.calculadora.getByRole("button", { name: "Copiar resultado" }).waitFor({ timeout: 4000 });
   await tela.contexto.close();
 });
 

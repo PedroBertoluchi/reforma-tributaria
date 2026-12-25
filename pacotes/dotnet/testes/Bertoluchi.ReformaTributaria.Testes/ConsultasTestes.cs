@@ -108,7 +108,9 @@ public class ConsultasTestes
         Assert.NotEmpty(lista);
         Assert.All(lista, t => Assert.True(
             t.Nomenclatura == "ncm" && "10064000".StartsWith(t.Prefixo, StringComparison.Ordinal)));
-        Assert.Equal(400, Assert.Throws<ErroDeCalculo>(() => _calculadora.TratamentosDoItem("abc", Em2026)).Status);
+        Assert.Equal(lista, _calculadora.TratamentosDoItem("1006\u00a040 00", Em2026));
+        Assert.All(["abc", "1006\u200340 00"], codigo => Assert.Equal(
+            400, Assert.Throws<ErroDeCalculo>(() => _calculadora.TratamentosDoItem(codigo, Em2026)).Status));
         var semItem = () => _calculadora.TratamentosDoItem("99999999", Em2026);
         Assert.Equal(404, Assert.Throws<ErroDeCalculo>(semItem).Status);
     }

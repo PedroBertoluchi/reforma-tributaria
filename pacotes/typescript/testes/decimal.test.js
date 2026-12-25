@@ -65,7 +65,10 @@ test("divisão por zero e textos inválidos são recusados", () => {
     " 1",
     "1e",
     "1e1000000000",
-    "1".repeat(5000),
+    "1e201",
+    "1e-201",
+    "1".repeat(201),
   ])
     assert.throws(() => d(texto), RangeError, texto.slice(0, 20));
+  for (const texto of ["1e200", "1e-200", "1".repeat(200)]) assert.doesNotThrow(() => d(texto), texto.slice(0, 20));
 });

@@ -25,7 +25,7 @@ internal static class FormatoFiscal
     public static DecimalExato EmAliquota(this DecimalExato aliquota) => aliquota.ComEscala(4).Enxuto(2);
 
     public static DecimalExato EmQuantidade(this DecimalExato quantidade) =>
-        quantidade.ComEscala(quantidade.Enxuto().Escala == 0 ? 0 : 4);
+        quantidade.ComEscala(quantidade.Enxuto().Escala <= 0 ? 0 : 4);
 
     public static string Brasileiro(this DecimalExato numero, int minimo, int maximo)
     {

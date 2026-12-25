@@ -30,6 +30,7 @@ jobs:
       - run: node ferramentas/conferir-vazamento.mjs
         env:
           TERMOS_PRIVADOS: ${{ secrets.TERMOS_PRIVADOS }}
+          EXIGIR_TERMOS: ${{ github.repository == 'PedroBertoluchi/reforma-tributaria' && github.event_name == 'push' && github.ref == 'refs/heads/main' && 'sim' || 'nao' }}
       - run: node ferramentas/versao.mjs conferir
       - run: node ferramentas/distribuir-dados.mjs --conferir
       - name: gitleaks

@@ -66,7 +66,7 @@ internal static class BaseDaNfse
             {
                 avisos.Add($"Tipo de ajuste '{ajuste.Tipo}' desconhecido: documento ignorado");
             }
-            else if (ajuste.Tipo == AjusteComDescricao && string.IsNullOrWhiteSpace(ajuste.Descricao))
+            else if (ajuste.Tipo == AjusteComDescricao && ConversaoDeValor.SoEspacos(ajuste.Descricao))
             {
                 erros.Add(Erro("LEIAUTE-XTP", "Campo xTpAjusteBC obrigatório para tipo de ajuste 199"));
             }

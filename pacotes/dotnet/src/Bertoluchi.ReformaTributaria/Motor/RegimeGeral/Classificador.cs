@@ -50,8 +50,8 @@ internal sealed class Classificador(ContextoDaOperacao contexto)
     public void ConferirCst(ClassificacaoVigente classificacao, string cst, ItemCalculavel item, string imposto)
     {
         var livre = imposto != NomeDoImposto.Seletivo
-            && string.IsNullOrWhiteSpace(item.Ncm)
-            && string.IsNullOrWhiteSpace(item.Nbs);
+            && ConversaoDeValor.SemCodigo(item.Ncm)
+            && ConversaoDeValor.SemCodigo(item.Nbs);
         if (!livre && classificacao.Situacao.Cst != cst)
         {
             throw _tabelas.Erro(

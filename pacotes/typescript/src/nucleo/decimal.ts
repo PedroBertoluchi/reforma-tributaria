@@ -1,3 +1,4 @@
+const LIMITE = 200;
 const POTENCIAS: bigint[] = [1n];
 function potenciaDeDez(expoente: number): bigint {
   for (let i = POTENCIAS.length; i <= expoente && i < 128; i++) POTENCIAS.push(POTENCIAS[i - 1]! * 10n);
@@ -32,13 +33,13 @@ export class Decimal {
     return new Decimal(valor, escala);
   }
 
-  static de(texto: string): Decimal {
-    if (texto.length > 1100) throw new RangeError("Número inválido");
-    const achado = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,6}))?$/.exec(texto);
+  static de(texto: string, limite = LIMITE): Decimal {
+    if (texto.length > limite) throw new RangeError("Número inválido");
+    const achado = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(texto);
     if (!achado || !(achado[2] || achado[3])) throw new RangeError("Número inválido");
     const [, sinal, inteira = "", fracao = "", expoente = 0] = achado;
     const escala = fracao.length - Number(expoente);
-    if (Math.abs(escala) > 1100) throw new RangeError("Número inválido");
+    if (Math.abs(escala) > limite) throw new RangeError("Número inválido");
     const valor = BigInt(inteira + fracao);
     return new Decimal(sinal === "-" ? -valor : valor, escala);
   }

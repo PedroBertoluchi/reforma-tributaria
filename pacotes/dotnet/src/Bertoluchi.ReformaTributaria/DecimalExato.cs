@@ -12,9 +12,9 @@ namespace Bertoluchi.ReformaTributaria;
 public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComparable<DecimalExato>
 {
     private const int Precisao = 34;
-    private const int LimiteDeEscala = 1000;
-    private const int LimiteDeTexto = 1000;
-    private const int LimiteDeEscalaDeConta = 10 * LimiteDeEscala;
+    private const int LimiteDeEscala = 200;
+    private const int LimiteDeTexto = 200;
+    private const int LimiteDeEscalaDeConta = 10_000;
     private const int CasasDoDecimal = 28;
     private static readonly BigInteger MaiorDecimal = new(decimal.MaxValue);
 
@@ -119,8 +119,7 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
         if (marcaDoExpoente >= 0)
         {
             var escrito = texto.AsSpan(marcaDoExpoente + 1);
-            if (!int.TryParse(escrito, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out expoente)
-                || expoente is > LimiteDeEscala or < -LimiteDeEscala)
+            if (!int.TryParse(escrito, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out expoente))
             {
                 return false;
             }
@@ -130,20 +129,20 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
 
         var ponto = mantissa.IndexOf('.', StringComparison.Ordinal);
         var digitos = ponto < 0 ? mantissa : mantissa.Remove(ponto, 1);
-        var inicio = digitos.Length > 0 && digitos[0] is '-' or '+' ? 1 : 0;
+        var inicio = mantissa.Length > 0 && mantissa[0] is '-' or '+' ? 1 : 0;
         if (digitos.Length == inicio || digitos.AsSpan(inicio).IndexOfAnyExceptInRange('0', '9') >= 0)
         {
             return false;
         }
 
-        var escala = (ponto < 0 ? 0 : mantissa.Length - ponto - 1) - expoente;
+        var escala = (long)(ponto < 0 ? 0 : mantissa.Length - ponto - 1) - expoente;
         if (escala is > LimiteDeEscala or < -LimiteDeEscala)
         {
             return false;
         }
 
         var inteiro = BigInteger.Parse(digitos, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-        resultado = new DecimalExato(inteiro, escala);
+        resultado = new DecimalExato(inteiro, (int)escala);
         return true;
     }
 

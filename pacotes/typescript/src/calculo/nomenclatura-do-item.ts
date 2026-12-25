@@ -1,4 +1,5 @@
 import { aceitaCodigo, temAnexo, type Nomenclatura } from "../nucleo/anexos.js";
+import { aparado } from "../nucleo/entrada.js";
 import type { LinhaClassificacao } from "../nucleo/linhas.js";
 import { ehNotaDeMercadoria, ehNotaDeServico, normalizarSigla, SIGLAS_DE_DOCUMENTO } from "../nucleo/siglas.js";
 import { vigente, type TabelasDoMotor } from "../nucleo/tabelas.js";
@@ -19,7 +20,7 @@ export interface CodigosDoItem {
 
 type NomenclaturaExigida = "NCM" | "NBS" | "MISTO" | "SEM";
 
-export const branco = (codigo: string | undefined): boolean => codigo === undefined || codigo.trim() === "";
+export const branco = (codigo: string | undefined): boolean => codigo === undefined || aparado(codigo) === "";
 
 const temTamanho = (tipo: Nomenclatura, codigo: string | undefined): codigo is string =>
   codigo?.length === NOMENCLATURAS[tipo].tamanho;

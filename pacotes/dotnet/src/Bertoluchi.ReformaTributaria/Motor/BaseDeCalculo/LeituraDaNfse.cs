@@ -124,7 +124,7 @@ internal static class LeituraDaNfse
                 throw ErroDeCalculo.DeLeitura($"Cannot deserialize value of type `{Tipo}`");
             }
 
-            var texto = inteiro ? valor.GetRawText() : valor.GetString()!.Trim();
+            var texto = inteiro ? valor.GetRawText() : ConversaoDeValor.Aparar(valor.GetString()!);
             var posicao = inteiro && texto == "-0" ? "0" : texto;
             for (var i = 0; i < Situacoes.Length; i++)
             {
@@ -147,7 +147,7 @@ internal static class LeituraDaNfse
         }
 
         var tipo = documento.Texto(CamposDaEntrada.TipoDeAjuste);
-        if (string.IsNullOrWhiteSpace(tipo))
+        if (ConversaoDeValor.SoEspacos(tipo))
         {
             documento.Recusar(CamposDaEntrada.TipoDeAjuste, "não deve estar em branco");
         }

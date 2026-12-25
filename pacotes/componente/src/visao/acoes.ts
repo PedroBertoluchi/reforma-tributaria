@@ -17,7 +17,10 @@ function botaoCopiar(texto: string): HTMLButtonElement {
     botao.textContent = "Copiado";
     setTimeout(restaurar, TEMPO_DA_CONFIRMACAO);
   };
-  const falhar = () => (botao.textContent = "Não deu para copiar");
+  const falhar = () => {
+    botao.textContent = "Não deu para copiar";
+    setTimeout(restaurar, TEMPO_DA_CONFIRMACAO);
+  };
   botao.addEventListener("click", () => {
     if (navigator.clipboard) void navigator.clipboard.writeText(texto).then(confirmar, falhar);
     else falhar();

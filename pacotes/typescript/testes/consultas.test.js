@@ -123,6 +123,10 @@ test("tratamentosDoItem vai do prefixo mais específico para o mais geral", () =
     { cClassTrib: "200038", cst: "200", nomenclatura: "ncm", prefixo: "10" },
     { cClassTrib: "515001", cst: "515", nomenclatura: "ncm", prefixo: "10" },
   ]);
+  assert.deepEqual(
+    calc.tratamentosDoItem("1006\u00a020 10", "2026-06-01"),
+    calc.tratamentosDoItem("10062010", "2026-06-01"),
+  );
   for (const t of calc.tratamentosDoItem("10062010", "2026-06-01"))
     assert.equal(calcularItem("10062010", t.cClassTrib).status, 200);
 });
@@ -141,7 +145,8 @@ test("tratamentosDoItem aceita NBS e recusa código fora da base", () => {
   assert.ok(nbs.every((t) => t.nomenclatura === "nbs" && "122011100".startsWith(t.prefixo)));
   assert.ok(nbs.every((t, i) => i === 0 || nbs[i - 1].prefixo.length >= t.prefixo.length));
   assert.throws(() => calc.tratamentosDoItem("02071200", "2026-06-01"), { codigo: "NcmNaoEncontrada" });
-  assert.throws(() => calc.tratamentosDoItem("abc", "2026-06-01"), { status: 400 });
+  for (const codigo of ["abc", "1006\u200320 10"])
+    assert.throws(() => calc.tratamentosDoItem(codigo, "2026-06-01"), { status: 400 });
 });
 
 test("calcularPedagio devolve a saída tipada e o erro do oficial", () => {

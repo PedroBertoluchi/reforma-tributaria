@@ -22,17 +22,17 @@ internal sealed class PreparacaoDoItem(ContextoDaOperacao contexto)
 
     private void ConferirCodigos(ItemCalculavel item)
     {
-        if (!string.IsNullOrWhiteSpace(item.Ncm) && !string.IsNullOrWhiteSpace(item.Nbs))
+        if (!ConversaoDeValor.SemCodigo(item.Ncm) && !ConversaoDeValor.SemCodigo(item.Nbs))
         {
             throw _tabelas.Erro("NcmNbsSimultaneas");
         }
 
-        if (!string.IsNullOrWhiteSpace(item.Ncm) && _tabelas.Ncm.Vigente(item.Ncm, contexto.Data) is null)
+        if (!ConversaoDeValor.SemCodigo(item.Ncm) && _tabelas.Ncm.Vigente(item.Ncm, contexto.Data) is null)
         {
             throw _tabelas.Erro("NcmNaoEncontrada", item.Ncm, contexto.Data);
         }
 
-        if (!string.IsNullOrWhiteSpace(item.Nbs) && _tabelas.Nbs.Vigente(item.Nbs, contexto.Data) is null)
+        if (!ConversaoDeValor.SemCodigo(item.Nbs) && _tabelas.Nbs.Vigente(item.Nbs, contexto.Data) is null)
         {
             throw _tabelas.Erro("NbsNaoEncontrada", item.Nbs, contexto.Data);
         }
@@ -59,16 +59,16 @@ internal sealed class PreparacaoDoItem(ContextoDaOperacao contexto)
                 ? item
                 : throw _tabelas.Erro(
                     "BaseCalculoInconsistente",
-                    informada.TextoSimples(),
-                    doSeletivo.TextoSimples(),
-                    imposto.TextoSimples());
+                    informada.ToString(),
+                    doSeletivo.ToString(),
+                    imposto.ToString());
         }
 
         return informada < doSeletivo
             ? throw _tabelas.Erro(
                 "BaseCalculoMenorBaseCalculoImpostoSeletivo",
-                informada.TextoSimples(),
-                doSeletivo.TextoSimples())
+                informada.ToString(),
+                doSeletivo.ToString())
             : item;
     }
 
@@ -104,7 +104,7 @@ internal sealed class PreparacaoDoItem(ContextoDaOperacao contexto)
     private BasesUnificadas SomarComponentes(
         IReadOnlyList<Componente> componentes, ItemCalculavel item, int casas)
     {
-        var natureza = (string.IsNullOrWhiteSpace(item.Ncm), string.IsNullOrWhiteSpace(item.Nbs)) switch
+        var natureza = (ConversaoDeValor.SemCodigo(item.Ncm), ConversaoDeValor.SemCodigo(item.Nbs)) switch
         {
             (false, true) => BaseUnificada.Bem,
             (true, false) => BaseUnificada.Servico,

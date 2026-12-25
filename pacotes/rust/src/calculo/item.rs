@@ -11,15 +11,15 @@ use super::seletivo::{self, SeletivoApurado};
 use super::sessao::Contexto;
 use super::totais::Totais;
 use crate::decimal::Decimal;
-use crate::entrada::{AliquotasLidas, ItemLido};
+use crate::entrada::{AliquotasLidas, ItemLido, aparado};
 use crate::erro::Resultado;
 use crate::json::Json;
-use crate::saida::objeto;
+use crate::saida::{numero, objeto};
 use crate::tabelas::Base;
 use crate::tributo::{PorTributo, Tributo};
 
 pub(super) fn em_branco(texto: Option<&str>) -> bool {
-    texto.is_none_or(|texto| texto.trim().is_empty())
+    texto.is_none_or(|texto| aparado(texto).is_empty())
 }
 
 pub(super) fn quantidade_tributavel(item: &ItemLido) -> Decimal {
@@ -105,12 +105,12 @@ fn conciliar_base_informada(base: &Base, item: &mut ItemLido) -> Resultado<()> {
     match (&item.base_calculo, &seletivo.imposto_informado) {
         (None, imposto) => item.base_calculo = Some(do_seletivo.mais(&imposto.clone().unwrap_or_default())),
         (Some(informada), Some(imposto)) if *informada != do_seletivo.mais(imposto) => {
-            let argumentos = [informada.texto(), do_seletivo.texto(), imposto.texto()];
+            let argumentos = [informada, do_seletivo, imposto].map(|valor| numero(valor).para_texto());
             let argumentos = argumentos.each_ref().map(String::as_str);
             return Err(base.recusa("BaseCalculoInconsistente", &argumentos));
         }
         (Some(informada), None) if informada < do_seletivo => {
-            let argumentos = [informada.texto(), do_seletivo.texto()];
+            let argumentos = [informada, do_seletivo].map(|valor| numero(valor).para_texto());
             let argumentos = argumentos.each_ref().map(String::as_str);
             return Err(base.recusa("BaseCalculoMenorBaseCalculoImpostoSeletivo", &argumentos));
         }

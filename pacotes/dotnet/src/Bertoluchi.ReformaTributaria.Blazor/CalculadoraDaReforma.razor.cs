@@ -88,7 +88,19 @@ public sealed partial class CalculadoraDaReforma
     public Task ReceberCalculo(string detalhe)
     {
         var calculo = _descartado ? null : CalculoRealizado.Ler(detalhe);
-        return calculo is null ? Task.CompletedTask : InvokeAsync(() => AoCalcular.InvokeAsync(calculo));
+        return calculo is null ? Task.CompletedTask : InvokeAsync(() => Avisar(calculo));
+    }
+
+    private async Task Avisar(CalculoRealizado calculo)
+    {
+        try
+        {
+            await AoCalcular.InvokeAsync(calculo);
+        }
+        catch (Exception falha)
+        {
+            await DispatchExceptionAsync(falha);
+        }
     }
 
     /// <inheritdoc />

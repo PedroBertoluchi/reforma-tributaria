@@ -1,7 +1,7 @@
 use crate::calculo::{Sessao, abrir};
 use crate::decimal::Decimal;
 use crate::entrada::{
-    FalhaDeCampo, ItemLido, LeituraDaOperacao, OperacaoLida, TipoInteiro, converter_inteiro, inteiro_de, ler,
+    FalhaDeCampo, ItemLido, LeituraDaOperacao, OperacaoLida, TipoInteiro, aparado, converter_inteiro, inteiro_de, ler,
     raiz_da_operacao,
 };
 use crate::erro::{ErroDeCalculo, Resultado};
@@ -23,13 +23,14 @@ const ASSINATURA: &str = "org.springframework.http.ResponseEntity<\
 const ERROS_DO_CORPO: &str = "http://localhost/calculadora/observabilidade/erros";
 const ERROS_DO_ITEM: &str = "http://localhost/api/calculadora/observabilidade/erros";
 
-const VALIDACOES: [(&str, &str, &str); 10] = [
+const VALIDACOES: [(&str, &str, &str); 11] = [
     ("não deve ser nulo", "VAL-001", "Campo obrigatório não informado"),
     ("não deve estar em branco", "VAL-002", "Campo obrigatório em branco"),
     ("não deve estar vazio", "VAL-003", "Lista ou campo não pode estar vazio"),
     ("tamanho deve ser", "VAL-004", "Tamanho fora do intervalo permitido"),
     ("deve ser maior que ou igual à ", "VAL-005", "Valor abaixo do mínimo permitido"),
     ("deve ser menor que ou igual à ", "VAL-006", "Valor acima do máximo permitido"),
+    ("deve ser maior que ou igual a ", "VAL-007", "Valor decimal abaixo do mínimo permitido"),
     ("deve ser menor que ou igual a ", "VAL-008", "Valor decimal acima do máximo permitido"),
     ("Informar somente", "VAL-009", "Formato inválido"),
     ("valor númerico fora", "VAL-010", "Quantidade de dígitos inválida"),
@@ -77,12 +78,12 @@ fn valor_recebido(origem: &Json, caminho: &str) -> Option<String> {
     match valor {
         Json::Texto(texto) | Json::Num(texto) if textual => Some(texto.clone()),
         Json::Bool(logico) if textual => Some(logico.to_string()),
-        Json::Texto(texto) if matches!(texto.trim(), "" | "null") => None,
+        Json::Texto(texto) if matches!(aparado(texto), "" | "null") => None,
         inteiro if INTEIROS.contains(&nome) => {
             converter_inteiro(inteiro, TipoInteiro::Long).ok().map(|lido| lido.to_string())
         }
         Json::Texto(texto) | Json::Num(texto) => {
-            Decimal::ler(texto.trim()).map(|decimal| numero(&decimal).para_texto())
+            Decimal::ler(aparado(texto)).map(|decimal| numero(&decimal).para_texto())
         }
         Json::Lista(itens) if itens.is_empty() => Some("[]".into()),
         _ => None,

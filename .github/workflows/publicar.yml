@@ -103,7 +103,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSAO: v${{ needs.empacotar.outputs.versao }}
-        run: gh release create "$VERSAO" pacote/* --target "$GITHUB_SHA" --title "$VERSAO" --generate-notes
+        run: |
+          gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq '(.commit.message | split("\n\n")) as $partes | if ($partes | length) > 1 then $partes[1:] | join("\n\n") else $partes[0] end' > notas.md
+          gh release create "$VERSAO" pacote/* --target "$GITHUB_SHA" --title "$VERSAO" --notes-file notas.md
 
   demonstracao:
     name: Atualizar a demonstração

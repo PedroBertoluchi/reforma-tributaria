@@ -9,7 +9,7 @@ commitar_no_ramo() {
   git switch -c "$ramo"
   git add -A
   git commit -m "Dados da versão oficial ${oficial}" \
-    -m "Tabelas e vetores gerados pelo motor da Receita, sem edição manual."
+    -m "Tabelas e vetores gerados pelo motor ${oficial} da Receita, sem edição manual."
 }
 
 disparar_e_esperar() {

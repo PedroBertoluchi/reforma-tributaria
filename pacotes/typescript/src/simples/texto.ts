@@ -1,14 +1,10 @@
+import { aparado } from "../nucleo/entrada.js";
+
 const BRANCO = /^\p{White_Space}*$/u;
 
 export const branco = (texto: string): boolean => BRANCO.test(texto);
 
-export function aparado(texto: string): string {
-  let inicio = 0;
-  let fim = texto.length;
-  while (inicio < fim && texto.charCodeAt(inicio) <= 32) inicio++;
-  while (fim > inicio && texto.charCodeAt(fim - 1) <= 32) fim--;
-  return texto.slice(inicio, fim);
-}
+export { aparado };
 
 export function inteiro(texto: string): number | undefined {
   const limpo = aparado(texto);

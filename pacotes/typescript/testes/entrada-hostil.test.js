@@ -37,6 +37,7 @@ test("número com 10 mil dígitos ou expoente gigante é recusado", () => {
   recusada(`{"anoFatoGerador":2027,"valorBem":"${numero}"}`, [CIBS]);
   recusada('{"anoFatoGerador":2027,"valorBem":1e999999999}', [CIBS]);
   recusada('{"anoFatoGerador":2027,"valorBem":"1e999999999"}', [CIBS]);
+  recusada('{"anoFatoGerador":1e201,"valorBem":1}', [CIBS]);
 });
 
 test("número grande dentro do limite continua exato", () => {

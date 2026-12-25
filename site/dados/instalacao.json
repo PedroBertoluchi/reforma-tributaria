@@ -1,8 +1,8 @@
 {
   "html": "<script type=\"module\" src=\"https://pedrobertoluchi.github.io/reforma-tributaria/v1/calculadora.js\"></script>",
-  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-react-2.0.2.tgz",
+  "react": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-react-2.0.3.tgz",
   "blazor": "dotnet add package Bertoluchi.ReformaTributaria.Blazor",
   "dotnet": "dotnet add package Bertoluchi.ReformaTributaria",
   "rust": "cargo add reforma-tributaria",
-  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-2.0.2.tgz"
+  "typescript": "npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-2.0.3.tgz"
 }

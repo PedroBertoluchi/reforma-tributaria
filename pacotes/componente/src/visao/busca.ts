@@ -17,7 +17,7 @@ type Fase = "foraDaLista" | "carregando" | "lento" | "pronto" | "falhou";
 const MAXIMO_DE_SUGESTOES = 7;
 const ESPERA_DA_DIGITACAO = 90;
 const ESPERA_PARA_AVISAR = 4000;
-const SEM_CONEXAO = "Sem conexão para baixar a tabela de produtos. Os exemplos continuam funcionando.";
+const TABELA_NAO_BAIXOU = "Não deu para baixar a tabela de produtos. Se continuar assim, recarregue a página.";
 const PODE_TER_REDUCAO = "Alimento, remédio e higiene podem ter redução; a venda comum calcula sem nenhuma.";
 const FORA_DA_LISTA =
   "Esse nome não está na nossa lista. Tente uma palavra mais simples ou procure na tabela oficial, que usa nomes " +
@@ -70,6 +70,7 @@ export class Busca {
     this.#ouvirCampo();
     this.#lista.addEventListener("mousedown", (evento) => evento.preventDefault());
     this.#lista.addEventListener("focusout", (evento) => this.#desistirSeOFocoSaiu(evento));
+    this.#lista.addEventListener("keydown", (evento) => this.#teclarNaLista(evento));
     this.#exemplos = criar(
       "p",
       { class: "exemplos" },
@@ -180,7 +181,7 @@ export class Busca {
     }
     if (fase === "falhou") {
       const tentar = this.#botao("Tentar de novo", () => void this.#buscar(true));
-      return [this.#aviso(SEM_CONEXAO, tentar)];
+      return [this.#aviso(TABELA_NAO_BAIXOU, tentar)];
     }
     if (quantas) return [];
     const comum = this.#botao("Calcular como venda comum", () => this.#sairDaBusca(this.#acoes.usarVendaComum));
@@ -228,7 +229,7 @@ export class Busca {
   /** O que o leitor de tela diz quando a lista muda. */
   #falaDaLista(fase: Exclude<Fase, "carregando">, quantas: number): string {
     if (fase === "foraDaLista") return "Nome fora da nossa lista. Aperte Enter para procurar na tabela oficial.";
-    if (fase === "falhou") return SEM_CONEXAO;
+    if (fase === "falhou") return TABELA_NAO_BAIXOU;
     if (fase === "lento") return "Carregando a tabela oficial.";
     if (!quantas) return NADA_ACHADO;
     const contagem = quantas === 1 ? "1 sugestão" : quantas + " sugestões";
@@ -266,6 +267,14 @@ export class Busca {
       const anterior = (this.#ativa <= 0 ? total : this.#ativa) - 1;
       this.#ativar(evento.key === "ArrowDown" ? (this.#ativa + 1) % total : anterior);
     }
+  }
+
+  #teclarNaLista(evento: KeyboardEvent): void {
+    if (evento.key !== "Escape") return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    this.campo.focus();
+    this.#desistir();
   }
 
   #ativar(posicao: number): void {

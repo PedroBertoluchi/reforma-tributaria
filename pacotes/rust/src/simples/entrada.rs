@@ -1,7 +1,7 @@
 use crate::Apuracao;
 use crate::entrada::{
-    ITENS_ACIMA_DO_LIMITE, ITENS_MAXIMOS, TipoInteiro, convertido, de_tipo, inteiro_de, lista_de, objeto_de, raiz_com,
-    texto_de, total_de,
+    ITENS_ACIMA_DO_LIMITE, ITENS_MAXIMOS, TipoInteiro, aparado, convertido, de_tipo, inteiro_de, lista_de, objeto_de,
+    raiz_com, texto_de, total_de,
 };
 use crate::erro::{ErroDeCalculo, Resultado};
 use crate::json::Json;
@@ -69,7 +69,7 @@ fn logico(objeto: &Json, nome: &str) -> Resultado<Option<bool>> {
         Json::Num(numero) if !numero.contains(['.', 'e', 'E']) => {
             Ok(Some(numero.bytes().any(|byte| matches!(byte, b'1'..=b'9'))))
         }
-        Json::Texto(texto) => match texto.trim() {
+        Json::Texto(texto) => match aparado(texto) {
             "" | "null" => Ok(None),
             "true" | "True" | "TRUE" => Ok(Some(true)),
             "false" | "False" | "FALSE" => Ok(Some(false)),

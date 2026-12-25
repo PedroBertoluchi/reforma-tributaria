@@ -12,6 +12,11 @@ fn entrada_malformada_nao_derruba() {
         {
             assert_eq!(calculadora.executar(rota, corpo).status, 400, "{rota} {corpo}");
         }
+        for espaco in ["\u{2003}", "\u{a0}"] {
+            let corpo = format!("{{\"aliquotasEfetivas\":{{\"fatorR\":\"{espaco}true\"}}}}");
+            let esperado = if rota == NAO_ASSISTIDO { 400 } else { 422 };
+            assert_eq!(calculadora.executar(rota, &corpo).status, esperado, "{rota} {corpo}");
+        }
         assert_eq!(calculadora.executar(rota, "{}").status, 422, "{rota}");
         assert_eq!(calculadora.executar(rota, "{\"itens\":[null]}").status, 422, "{rota}");
     }

@@ -45,7 +45,7 @@ function conferirNumero(numero: string): void {
     throw new ErroDeLeitura(`Number value length (${numero.length}) exceeds the maximum allowed (${LIMITE_DIGITOS})`);
   }
   try {
-    Decimal.de(numero);
+    Decimal.de(numero, LIMITE_DIGITOS);
   } catch {
     throw new ErroDeLeitura("Número fora dos limites");
   }

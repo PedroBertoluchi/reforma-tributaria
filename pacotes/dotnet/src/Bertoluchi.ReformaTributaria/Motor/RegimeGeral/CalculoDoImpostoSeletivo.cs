@@ -65,7 +65,7 @@ internal sealed class CalculoDoImpostoSeletivo(
         return new SeletivoApurado(Montar(seletivo, doSeletivo, valor), valor.Valor);
     }
 
-    private static NomenclaturaDoItem Nomenclatura(ItemCalculavel item) => string.IsNullOrWhiteSpace(item.Ncm)
+    private static NomenclaturaDoItem Nomenclatura(ItemCalculavel item) => ConversaoDeValor.SemCodigo(item.Ncm)
         ? new(TipoDeNomenclatura.Nbs.Nome, item.Nbs ?? "null")
         : new(TipoDeNomenclatura.Ncm.Nome, item.Ncm);
 
@@ -91,7 +91,7 @@ internal sealed class CalculoDoImpostoSeletivo(
         var informadas = item.Seletivo is null ? null : item.Aliquotas;
         var adValorem = informadas?.SeletivoAdValorem;
         var adRem = informadas?.SeletivoAdRem;
-        if (adRem is not null && item.Seletivo is { } seletivo && string.IsNullOrWhiteSpace(seletivo.Unidade))
+        if (adRem is not null && item.Seletivo is { } seletivo && ConversaoDeValor.SoEspacos(seletivo.Unidade))
         {
             throw _tabelas.ErroGenerico("A unidade de medida do Imposto Seletivo deve ser informada quando a "
                 + "alíquota ad rem é informada pelo usuário");

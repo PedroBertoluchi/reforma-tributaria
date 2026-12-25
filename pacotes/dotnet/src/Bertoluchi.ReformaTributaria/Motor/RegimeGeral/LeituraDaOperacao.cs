@@ -63,7 +63,7 @@ internal static class LeituraDaOperacao
         var enumeracao = "br.gov.serpro.rtc.api.model.input.calculadora.enumeration." + classe;
         var texto = lido.ValueKind switch
         {
-            JsonValueKind.String => lido.GetString()!.Trim(),
+            JsonValueKind.String => ConversaoDeValor.Aparar(lido.GetString()!),
             JsonValueKind.Number when lido.GetRawText().AsSpan().IndexOfAny('.', 'e', 'E') < 0 => lido.GetRawText(),
             _ => throw ErroDeCalculo.DeLeitura($"Cannot deserialize value of type `{enumeracao}`"),
         };
@@ -205,7 +205,18 @@ internal static class LeituraDaOperacao
             estadual,
             municipal,
             seletivo is { } comAdValorem ? LerAliquota(comAdValorem, CamposDaEntrada.AdValorem) : null,
-            seletivo?.NaoNegativo(CamposDaEntrada.AdRem));
+            seletivo is { } comAdRem ? LerAdRem(comAdRem) : null);
+    }
+
+    private static DecimalExato? LerAdRem(ObjetoDeEntrada objeto)
+    {
+        var lido = objeto.Numero(CamposDaEntrada.AdRem);
+        if (lido is { Sinal: < 0 })
+        {
+            objeto.Recusar(CamposDaEntrada.AdRem, "deve ser maior que ou igual a 0.00");
+        }
+
+        return lido;
     }
 
     private static List<Componente>? LerComponentes(ObjetoDeEntrada grupo)

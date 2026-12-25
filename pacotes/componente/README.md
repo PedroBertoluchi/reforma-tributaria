@@ -18,7 +18,7 @@ Funciona com `Content-Security-Policy: default-src 'self'; style-src 'self'`. A 
 O pacote ainda não está no npm: instale pelo endereço do arquivo `.tgz` da versão publicada.
 
 ```sh
-npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.2/bertoluchi-reforma-tributaria-componente-2.0.2.tgz
+npm install https://github.com/PedroBertoluchi/reforma-tributaria/releases/download/v2.0.3/bertoluchi-reforma-tributaria-componente-2.0.3.tgz
 ```
 
 ```js
@@ -82,4 +82,4 @@ Elementos com `slot="acoes"` aparecem ao lado do botão de copiar:
 </calculadora-reforma-tributaria>
 ```
 
-Navegadores: Chrome e Edge 123, Safari 17.5, Firefox 120 ou mais novos.
+Navegadores: Chrome e Edge 123, Safari 17.5, Firefox 125 ou mais novos.
