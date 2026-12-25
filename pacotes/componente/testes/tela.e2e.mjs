@@ -1157,70 +1157,81 @@ const estados = {
 
 const larguras = [360, 390, 768, 900, 1024, 1280, 1366];
 const violacoes = [];
+const fotos = [];
 for (const esquema of ["light", "dark"]) {
   for (const [nome, preparar] of Object.entries(estados)) {
     for (const largura of larguras) {
       if (esquema === "dark" && ![390, 1280].includes(largura)) continue;
-      await caso("foto " + nome + " " + largura + " " + esquema, async () => {
-        const tela = await abrir(largura, "", esquema);
-        await preparar(tela);
-        await tela.page.screenshot({
-          path: destino + "/" + nome + "-" + largura + (esquema === "dark" ? "-escuro" : "") + ".png",
-          fullPage: true,
-        });
-        const rolagem = await tela.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        assert.ok(rolagem <= 0, "rolagem horizontal de " + rolagem);
-        const estouros = await tela.page.evaluate(() => {
-          const tag = document.querySelector("calculadora-reforma-tributaria");
-          const limite = tag.getBoundingClientRect();
-          return [...tag.shadowRoot.querySelectorAll("*")]
-            .filter((elemento) => {
-              const caixa = elemento.getBoundingClientRect();
-              if (!caixa.width || elemento.closest(".so-leitor,.barra") || elemento.matches("input,select,option"))
-                return false;
-              return (
-                caixa.right > limite.right + 1 ||
-                caixa.left < limite.left - 1 ||
-                (elemento.clientWidth > 0 && elemento.scrollWidth > elemento.clientWidth + 1)
+      fotos.push(() =>
+        caso("foto " + nome + " " + largura + " " + esquema, async () => {
+          const tela = await abrir(largura, "", esquema);
+          await preparar(tela);
+          await tela.page.screenshot({
+            path: destino + "/" + nome + "-" + largura + (esquema === "dark" ? "-escuro" : "") + ".png",
+            fullPage: true,
+          });
+          const rolagem = await tela.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          assert.ok(rolagem <= 0, "rolagem horizontal de " + rolagem);
+          const estouros = await tela.page.evaluate(() => {
+            const tag = document.querySelector("calculadora-reforma-tributaria");
+            const limite = tag.getBoundingClientRect();
+            return [...tag.shadowRoot.querySelectorAll("*")]
+              .filter((elemento) => {
+                const caixa = elemento.getBoundingClientRect();
+                if (!caixa.width || elemento.closest(".so-leitor,.barra") || elemento.matches("input,select,option"))
+                  return false;
+                return (
+                  caixa.right > limite.right + 1 ||
+                  caixa.left < limite.left - 1 ||
+                  (elemento.clientWidth > 0 && elemento.scrollWidth > elemento.clientWidth + 1)
+                );
+              })
+              .map((e) => e.tagName.toLowerCase() + "." + e.className)
+              .slice(0, 4);
+          });
+          assert.deepEqual(estouros, []);
+          const pequenos = await tela.page.evaluate(() =>
+            [
+              ...document
+                .querySelector("calculadora-reforma-tributaria")
+                .shadowRoot.querySelectorAll(
+                  "button,input:not([type=radio]),select,summary,.marcas label,[role=option]",
+                ),
+            ]
+              .filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 43.5)
+              .map((e) => e.tagName.toLowerCase() + "." + e.className)
+              .slice(0, 4),
+          );
+          assert.deepEqual(pequenos, []);
+          if ([390, 1280].includes(largura)) {
+            const axe = await new AxeBuilder({ page: tela.page })
+              .analyze()
+              .catch((e) => ({ violations: [{ id: "axe-nao-rodou " + e.message.slice(0, 80), nodes: [] }] }));
+            for (const violacao of axe.violations)
+              violacoes.push(
+                nome +
+                  " " +
+                  largura +
+                  " " +
+                  esquema +
+                  ": " +
+                  violacao.id +
+                  " " +
+                  (violacao.nodes[0]?.target ?? []).join(" "),
               );
-            })
-            .map((e) => e.tagName.toLowerCase() + "." + e.className)
-            .slice(0, 4);
-        });
-        assert.deepEqual(estouros, []);
-        const pequenos = await tela.page.evaluate(() =>
-          [
-            ...document
-              .querySelector("calculadora-reforma-tributaria")
-              .shadowRoot.querySelectorAll("button,input:not([type=radio]),select,summary,.marcas label,[role=option]"),
-          ]
-            .filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 43.5)
-            .map((e) => e.tagName.toLowerCase() + "." + e.className)
-            .slice(0, 4),
-        );
-        assert.deepEqual(pequenos, []);
-        if ([390, 1280].includes(largura)) {
-          const axe = await new AxeBuilder({ page: tela.page })
-            .analyze()
-            .catch((e) => ({ violations: [{ id: "axe-nao-rodou " + e.message.slice(0, 80), nodes: [] }] }));
-          for (const violacao of axe.violations)
-            violacoes.push(
-              nome +
-                " " +
-                largura +
-                " " +
-                esquema +
-                ": " +
-                violacao.id +
-                " " +
-                (violacao.nodes[0]?.target ?? []).join(" "),
-            );
-        }
-        await tela.contexto.close();
-      });
+          }
+          await tela.contexto.close();
+        }),
+      );
     }
   }
 }
+
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    while (fotos.length) await fotos.shift()();
+  }),
+);
 
 await navegador.close();
 fechar();

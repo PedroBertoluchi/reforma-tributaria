@@ -110,6 +110,8 @@ jobs:
             11.0.x
       - run: dotnet test pacotes/dotnet --configuration Release
         if: matrix.parte == 'testes'
+        env:
+          DOTNET_JITMinOpts: 1
       - run: dotnet build exemplos/blazor/Exemplo.csproj --configuration Release
         if: matrix.parte == 'testes'
       - name: Instalar o componente Blazor como quem usa
