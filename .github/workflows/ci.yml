@@ -44,9 +44,13 @@ jobs:
           "$RUNNER_TEMP/gitleaks/gitleaks" git --no-banner --redact .
 
   javascript:
-    name: TypeScript, componente e React
+    name: TypeScript, componente e React (${{ matrix.parte }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [pacotes, tela-site, tela-componente]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,10 +61,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run formato
+        if: matrix.parte == 'pacotes'
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
+        if: matrix.parte == 'pacotes'
       - name: Instalar Roboto para os testes de tela
+        if: matrix.parte != 'pacotes'
         run: |
           sudo apt-get install -y --no-install-recommends fonts-roboto
           mkdir -p ~/.config/fontconfig
@@ -72,13 +79,20 @@ jobs:
           FONTES
           fc-match system-ui | grep -i roboto
       - run: npm run test:tela -w site
+        if: matrix.parte == 'tela-site'
       - run: npm run test:tela -w @bertoluchi/reforma-tributaria-componente
+        if: matrix.parte == 'tela-componente'
       - run: npm audit --omit=dev --audit-level=low
+        if: matrix.parte == 'pacotes'
 
   dotnet:
-    name: .NET e Blazor
+    name: .NET e Blazor (${{ matrix.parte }})
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [testes, instalado]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,8 +109,11 @@ jobs:
             10.0.x
             11.0.x
       - run: dotnet test pacotes/dotnet --configuration Release
+        if: matrix.parte == 'testes'
       - run: dotnet build exemplos/blazor/Exemplo.csproj --configuration Release
+        if: matrix.parte == 'testes'
       - name: Instalar o componente Blazor como quem usa
+        if: matrix.parte == 'instalado'
         run: bash ferramentas/conferir-blazor-instalado.sh 10 11
 
   rust:
