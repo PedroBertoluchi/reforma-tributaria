@@ -35,6 +35,12 @@ cargo test --release --all-features --manifest-path pacotes/rust/Cargo.toml
 
 O `npm run build` vem antes do `dotnet test`: o pacote Blazor copia o componente compilado.
 
+## Antes de mudar e antes de abrir o pull request
+
+- Provar uma mudança: [docs/verificar.md](docs/verificar.md)
+- O que se protege e de quem: [docs/SECURITY.md](docs/SECURITY.md)
+- O que o produto promete e nunca faz: [docs/PRODUCT.md](docs/PRODUCT.md)
+
 ## Pull request
 
 - Regra de cálculo muda nas três linguagens no mesmo pull request, com um caso que falhava antes.
