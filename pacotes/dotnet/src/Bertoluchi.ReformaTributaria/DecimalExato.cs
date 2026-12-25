@@ -129,7 +129,7 @@ public readonly record struct DecimalExato(BigInteger Valor, int Escala) : IComp
 
         var ponto = mantissa.IndexOf('.', StringComparison.Ordinal);
         var digitos = ponto < 0 ? mantissa : mantissa.Remove(ponto, 1);
-        var inicio = digitos.Length > 0 && digitos[0] is '-' or '+' ? 1 : 0;
+        var inicio = mantissa.Length > 0 && mantissa[0] is '-' or '+' ? 1 : 0;
         if (digitos.Length == inicio || digitos.AsSpan(inicio).IndexOfAnyExceptInRange('0', '9') >= 0)
         {
             return false;

@@ -35,7 +35,7 @@ export class Decimal {
 
   static de(texto: string, limite = LIMITE): Decimal {
     if (texto.length > limite) throw new RangeError("Número inválido");
-    const achado = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,6}))?$/.exec(texto);
+    const achado = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(texto);
     if (!achado || !(achado[2] || achado[3])) throw new RangeError("Número inválido");
     const [, sinal, inteira = "", fracao = "", expoente = 0] = achado;
     const escala = fracao.length - Number(expoente);
