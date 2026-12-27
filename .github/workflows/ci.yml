@@ -41,7 +41,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/gitleaks"
           tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/gitleaks" gitleaks
           rm gitleaks.tar.gz
-          "$RUNNER_TEMP/gitleaks/gitleaks" git --no-banner --redact .
+          export PATH="$RUNNER_TEMP/gitleaks:$PATH"
+          gitleaks git --no-banner --redact .
 
   javascript:
     name: TypeScript, componente e React (${{ matrix.parte }})

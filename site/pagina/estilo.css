@@ -368,8 +368,8 @@ section {
 }
 .bloco-topo button {
   min-width: 108px;
-  border: 0;
-  border-left: 1px solid var(--linha);
+  margin: 8px;
+  border: 1px solid var(--linha);
   font-size: 0.875rem;
 }
 
