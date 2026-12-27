@@ -168,6 +168,17 @@ for (const largura of [360, 390, 768, 900, 1024, 1280, 1366]) {
   });
 }
 
+test("o botão de copiar não encosta no código", async ({ page, url }) => {
+  await page.goto(url);
+  const topo = page.locator(".bloco-topo").first();
+  await topo.waitFor();
+  const respiro = await topo.evaluate((linha) => {
+    const botao = linha.querySelector("button").getBoundingClientRect();
+    return linha.nextElementSibling.getBoundingClientRect().top - botao.bottom;
+  });
+  expect(respiro).toBeGreaterThanOrEqual(8);
+});
+
 test("a página 404 abre e leva de volta", async ({ page, url, vigia }) => {
   const resposta = await page.goto(url + "nao/existe");
   expect(resposta.status()).toBe(404);
