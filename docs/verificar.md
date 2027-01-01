@@ -55,7 +55,7 @@ Mudou data: o componente não mostra número entre 1º de janeiro de 2027 e a v�
 | Município fora da UF | 422 |
 | `ncm` e `nbs` no mesmo item | 422 |
 | `aliquotasNominais` em fato gerador de 2026 | 422 |
-| Fato gerador de 2027 sem `aliquotasNominais` | 422 |
+| `aliquotasNominais` de CBS ou IBS em fato gerador de 2027 | 422 |
 | Número `1e999999999`, 2.001 itens, corpo acima de 4 MiB ou 65 níveis | 400 |
 | `GET /nao-existe` ou caminho que sai de `site/dist` | 404 |
 

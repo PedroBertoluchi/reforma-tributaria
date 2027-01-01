@@ -1,4 +1,4 @@
-use super::INICIO_DA_COBRANCA;
+use super::INICIO_DA_REDISTRIBUICAO_DA_COMPRA;
 use super::arredondamento::{de_percentual, em_centavos, sem_negativo};
 use super::parcela::{AliquotaValor, Parcela, Reducao};
 use super::sessao::Contexto;
@@ -20,7 +20,7 @@ pub(super) fn compra_efetiva(
         return Ok(None);
     };
     let Some(ente) = contexto.ente else { return Ok(None) };
-    if contexto.data < INICIO_DA_COBRANCA {
+    if contexto.data < INICIO_DA_REDISTRIBUICAO_DA_COMPRA {
         return Ok(Some(PorTributo { cbs: cbs.clone(), ibs_uf: ibs_uf.clone(), ibs_mun: ibs_mun.clone() }));
     }
     let transferencia = transferencia_de_cbs(contexto)?;

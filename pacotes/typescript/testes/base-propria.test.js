@@ -90,12 +90,11 @@ test("alíquota própria inconsistente é erro", () => {
   assert.equal(semValor.status, 500);
 });
 
-const seletivo = operacao("2027-01-01", {
+const seletivo = operacao("2027-03-15", {
   nbs: NBS,
   cst: "000",
   cClassTrib: "000001",
   impostoSeletivo: { cst: "000", cClassTrib: "000001", baseCalculo: 1000 },
-  aliquotasNominais: { cbs: 8.4, ibsEstadual: 0.05, ibsMunicipal: 0.05 },
 });
 const adValorem = { id: 9001, tributo: 1, valor: "3", inicio: INICIO };
 const vinculo = (id, nbs, aliquota = 9001) => ({

@@ -95,18 +95,20 @@ test("aliquotasVigentes marca a origem oficial", () => {
   ]);
 });
 
-test("aliquotasVigentes usa o complemento com a fonte ou diz indefinida", () => {
-  const [cbs, uf, municipio] = calc.aliquotasVigentes("2027-12-01", "SP", 3550308);
-  const extra = complementos.find((c) => c.tributo === "CBS");
-  assert.deepEqual(cbs, { tributo: "CBS", origem: "complemento", valor: "10.40", fonte: extra.fonte });
-  const fonteDe = (tributo) => complementos.find((c) => c.tributo === tributo).fonte;
-  assert.deepEqual(uf, { tributo: "IBSUF", origem: "complemento", valor: "0.05", fonte: fonteDe("IBSUF") });
-  assert.deepEqual(municipio, { tributo: "IBSMun", origem: "complemento", valor: "0.05", fonte: fonteDe("IBSMun") });
+test("aliquotasVigentes usa a base oficial, o complemento só onde ela não traz, ou diz indefinida", () => {
+  assert.deepEqual(calc.aliquotasVigentes("2027-12-01", "SP", 3550308), [
+    { tributo: "CBS", origem: "oficial", valor: "10.40" },
+    { tributo: "IBSUF", origem: "oficial", valor: "0.05" },
+    { tributo: "IBSMun", origem: "oficial", valor: "0.05" },
+  ]);
+  const fonte = { titulo: "t", data: "2026-01-01", url: "u" };
+  const proprio = { tributo: "CBS", valor: "8.8", inicio: "2029-01-01", fim: null, fonte };
+  const [cbs] = calc.aliquotasVigentes("2029-01-01", "SP", 3550308, [proprio]);
+  assert.deepEqual(cbs, { tributo: "CBS", origem: "complemento", valor: "8.80", fonte });
   assert.deepEqual(
     calc.aliquotasVigentes("2029-01-01", "SP", 3550308).map((a) => a.origem),
     ["indefinida", "indefinida", "indefinida"],
   );
-  assert.equal(calc.aliquotasVigentes("2027-12-01", "SP", 3550308, [])[0].origem, "indefinida");
   assert.throws(() => calc.aliquotasVigentes("2026-06-01", "SP", 1234567), { codigo: "MunicipioNaoEncontrado" });
   assert.throws(() => calc.aliquotasVigentes("2026/06/01", "SP", 3550308), { status: 400 });
 });
@@ -172,8 +174,8 @@ test("código acima de 20 caracteres é recusado sem corte", () => {
 test("complemento com valor que não é alíquota é campo inválido", () => {
   const fonte = { titulo: "t", data: "2026-01-01", url: "u" };
   for (const valor of ["8,8", "", "-1", undefined]) {
-    const complemento = { tributo: "CBS", valor, inicio: "2027-01-01", fim: null, fonte };
-    assert.throws(() => calc.aliquotasVigentes("2027-06-01", undefined, undefined, [complemento]), {
+    const complemento = { tributo: "CBS", valor, inicio: "2029-01-01", fim: null, fonte };
+    assert.throws(() => calc.aliquotasVigentes("2029-06-01", undefined, undefined, [complemento]), {
       name: "ErroDeCalculo",
       codigo: "CampoInvalido",
       status: 400,

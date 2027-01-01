@@ -28,6 +28,8 @@ pub(crate) use nomenclatura::anexo_aceita;
 pub(crate) use sessao::{Sessao, abrir};
 
 const INICIO_DA_COBRANCA: &str = "2027-01-01";
+const INICIO_DAS_ALIQUOTAS_NOMINAIS: &str = "2028-01-01";
+const INICIO_DA_REDISTRIBUICAO_DA_COMPRA: &str = "2027-03-01";
 
 pub(crate) const SERVICO: Servico =
     Servico { ler: raiz_do_calculo, calcular: |base, raiz| calcular(base, &OperacaoLida::validada(raiz)?) };

@@ -1,4 +1,4 @@
-import { anoDe, ANO_DA_CBS_PLENA } from "../nucleo/calendario.js";
+import { anoDe, ANO_DA_CBS_PLENA, ANO_DAS_ALIQUOTAS_NOMINAIS } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
 import type { LinhaClassificacao, LinhaTratamento } from "../nucleo/linhas.js";
 import type { TabelasDoMotor } from "../nucleo/tabelas.js";
@@ -60,10 +60,10 @@ function validarCodigos(tabelas: TabelasDoMotor, { ncm, nbs }: ItemCompleto, dat
 
 function validarAliquotasNominais(tabelas: TabelasDoMotor, item: ItemCompleto, data: string): void {
   const nominais = item.aliquotasNominais;
-  if (anoDe(data) < ANO_DA_CBS_PLENA) {
+  if (anoDe(data) < ANO_DAS_ALIQUOTAS_NOMINAIS) {
     const { cbs, ibsEstadual, ibsMunicipal, impostoSeletivo } = nominais ?? {};
-    const informadas = [cbs, ibsEstadual, ibsMunicipal, impostoSeletivo?.adValorem, impostoSeletivo?.adRem];
-    if (informadas.some((aliquota) => aliquota !== undefined)) {
+    const doSeletivo = anoDe(data) < ANO_DA_CBS_PLENA ? [impostoSeletivo?.adValorem, impostoSeletivo?.adRem] : [];
+    if ([cbs, ibsEstadual, ibsMunicipal, ...doSeletivo].some((aliquota) => aliquota !== undefined)) {
       throw tabelas.erro("AliquotasNominaisInformadasIndevidamente");
     }
     return;
@@ -76,12 +76,11 @@ function validarAliquotasNominais(tabelas: TabelasDoMotor, item: ItemCompleto, d
 
 function classificacaoDeclarada(
   tabelas: TabelasDoMotor,
-  { item, documento, data }: PedidoDeEnquadramento,
+  { documento, data }: PedidoDeEnquadramento,
   { cClassTrib, cst }: { cClassTrib: string; cst: string },
 ): LinhaClassificacao {
   const classificacao = buscarClassificacao(tabelas, cClassTrib, TRIBUTO.CBS, data);
-  const temCodigo = !branco(item.ncm) || !branco(item.nbs);
-  if (temCodigo && cstDe(tabelas, classificacao) !== cst) {
+  if (cstDe(tabelas, classificacao) !== cst) {
     throw tabelas.erro(
       "ClassificacaoTributariaNaoVinculadaSituacaoTributaria",
       classificacao.codigo,
@@ -94,7 +93,7 @@ function classificacaoDeclarada(
 }
 
 function enquadrar(tabelas: TabelasDoMotor, pedido: PedidoDeEnquadramento): Omit<Classificado, "seletivo"> {
-  const { item, documento, data } = pedido;
+  const { item, data } = pedido;
   const enquadramentoDe = (classificacao: LinhaClassificacao): Enquadramento => ({
     classificacao,
     tratamento: tratamentoDe(tabelas, classificacao.id, data),
@@ -102,10 +101,7 @@ function enquadrar(tabelas: TabelasDoMotor, pedido: PedidoDeEnquadramento): Omit
   const declarado = enquadramentoDe(classificacaoDeclarada(tabelas, pedido, item));
   const regular = item.tributacaoRegular;
   if (!declarado.tratamento.exigeTributacaoRegular) {
-    if (regular && documento) {
-      const classificacao = buscarClassificacao(tabelas, regular.cClassTrib, TRIBUTO.CBS, data);
-      validarVinculoDoDocumento(tabelas, documento, classificacao, data);
-    }
+    if (regular) classificacaoDeclarada(tabelas, pedido, regular);
     return { calculo: declarado, declarado, usaTributacaoRegular: false };
   }
   if (!regular) throw tabelas.erro("TributacaoRegularNaoInformada", item.cClassTrib, item.cst);

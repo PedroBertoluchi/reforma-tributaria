@@ -1,6 +1,6 @@
 import type { AliquotaVigente } from "@bertoluchi/reforma-tributaria";
 import type { Nominais } from "../motor.js";
-import { PRIMEIRO_ANO_DA_CBS } from "../datas.js";
+import { PRIMEIRO_ANO_DAS_ALIQUOTAS_INFORMADAS } from "../datas.js";
 import { decimalBr, lerTaxa } from "../numeros.js";
 import type { Cena } from "./cena.js";
 
@@ -89,19 +89,19 @@ export function avaliarAliquotas(cena: Cena, uf: string, municipio: number): Ali
   const { motor, data, ano, erros } = cena;
   const vigentes = motor.aliquotasVigentes(data, uf, municipio);
   const aliquotas = aliquotasDigitadas(cena, vigentes);
-  const comCbs = ano >= PRIMEIRO_ANO_DA_CBS;
+  const informaveis = ano >= PRIMEIRO_ANO_DAS_ALIQUOTAS_INFORMADAS;
   const usadas = Object.fromEntries(aliquotas.map((aliquota) => [aliquota.chave, aliquota.usada]));
-  const faltantes = TRIBUTOS.filter(({ chave }) => comCbs && !usadas[chave] && !erros.has(chave));
+  const faltantes = TRIBUTOS.filter(({ chave }) => informaveis && !usadas[chave] && !erros.has(chave));
   return {
     quadro: {
       campos: aliquotas.map((aliquota) => campoDeAliquota(cena, aliquota)),
-      painel: comCbs ? painelDeAliquotas(cena, aliquotas, faltantes) : null,
+      painel: informaveis ? painelDeAliquotas(cena, aliquotas, faltantes) : null,
     },
     vigentes,
-    nominais: comCbs ? (usadas as unknown as Nominais) : null,
+    nominais: informaveis ? (usadas as unknown as Nominais) : null,
     faltantes,
     dependeDoLocal: aliquotas.some((aliquota) => aliquota.chave !== "cbs" && aliquota.lida === null),
-    editadas: comCbs && aliquotas.some(foiEditada),
-    invalidas: comCbs && aliquotas.some((aliquota) => erros.has(aliquota.chave)),
+    editadas: informaveis && aliquotas.some(foiEditada),
+    invalidas: informaveis && aliquotas.some((aliquota) => erros.has(aliquota.chave)),
   };
 }

@@ -61,6 +61,9 @@ const ERROS: Record<string, [codigo: string, texto: string]> = {
   ],
 };
 
+const SEM_REDUTOR =
+  "A Receita ainda não publicou o redutor da compra do governo para essa data. O número não foi calculado.";
+
 export const FALHA_TECNICA = "Algo deu errado na nossa conta. O número não foi calculado.";
 
 export function traduzirErro(tipo: string, detalhe = ""): Traducao {
@@ -72,6 +75,9 @@ export function traduzirErro(tipo: string, detalhe = ""): Traducao {
   }
   if (chave === "erro-generico-validacao" && /quantidade/i.test(detalhe)) {
     return { codigo: "REG-023", texto: "Informe a quantidade e a unidade.", tecnico: false };
+  }
+  if (/redutor de compra governamental/i.test(detalhe)) {
+    return { codigo: "CAL-REDUTOR", texto: SEM_REDUTOR, tecnico: false };
   }
   return { codigo: chave || "desconhecido", texto: FALHA_TECNICA, tecnico: true };
 }

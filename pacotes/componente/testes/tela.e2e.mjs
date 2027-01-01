@@ -157,7 +157,7 @@ await caso("catálogo: nome que só existe na tabela, código e nada achado", as
 });
 
 await caso("Imposto Seletivo pede a alíquota e 2028/2029 pedem as que faltam", async () => {
-  const tela = await abrir(390);
+  const tela = await abrir(390, "", "light", { agora: new Date("2026-06-01T12:00:00-03:00") });
   await escolher(tela, "cerveja", /^Cerveja/);
   await tela.calculadora.getByRole("button", { name: /Cerveja com álcool/ }).click();
   await tela.valor.fill("150");
@@ -222,11 +222,18 @@ await caso("modo completo: itens, desfazer, exportar e compra do governo", async
   assert.equal(baixado.suggestedFilename(), "entrada.json");
   await tela.calculadora.getByLabel("Compra governamental").selectOption("1");
   assert.match(await texto(tela), /Imposto nesta venda/);
-  await tela.calculadora.getByLabel("CBS", { exact: true }).fill("12");
-  assert.match(await texto(tela), /Simulação/i);
-  await tela.calculadora.getByRole("button", { name: "Voltar à oficial" }).click();
-  assert.doesNotMatch(await texto(tela), /Simulação/i);
+  assert.equal(await tela.calculadora.getByLabel("CBS", { exact: true }).isVisible(), false);
   await tela.contexto.close();
+  const em2028 = await abrir(1280, "?modo=completo&codigo=10063021&valor=100.00&data=2028-03-01");
+  await em2028.calculadora.getByLabel("CBS", { exact: true }).fill("12");
+  await em2028.calculadora.getByLabel("Compra governamental").selectOption("1");
+  assert.match(await texto(em2028), /ainda não publicou o redutor da compra do governo/);
+  await em2028.calculadora.getByLabel("Compra governamental").selectOption("");
+  await em2028.calculadora.getByLabel("IBS do estado").fill("2");
+  assert.match(await texto(em2028), /Simulação/i);
+  await em2028.calculadora.getByRole("button", { name: "Voltar à oficial" }).click();
+  assert.doesNotMatch(await texto(em2028), /Simulação/i);
+  await em2028.contexto.close();
 });
 
 await caso("atributos, propriedades, estado, definirEstado e texto hostil", async () => {
@@ -1058,8 +1065,8 @@ await caso("teclado: com produto escolhido, o Tab alcança o tentar de novo", as
 });
 
 await caso("depois de voltar à alíquota oficial o foco vai para o valor", async () => {
-  const tela = await abrir(1280, "?modo=completo&codigo=10063021&valor=100.00");
-  await tela.calculadora.getByLabel("CBS", { exact: true }).fill("12");
+  const tela = await abrir(1280, "?modo=completo&codigo=10063021&valor=100.00&data=2028-03-01");
+  await tela.calculadora.getByLabel("IBS do estado").fill("2");
   await exemplo(tela, "Voltar à oficial");
   assert.equal(await temFoco(tela.valor), true);
   await tela.contexto.close();

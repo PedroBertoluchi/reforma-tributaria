@@ -52,9 +52,10 @@ internal sealed class CalculoDoItem
             "SituacaoTributariaNaoEncontrada", cst, _contexto.Data, NomeDoImposto.CbsIbs);
         var exigeGrupo = situacao.ExigeGrupoIbsCbs;
         var aliquotas = item.Aliquotas;
-        if (Vigencia.AntesDaCobranca(_contexto.Data))
+        if (Vigencia.AntesDasAliquotasNominais(_contexto.Data))
         {
-            if (aliquotas?.AlgumaInformada == true)
+            if (aliquotas?.AlgumaDoGrupoInformada == true
+                || (Vigencia.AntesDaCobranca(_contexto.Data) && aliquotas?.AlgumaDoSeletivoInformada == true))
             {
                 throw tabelas.Erro("AliquotasNominaisInformadasIndevidamente");
             }

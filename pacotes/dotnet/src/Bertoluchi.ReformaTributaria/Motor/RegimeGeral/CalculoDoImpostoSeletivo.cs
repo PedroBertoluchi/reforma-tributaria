@@ -34,7 +34,7 @@ internal sealed class CalculoDoImpostoSeletivo(
         var incide = Incide(item);
         if (taxa is null)
         {
-            if (!Vigencia.AntesDaCobranca(_data) && incide)
+            if (!Vigencia.AntesDasAliquotasNominais(_data) && incide)
             {
                 throw item.Seletivo is null
                     ? NaoInformado()
@@ -82,7 +82,7 @@ internal sealed class CalculoDoImpostoSeletivo(
         }
 
         var classificacao = classificador.Classificar(codigos.Classificacao, Tributo.Seletivo);
-        classificador.ConferirCst(classificacao, codigos.Cst, item, NomeDoImposto.Seletivo);
+        classificador.ConferirCst(classificacao, codigos.Cst, NomeDoImposto.Seletivo);
         return classificacao;
     }
 

@@ -7,7 +7,7 @@ import {
 } from "@bertoluchi/reforma-tributaria";
 import { exemplos, populares, tratamentos } from "../../../dados/linguagem.json";
 import { base as NOME_BASE, dataBase as DATA_BASE } from "../../../dados/versao.json";
-import { INICIO_DA_CBS } from "./datas.js";
+import { INICIO_DA_CBS, INICIO_DAS_ALIQUOTAS_INFORMADAS } from "./datas.js";
 
 export { NOME_BASE, DATA_BASE, exemplos, aliquotaDoSeletivo };
 export const COBRANCA = cobranca();
@@ -230,7 +230,7 @@ export class Motor extends Calculadora {
       unidade: pedido.unidade || (seletivo ? "UN" : undefined),
       tributacaoRegular: regular ? { cst: this.cst(regular, contexto.data), cClassTrib: regular } : undefined,
       impostoSeletivo: seletivo ? this.#montarSeletivo(pedido, seletivo) : undefined,
-      aliquotasNominais: contexto.nominais ? { ...contexto.nominais, ...taxas } : undefined,
+      aliquotasNominais: aliquotasDoItem(contexto, taxas),
     });
   }
 
@@ -267,10 +267,17 @@ export class Motor extends Calculadora {
   pagaSeletivo(contexto: Contexto, pedido: Pedido): boolean {
     if (!pedido.tipo || contexto.data < INICIO_DA_CBS) return false;
     const { seletivo, ...semSeletivo } = pedido;
-    const sondagem = { ...contexto, nominais: contexto.nominais ?? ALIQUOTAS_DE_SONDAGEM };
+    const data = contexto.data < INICIO_DAS_ALIQUOTAS_INFORMADAS ? INICIO_DAS_ALIQUOTAS_INFORMADAS : contexto.data;
+    const sondagem = { ...contexto, data, nominais: contexto.nominais ?? ALIQUOTAS_DE_SONDAGEM };
     const resultado = this.rodar(sondagem, [{ ...semSeletivo, cClassTrib: CLASSIFICACAO_COMUM, cst: CST_COMUM }]);
     return !resultado.ok && /imposto-seletivo/.test(resultado.tipo);
   }
+}
+
+function aliquotasDoItem({ data, nominais }: Contexto, taxas: object): object | undefined {
+  const doGrupo = data >= INICIO_DAS_ALIQUOTAS_INFORMADAS ? nominais : undefined;
+  const aliquotas = { ...doGrupo, ...taxas };
+  return Object.keys(aliquotas).length ? aliquotas : undefined;
 }
 
 function semVazios<T extends object>(objeto: T): T {

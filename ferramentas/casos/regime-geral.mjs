@@ -95,7 +95,9 @@ function operacaoDoSeletivo(contexto, sorteio, { classificacao, data }) {
   item.ncm = ncm;
   item.impostoSeletivo = contexto.seletivo(sorteio, data, { classificacao, base: item.baseCalculo });
   item.baseCalculo = undefined;
-  item.aliquotasNominais.impostoSeletivo = { adValorem: aliquota(sorteio, 40), adRem: aliquota(sorteio, 5) };
+  if (item.aliquotasNominais) {
+    item.aliquotasNominais.impostoSeletivo = { adValorem: aliquota(sorteio, 40), adRem: aliquota(sorteio, 5) };
+  }
   return contexto.operacao(sorteio, data, [item]);
 }
 
@@ -203,7 +205,7 @@ function casosDeCompraInvalida(contexto, sorteio) {
 
 function casosDeCompraGovernamental(contexto) {
   const sorteio = contexto.novoSorteio("compra");
-  const porEnte = ["2026-06-01", "2027-06-01", "2029-06-01", "2033-06-01"].flatMap((data) =>
+  const porEnte = ["2026-06-01", "2027-02-28", "2027-03-01", "2027-06-01", "2029-06-01"].flatMap((data) =>
     [1, 2, 3, 4, 5, 6].flatMap((ente) => casosDoEnte(contexto, sorteio, { ente, data })),
   );
   return [...porEnte, ...casosDeCompraInvalida(contexto, sorteio)];

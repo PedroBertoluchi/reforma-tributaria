@@ -1,4 +1,3 @@
-use super::INICIO_DA_COBRANCA;
 use super::componentes::aplicar_componentes;
 use super::documento::Documento;
 use super::enquadramento::{Enquadramentos, enquadrar, situacao};
@@ -10,6 +9,7 @@ use super::parcela::{self, Incidencia};
 use super::seletivo::{self, SeletivoApurado};
 use super::sessao::Contexto;
 use super::totais::Totais;
+use super::{INICIO_DA_COBRANCA, INICIO_DAS_ALIQUOTAS_NOMINAIS};
 use crate::decimal::Decimal;
 use crate::entrada::{AliquotasLidas, ItemLido, aparado};
 use crate::erro::Resultado;
@@ -149,8 +149,9 @@ fn validar_situacao(contexto: &Contexto, item: &ItemLido) -> Resultado<bool> {
 
 fn validar_aliquotas_informadas(contexto: &Contexto, item: &ItemLido, com_grupo: bool) -> Resultado<()> {
     let informadas = item.aliquotas.as_ref();
-    if contexto.data < INICIO_DA_COBRANCA {
-        if informadas.is_some_and(alguma_informada) {
+    if contexto.data < INICIO_DAS_ALIQUOTAS_NOMINAIS {
+        let antes_do_seletivo = contexto.data < INICIO_DA_COBRANCA;
+        if informadas.is_some_and(|aliquotas| alguma_informada(aliquotas, antes_do_seletivo)) {
             return Err(contexto.base.recusa("AliquotasNominaisInformadasIndevidamente", &[]));
         }
     } else if com_grupo && informadas.is_none_or(falta_aliquota_do_grupo) {
@@ -159,16 +160,11 @@ fn validar_aliquotas_informadas(contexto: &Contexto, item: &ItemLido, com_grupo:
     Ok(())
 }
 
-fn alguma_informada(informadas: &AliquotasLidas) -> bool {
-    [
-        &informadas.cbs,
-        &informadas.ibs_estadual,
-        &informadas.ibs_municipal,
-        &informadas.seletivo_ad_valorem,
-        &informadas.seletivo_ad_rem,
-    ]
-    .iter()
-    .any(|aliquota| aliquota.is_some())
+fn alguma_informada(informadas: &AliquotasLidas, com_seletivo: bool) -> bool {
+    let do_grupo = [&informadas.cbs, &informadas.ibs_estadual, &informadas.ibs_municipal];
+    let do_seletivo = [&informadas.seletivo_ad_valorem, &informadas.seletivo_ad_rem];
+    do_grupo.iter().any(|aliquota| aliquota.is_some())
+        || com_seletivo && do_seletivo.iter().any(|aliquota| aliquota.is_some())
 }
 
 fn falta_aliquota_do_grupo(informadas: &AliquotasLidas) -> bool {

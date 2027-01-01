@@ -47,14 +47,14 @@ A ordem define qual erro sai.
 5. Base de cálculo sem componentes e com grupo `impostoSeletivo`: `baseCalculo` ausente recebe `impostoSeletivo.baseCalculo + impostoInformado` (0 se ausente). Com `impostoInformado`, `baseCalculo` é igual a essa soma (REG-026). Sem ele, `baseCalculo >= impostoSeletivo.baseCalculo` (REG-027).
 6. `ncm` e `nbs` juntos: REG-001. Cada um precisa existir na data: REG-002, REG-003.
 7. `cst` existe para CBS e IBS: REG-004.
-8. Alíquotas nominais são proibidas antes de 2027 (REG-036). De 2027 em diante, se a situação do CST tem `gIBSCBS`, `cbs`, `ibsEstadual` e `ibsMunicipal` são obrigatórias (REG-037).
-9. `cClassTrib` vigente para CBS e IBS (REG-005). Quando há `ncm` ou `nbs`, o CST da classificação é o informado (REG-006). Com `tpDoc`, a classificação está ligada ao documento em `tiposDfeClassificacoes` (REG-029). A classificação tem tratamento vigente em `tratamentosClassificacoes` (REG-008).
-10. Tratamento com `exigeTributacaoRegular` exige `tributacaoRegular` (REG-009). A classificação regular passa pelo passo 9, não pode ter `incompativelComSuspensao` (REG-010) e é a usada no cálculo. Se o tratamento não exige o grupo, ele foi informado e há `tpDoc`, a classificação dele também precisa estar ligada ao documento.
+8. Alíquotas nominais de CBS e IBS são proibidas antes de 2028, e as do Imposto Seletivo antes de 2027 (REG-036; o oficial proíbe também as do Seletivo em 2027, ver `divergencias.md`). De 2028 em diante, se a situação do CST tem `gIBSCBS`, `cbs`, `ibsEstadual` e `ibsMunicipal` são obrigatórias (REG-037).
+9. `cClassTrib` vigente para CBS e IBS (REG-005). O CST da classificação é o informado, com ou sem `ncm` e `nbs` (REG-006). Com `tpDoc`, a classificação está ligada ao documento em `tiposDfeClassificacoes` (REG-029). A classificação tem tratamento vigente em `tratamentosClassificacoes` (REG-008).
+10. Tratamento com `exigeTributacaoRegular` exige `tributacaoRegular` (REG-009). A classificação regular passa pelo passo 9, não pode ter `incompativelComSuspensao` (REG-010) e é a usada no cálculo. Se o tratamento não exige o grupo e ele foi informado, a classificação dele passa pelo passo 9 (REG-005, REG-006 e, com `tpDoc`, REG-029), sem entrar no cálculo.
 11. Nomenclatura, conforme as regras abaixo desta lista.
 12. Grupo `impostoSeletivo`: CST do Imposto Seletivo, classificação vigente para ele e CST compatível.
 13. Alíquota do Imposto Seletivo: a nominal informada prevalece. Senão, com NCM de 8 dígitos, o motor busca ad valorem e ad rem pelo prefixo mais longo, menos as exceções. Com NBS de 9 dígitos, só ad valorem.
 14. Havendo alíquota: `tpDoc` diferente de NF-e e NFC-e é erro (REG-032), e a falta do grupo `impostoSeletivo` também (REG-013).
-15. De 2027 em diante, NCM ou NBS com incidência e sem alíquota aplicável: REG-013 sem o grupo, REG-035 com ele.
+15. De 2028 em diante, NCM ou NBS com incidência e sem alíquota aplicável: REG-013 sem o grupo, REG-035 com ele.
 16. Com alíquota, o motor valida quantidade e unidade e busca o tratamento da classificação do Imposto Seletivo. Sem alíquota aplicável, o grupo informado é ignorado.
 17. Redutor de compra governamental (`redutoresCompraGovernamental`) e cálculo.
 
@@ -91,7 +91,7 @@ A alíquota nominal informada substitui a origem da tabela, exceto na monofasia 
 
 A monofasia substitui `gIBSCBS` por `gIBSCBSMono`, com `gMonoPadrao`, `gMonoReten`, `gMonoRet` e `gMonoDif` conforme as marcas da classificação. A conta é quantidade vezes alíquota ad rem, `pDif` é `(calculado - devido) / calculado * 100` em 4 casas e o total é o monofásico mais a retenção menos o diferido.
 
-Na compra governamental (`gCompraGov`), de 2027 em diante, a União (ente 1) fica com tudo na CBS. Para os demais entes, `CBS' = arredonda4(CBS - CBS * transferência%)`, com o percentual de `transferenciasCbs`, e o restante vai para o IBS estadual (Estado, Distrito Federal) ou municipal (Município, Consórcio, Comitê). Cada valor é `arredonda2(vBC * alíquota)` e o diferimento é recalculado. Antes de 2027 não há redistribuição. Em qualquer data, `gTribCompraGov` traz os valores anteriores à redistribuição, os três tributos ganham `gRed` e a tributação regular zera o grupo.
+Na compra governamental (`gCompraGov`), de 1º de março de 2027 em diante, a União (ente 1) fica com tudo na CBS. Para os demais entes, `CBS' = arredonda4(CBS - CBS * transferência%)`, com o percentual de `transferenciasCbs`, e o restante vai para o IBS estadual (Estado, Distrito Federal) ou municipal (Município, Consórcio, Comitê). Cada valor é `arredonda2(vBC * alíquota)` e o diferimento é recalculado. Antes de 1º de março de 2027 não há redistribuição. Em qualquer data, `gTribCompraGov` traz os valores anteriores à redistribuição, os três tributos ganham `gRed` e a tributação regular zera o grupo.
 
 O Imposto Seletivo usa alíquotas em 4 casas, com a ad valorem como fração. A base é `arredonda2` da expressão, e calculado e devido têm 2 casas. A saída traz `pIS`, `pISEspec` e `adRemIS` (o mesmo valor), `vBCIS`, `qTrib`, `uTrib` e `vIS`.
 

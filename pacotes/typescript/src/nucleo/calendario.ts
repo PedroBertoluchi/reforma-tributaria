@@ -1,4 +1,6 @@
 export const ANO_DA_CBS_PLENA = 2027;
+export const ANO_DAS_ALIQUOTAS_NOMINAIS = 2028;
+export const INICIO_DA_REDISTRIBUICAO_DA_COMPRA = "2027-03-01";
 export const ANO_DO_FIM_DO_ICMS = 2033;
 
 export const anoDe = (data: string): number => Number(data.slice(0, 4));

@@ -18,11 +18,9 @@ internal sealed record AliquotasDeSimulacao(
     DecimalExato? SeletivoAdValorem,
     DecimalExato? SeletivoAdRem)
 {
-    public bool AlgumaInformada => Cbs is not null
-        || IbsEstadual is not null
-        || IbsMunicipal is not null
-        || SeletivoAdValorem is not null
-        || SeletivoAdRem is not null;
+    public bool AlgumaDoGrupoInformada => Cbs is not null || IbsEstadual is not null || IbsMunicipal is not null;
+
+    public bool AlgumaDoSeletivoInformada => SeletivoAdValorem is not null || SeletivoAdRem is not null;
 }
 
 internal readonly record struct Componente(string Nome, DecimalExato Valor);

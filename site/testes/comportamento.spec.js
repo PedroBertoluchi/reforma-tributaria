@@ -54,12 +54,14 @@ test("a alíquota digitada vale só para o ano em que foi digitada", async ({ pa
   await expect(calculadora.getByLabel("CBS", { exact: true })).toHaveValue("8,8");
   expect(await resumo(calculadora)).toEqual(em2028);
   await calculadora.getByRole("radio", { name: /A partir de/ }).check();
+  await outraData(calculadora, "2028-05-10");
   await completo(calculadora);
   await calculadora.getByLabel("CBS", { exact: true }).fill("12");
+  await calculadora.getByLabel("IBS do estado").fill("2");
   await simples(calculadora);
   await expect(calculadora.getByLabel("CBS", { exact: true })).toBeVisible();
   await calculadora.getByRole("button", { name: "Voltar à oficial" }).click();
-  expect(await resumo(calculadora)).toEqual(em2027);
+  expect((await resumo(calculadora)).simulacao).toBe(false);
 });
 
 test("o total nunca leva o nome de um produto sem valor e os itens aparecem nos dois modos", async ({ page, url }) => {

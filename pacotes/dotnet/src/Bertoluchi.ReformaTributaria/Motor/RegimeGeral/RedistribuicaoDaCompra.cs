@@ -18,7 +18,7 @@ internal sealed class RedistribuicaoDaCompra(ContextoDaOperacao contexto)
         }
 
         var original = new PorTributo<AliquotaEValor>(cbs, ibsUf, ibsMun);
-        if (Vigencia.AntesDaCobranca(contexto.Data))
+        if (Vigencia.AntesDaRedistribuicaoDaCompra(contexto.Data))
         {
             return new(original, original);
         }
