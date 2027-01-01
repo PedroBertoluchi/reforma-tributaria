@@ -37,18 +37,8 @@ fn aliquotas_com_origem() -> Result<(), ErroDeCalculo> {
     let oficial = |v: &str| Origem::Oficial { valor: v.into() };
     let esperados = [("CBS", "0.90"), ("IBSUF", "0.10"), ("IBSMun", "0.00")];
     assert_eq!(valores, esperados.map(|(sigla, valor)| (sigla.to_string(), oficial(valor))));
-    let futuras = ver("2027-12-01")?;
-    let cbs = futuras.first().map(|a| a.origem.clone());
-    assert!(
-        matches!(&cbs, Some(Origem::Complemento { valor, fonte })
-            if valor == "10.40" && fonte.data == "2026-12-10" && fonte.url.starts_with("https://")),
-        "{cbs:?}"
-    );
-    assert!(
-        futuras.iter().skip(1).all(|a| matches!(&a.origem, Origem::Complemento { valor, fonte }
-            if valor == "0.05" && fonte.data == "2023-12-20" && fonte.url.starts_with("https://"))),
-        "{futuras:?}"
-    );
+    let futuras: Vec<_> = ver("2027-12-01")?.into_iter().map(|a| a.origem).collect();
+    assert_eq!(futuras, ["10.40", "0.05", "0.05"].map(oficial));
     assert!(ver("2030-06-01")?.iter().all(|a| a.origem == Origem::Indefinida));
     Ok(())
 }

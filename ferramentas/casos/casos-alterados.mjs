@@ -29,7 +29,7 @@ function item(data, campos = {}) {
     baseCalculo: numeroCru("1000.00"),
     quantidade: numeroCru(1),
     unidade: "UN",
-    ...(data >= "2027-01-01" ? { aliquotasNominais: { ...nominais } } : {}),
+    ...(data >= "2028-01-01" ? { aliquotasNominais: { ...nominais } } : {}),
     ...campos,
   };
 }
@@ -116,7 +116,7 @@ function casosDeCompraENominais() {
     ...[1, 2, 3, 4].map((ente) =>
       geral(`compra governamental ${ente} com padrão próprio 2026`, "2026-08-03", "poa", {}, comEnte(ente)),
     ),
-    ...["2027-03-03", "2029-03-03", "2033-03-03"].map((data) =>
+    ...["2028-03-03", "2029-03-03", "2033-03-03"].map((data) =>
       geral(`nominais prevalecem sobre alíquota própria ${data}`, data, "poa", {}),
     ),
     geral("compra governamental 2029 com referência preenchida", "2029-03-03", "poa", {}, comEnte(4)),
@@ -155,7 +155,7 @@ function casosDeSeletivoPorNbs() {
   return [
     ...porNbs,
     geral("seletivo NBS sem o grupo 2027-03-03", "2027-03-03", "poa", { nbs: "101011100" }),
-    seletivo("NBS com ad valorem informado", "2027-03-03", { nbs: "101011100" }, {}, informado),
+    seletivo("NBS com ad valorem informado", "2028-03-03", { nbs: "101011100" }, {}, informado),
     seletivo("NBS com base quebrada", "2027-09-09", { nbs: "101021200" }, quebrada),
   ];
 }
@@ -188,8 +188,8 @@ function casosDeSeletivoComInformado() {
   return [
     seletivo("ad rem com quantidade fracionada", "2027-07-01", { ncm: "24021000" }, fracionada),
     seletivo("ad rem com unidade diferente da tabela", "2027-03-03", { ncm: "22019000" }, outraUnidade),
-    seletivo("ad rem informado sobre o da tabela", "2027-03-03", bebida, emLitros, adRem),
-    seletivo("ad valorem informado mantém o ad rem da tabela", "2027-03-03", bebida, emLitros, adValorem),
+    seletivo("ad rem informado sobre o da tabela", "2028-03-03", bebida, emLitros, adRem),
+    seletivo("ad valorem informado mantém o ad rem da tabela", "2028-03-03", bebida, emLitros, adValorem),
     seletivo("com imposto informado", "2027-07-01", perfume, informado),
     geral("seletivo NCM sem o grupo 2027-07-01", "2027-07-01", "poa", perfume),
     geral("seletivo NCM sem o grupo antes da vigência", "2027-06-30", "poa", perfume),

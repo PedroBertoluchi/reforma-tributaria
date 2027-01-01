@@ -1,4 +1,4 @@
-use super::INICIO_DA_COBRANCA;
+use super::INICIO_DAS_ALIQUOTAS_NOMINAIS;
 use super::aliquotas_da_base::{
     AD_REM, AD_VALOREM, AliquotaDaBase, SERVICO, VinculoDeAliquota, aliquota_de_produto, aliquota_de_servico,
 };
@@ -57,7 +57,7 @@ fn classificacao_do_seletivo<'a>(
         return Err(base.recusa("SituacaoTributariaNaoEncontrada", &argumentos));
     }
     let declarada = classificacao(base, &seletivo.selecao.classificacao, Tributo::Seletivo, data)?;
-    verificar_cst(base, &declarada, cst, item, Tributo::Seletivo)?;
+    verificar_cst(base, &declarada, cst, Tributo::Seletivo)?;
     Ok(Some(declarada))
 }
 
@@ -133,7 +133,7 @@ fn validar_incidencia_do_seletivo(
         let argumentos = [documento.tipo.as_str(), nomenclatura.nome(), codigo];
         return Err(contexto.base.recusa("ImpostoSeletivoNaoAdmitidoTipoDfe", &argumentos));
     }
-    if aliquota.is_some() || contexto.data < INICIO_DA_COBRANCA || !incide_seletivo(contexto, item) {
+    if aliquota.is_some() || contexto.data < INICIO_DAS_ALIQUOTAS_NOMINAIS || !incide_seletivo(contexto, item) {
         return Ok(());
     }
     Err(match item.seletivo {

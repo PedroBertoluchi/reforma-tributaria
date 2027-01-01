@@ -18,7 +18,7 @@ internal sealed class SelecaoDeTratamentos(
     public Tratamentos Selecionar(ItemCalculavel item)
     {
         var tabelas = contexto.Tabelas;
-        var classificacao = ClassificarCbsIbs(item.Codigos, item);
+        var classificacao = ClassificarCbsIbs(item.Codigos);
         var tratamento = classificador.Tratamento(classificacao.Tributaria);
         ClassificacaoComTratamento? desoneracao = null;
         if (tratamento.ExigeTributacaoRegular)
@@ -26,17 +26,16 @@ internal sealed class SelecaoDeTratamentos(
             var regular = item.Regular ?? throw tabelas.Erro(
                 "TributacaoRegularNaoInformada", item.Codigos.Classificacao, item.Codigos.Cst);
             desoneracao = new ClassificacaoComTratamento(classificacao.Tributaria, tratamento);
-            classificacao = ClassificarCbsIbs(regular, item);
+            classificacao = ClassificarCbsIbs(regular);
             tratamento = classificador.Tratamento(classificacao.Tributaria);
             if (tratamento.IncompativelComSuspensao)
             {
                 throw tabelas.Erro("IncompatibilidadeSuspensao", regular.Classificacao, regular.Cst);
             }
         }
-        else if (item.Regular is { } regular && contexto.Documento is not null)
+        else if (item.Regular is { } regular)
         {
-            var informada = classificador.Classificar(regular.Classificacao, Tributo.Cbs);
-            nomenclatura.ExigirVinculoComDocumento(informada.Tributaria);
+            ClassificarCbsIbs(regular);
         }
 
         nomenclatura.Conferir(item, classificacao.Tributaria);
@@ -44,10 +43,10 @@ internal sealed class SelecaoDeTratamentos(
         return new Tratamentos(classificacao.Tributaria, tratamento, desoneracao, doSeletivo);
     }
 
-    private ClassificacaoVigente ClassificarCbsIbs(CodigoTributario codigos, ItemCalculavel item)
+    private ClassificacaoVigente ClassificarCbsIbs(CodigoTributario codigos)
     {
         var classificacao = classificador.Classificar(codigos.Classificacao, Tributo.Cbs);
-        classificador.ConferirCst(classificacao, codigos.Cst, item, NomeDoImposto.CbsIbs);
+        classificador.ConferirCst(classificacao, codigos.Cst, NomeDoImposto.CbsIbs);
         nomenclatura.ExigirVinculoComDocumento(classificacao.Tributaria);
         return classificacao;
     }

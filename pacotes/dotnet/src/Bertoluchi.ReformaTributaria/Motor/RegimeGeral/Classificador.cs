@@ -47,12 +47,9 @@ internal sealed class Classificador(ContextoDaOperacao contexto)
         throw _tabelas.ErroDoModelo("ClassificacaoTributariaNaoEncontrada", "MESSAGE1", codigo, _data, imposto);
     }
 
-    public void ConferirCst(ClassificacaoVigente classificacao, string cst, ItemCalculavel item, string imposto)
+    public void ConferirCst(ClassificacaoVigente classificacao, string cst, string imposto)
     {
-        var livre = imposto != NomeDoImposto.Seletivo
-            && ConversaoDeValor.SemCodigo(item.Ncm)
-            && ConversaoDeValor.SemCodigo(item.Nbs);
-        if (!livre && classificacao.Situacao.Cst != cst)
+        if (classificacao.Situacao.Cst != cst)
         {
             throw _tabelas.Erro(
                 "ClassificacaoTributariaNaoVinculadaSituacaoTributaria",

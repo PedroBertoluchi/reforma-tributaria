@@ -50,5 +50,5 @@ export function normalizar(caminho, corpo) {
   const semCarimbo = corpo.replace(/,"timestamp":"[^"]*"/g, "").replace(/"timestamp":"[^"]*",/g, "");
   const comCamposOrdenados = ordenarCamposInvalidos(semCarimbo);
   const saida = caminho === rota.baseUnificada ? ordenarAvisos(comCamposOrdenados) : comCamposOrdenados;
-  return ordenarErrosDeValidacao(saida);
+  return ordenarErrosDeValidacao(saida).replace('"detail":"java.lang.RuntimeException: ', '"detail":"');
 }

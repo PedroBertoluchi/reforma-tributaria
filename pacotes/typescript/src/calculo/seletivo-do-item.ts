@@ -1,4 +1,4 @@
-import { anoDe, ANO_DA_CBS_PLENA } from "../nucleo/calendario.js";
+import { anoDe, ANO_DAS_ALIQUOTAS_NOMINAIS } from "../nucleo/calendario.js";
 import type { Decimal } from "../nucleo/decimal.js";
 import { soEspacos } from "../nucleo/entrada.js";
 import { erroGenerico } from "../nucleo/erros.js";
@@ -109,7 +109,7 @@ export function enquadrarSeletivo(
   if (documento && !ehNotaDeMercadoria(documento.chave) && aliquotas) {
     throw tabelas.erro("ImpostoSeletivoNaoAdmitidoTipoDfe", documento.tipo, nomenclatura, codigo);
   }
-  if (!aliquotas && anoDe(data) >= ANO_DA_CBS_PLENA && incideSeletivo(tabelas, item, data)) {
+  if (!aliquotas && anoDe(data) >= ANO_DAS_ALIQUOTAS_NOMINAIS && incideSeletivo(tabelas, item, data)) {
     const falta = declarado ? "AliquotaImpostoSeletivoNaoInformada" : "ImpostoSeletivoNaoInformado";
     throw tabelas.erro(falta, nomenclatura, codigo, data);
   }

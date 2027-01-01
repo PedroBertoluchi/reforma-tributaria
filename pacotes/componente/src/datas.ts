@@ -1,6 +1,8 @@
 export const PRIMEIRA_DATA = "2026-01-01";
 export const INICIO_DA_CBS = "2027-01-01";
 export const PRIMEIRO_ANO_DA_CBS = 2027;
+export const PRIMEIRO_ANO_DAS_ALIQUOTAS_INFORMADAS = 2028;
+export const INICIO_DAS_ALIQUOTAS_INFORMADAS = "2028-01-01";
 export const ANO_DO_IBS_POR_LOCAL = 2029;
 
 export function hojeEmSaoPaulo(agora: Date = new Date()): string {

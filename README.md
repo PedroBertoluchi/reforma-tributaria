@@ -84,7 +84,7 @@ A ordem das contas e das validações está em [docs/motor.md](docs/motor.md).
 
 ## Alíquotas que a base oficial ainda não traz
 
-Alíquotas já fixadas em lei ou resolução e ainda ausentes da base, como a CBS de 2027, ficam em `dados/complementos.json`, cada uma com a fonte. Os motores não as aplicam sozinhos: informe em `aliquotasNominais`.
+Alíquotas já fixadas em lei ou resolução e ainda ausentes da base, como as do Imposto Seletivo de 2027, ficam em `dados/complementos.json`, cada uma com a fonte. Os motores não as aplicam sozinhos: informe em `aliquotasNominais`.
 
 ## Contribuir
 

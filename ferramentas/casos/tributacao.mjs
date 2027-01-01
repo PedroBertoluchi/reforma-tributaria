@@ -149,8 +149,8 @@ function casosDeTributacaoRegular(contexto, sorteio) {
 }
 
 function casosDeAliquotaNominal(contexto, sorteio) {
-  const data = "2027-08-08";
-  const anterior = "2026-08-08";
+  const data = "2028-08-08";
+  const anterior = "2027-08-08";
   const nosLimites = Object.entries(ALIQUOTAS_NOMINAIS_NOS_LIMITES).map(([nome, aliquotas]) => {
     const item = contexto.item(sorteio, contexto.tributacaoIntegralEm(data), data, { aliquotas });
     return casoGeral(`nominais ${nome}`, contexto.operacao(sorteio, data, [item]));
@@ -159,7 +159,7 @@ function casosDeAliquotaNominal(contexto, sorteio) {
     const item = contexto.item(sorteio, contexto.tributacaoIntegralEm(anterior), anterior);
     item.aliquotasNominais =
       i % 2 ? sortearAliquotasNominais(sorteio) : { impostoSeletivo: { adValorem: aliquota(sorteio) } };
-    return casoGeral(`nominais antes de 2027 ${i}`, contexto.operacao(sorteio, anterior, [item]));
+    return casoGeral(`nominais antes de 2028 ${i}`, contexto.operacao(sorteio, anterior, [item]));
   });
   return [...nosLimites, ...antesDaVigencia];
 }

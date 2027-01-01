@@ -67,24 +67,11 @@ public class ConsultasTestes
     }
 
     [Fact]
-    public void Aliquotas_de_2027_tem_complemento_com_fonte_ou_ficam_indefinidas()
+    public void Aliquotas_de_2027_vem_da_base_oficial_e_de_2029_ficam_indefinidas()
     {
-        var virada = new DateOnly(2027, 1, 1);
-        if (_calculadora.Cobranca.Inicio > virada)
-        {
-            Assert.All(
-                _calculadora.AliquotasVigentes(virada),
-                a => Assert.Equal(OrigemDaAliquota.Indefinida, a.Origem));
-        }
-
         var lista = _calculadora.AliquotasVigentes(new DateOnly(2027, 12, 1));
-        Assert.Equal(OrigemDaAliquota.Complemento, lista[0].Origem);
-        Assert.Equal("10.40", lista[0].Valor.ToString());
-        Assert.Equal("2026-12-10", lista[0].Fonte!.Data);
-        Assert.All(lista.Skip(1), aliquota => Assert.True(
-            aliquota.Origem == OrigemDaAliquota.Complemento
-            && aliquota.Valor.ToString() == "0.05"
-            && aliquota.Fonte!.Data == "2023-12-20"));
+        Assert.Equal(["10.40", "0.05", "0.05"], lista.Select(a => a.Valor!.ToString()));
+        Assert.All(lista, aliquota => Assert.Equal(OrigemDaAliquota.Oficial, aliquota.Origem));
         Assert.All(_calculadora.AliquotasVigentes(new DateOnly(2029, 1, 1)), aliquota => Assert.True(
             aliquota.Origem == OrigemDaAliquota.Indefinida && aliquota.Valor is null && aliquota.Fonte is null));
     }

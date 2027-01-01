@@ -1,4 +1,4 @@
-import { anoDe, ANO_DA_CBS_PLENA } from "../nucleo/calendario.js";
+import { INICIO_DA_REDISTRIBUICAO_DA_COMPRA } from "../nucleo/calendario.js";
 import { Decimal } from "../nucleo/decimal.js";
 import { aliquotaPublicada, paraFracao, valorFiscal } from "../nucleo/formato.js";
 import type { TabelasDoMotor } from "../nucleo/tabelas.js";
@@ -28,7 +28,7 @@ function redistribuir(
   { cbs, ibsUf, ibsMun }: PorTributo<Decimal>,
 ): PorTributo<Decimal> | undefined {
   const transferencia = transferenciaCbs(tabelas, data);
-  if (anoDe(data) < ANO_DA_CBS_PLENA) return undefined;
+  if (data < INICIO_DA_REDISTRIBUICAO_DA_COMPRA) return undefined;
   const soma = cbs.mais(ibsUf).mais(ibsMun);
   const ente = tpEnteGov!;
   if (ente === ENTE_QUE_FICA_COM_TUDO) return { cbs: soma, ibsUf: ZERO, ibsMun: ZERO };

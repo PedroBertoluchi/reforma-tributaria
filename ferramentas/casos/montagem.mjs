@@ -2,7 +2,8 @@ import { TRIBUTACAO_INTEGRAL } from "./consultas.mjs";
 import { numeroCru } from "./numeros.mjs";
 import { aliquota, dinheiro } from "./sorteio.mjs";
 
-const INICIO_DAS_ALIQUOTAS_NOMINAIS = "2027-01-01";
+const INICIO_DAS_ALIQUOTAS_NOMINAIS = "2028-01-01";
+const INICIO_DO_SELETIVO = "2027-01-01";
 const DATA_COM_SELETIVO = "2027-03-15";
 
 export function sortearAliquotasNominais(sorteio) {
@@ -42,6 +43,7 @@ function montadorDeItem(consulta, seletivo) {
   function trocarBasePorSeletivo(sorteio, data, item) {
     item.impostoSeletivo = seletivo(sorteio, data, { base: item.baseCalculo });
     item.baseCalculo = undefined;
+    if (!item.aliquotasNominais) return;
     item.aliquotasNominais.impostoSeletivo = {
       adValorem: aliquota(sorteio, 40),
       adRem: sorteio.talvez(0.4) ? aliquota(sorteio, 5) : undefined,
@@ -63,9 +65,10 @@ function montadorDeItem(consulta, seletivo) {
     if (consulta.tratamentoDe(classificacao, data)?.exigeTributacaoRegular) {
       montado.tributacaoRegular = opcoes.regular ?? { ...TRIBUTACAO_INTEGRAL };
     }
-    if (data < INICIO_DAS_ALIQUOTAS_NOMINAIS) return montado;
-    montado.aliquotasNominais = opcoes.aliquotas ?? sortearAliquotasNominais(sorteio);
-    if (temSeletivo(ncm, data)) trocarBasePorSeletivo(sorteio, data, montado);
+    if (data >= INICIO_DAS_ALIQUOTAS_NOMINAIS) {
+      montado.aliquotasNominais = opcoes.aliquotas ?? sortearAliquotasNominais(sorteio);
+    }
+    if (data >= INICIO_DO_SELETIVO && temSeletivo(ncm, data)) trocarBasePorSeletivo(sorteio, data, montado);
     return montado;
   };
 }

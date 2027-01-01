@@ -291,8 +291,8 @@ Com um complemento próprio no lugar dos embutidos:
 import { Calculadora } from "@bertoluchi/reforma-tributaria";
 
 const fonte = { titulo: "Minha fonte", data: "2026-12-01", url: "https://exemplo.com.br" };
-const aliquotas = new Calculadora().aliquotasVigentes("2027-06-01", undefined, undefined, [
-  { tributo: "CBS", valor: "8.8", inicio: "2027-01-01", fim: null, fonte },
+const aliquotas = new Calculadora().aliquotasVigentes("2029-06-01", undefined, undefined, [
+  { tributo: "CBS", valor: "8.8", inicio: "2029-01-01", fim: null, fonte },
 ]);
 
 console.log(JSON.stringify(aliquotas.map((a) => [a.tributo, a.origem, a.origem === "indefinida" ? null : a.valor])));
@@ -339,7 +339,7 @@ console.log(JSON.stringify(new Calculadora().buscarNcm("0101.21.00")));
 Sem argumento, o construtor usa a base embutida. Para calcular com outra, baixe `dados/nucleo.json` do repositório na mesma etiqueta da versão instalada, altere o que precisar e passe o conteúdo ao construtor.
 
 ```sh
-curl -LO https://raw.githubusercontent.com/PedroBertoluchi/reforma-tributaria/v2.0.4/dados/nucleo.json
+curl -LO https://raw.githubusercontent.com/PedroBertoluchi/reforma-tributaria/v2.0.5/dados/nucleo.json
 ```
 
 ```ts

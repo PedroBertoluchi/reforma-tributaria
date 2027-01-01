@@ -2,6 +2,7 @@
 
 | Onde | Motor oficial | Aqui | Motivo |
 |---|---|---|---|
+| `aliquotasNominais.impostoSeletivo` em fato gerador de 2027 | recusa com 422 (informada indevidamente); sem ela, calcula a venda sem o Imposto Seletivo quando a base não traz a alíquota (medido no motor 1.8.0) | aceita a alíquota do Seletivo informada e calcula; sem ela, responde como o oficial. `cbs`, `ibsEstadual` e `ibsMunicipal` continuam recusadas até 2027 | a Lei nº 15.588, de 2026, já fixou alíquotas de 2027 que a base oficial ainda não traz |
 | Erro "Campos inválidos." com mais de um campo | lista os campos na ordem de um conjunto Java, sem ordem garantida | lista em ordem alfabética do caminho do campo | mesma entrada precisa dar sempre a mesma saída |
 | Operação com vários itens em que mais de um tem erro | processa os itens em paralelo e acusa um deles ao acaso: o mesmo pedido pode ter respostas diferentes | acusa sempre o primeiro item com erro, na ordem enviada | mesma entrada precisa dar sempre a mesma saída |
 | JSON que o serviço não consegue ler (status 400) | devolve o texto da biblioteca Java de leitura (Jackson) | mesmo status, com texto que pode ser diferente | o texto descreve classes internas do Java |

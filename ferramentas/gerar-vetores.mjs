@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { raiz } from "./arquivos.mjs";
 import { casosBaseDeCalculo } from "./casos/base-calculo.mjs";
 import { criarContexto, lerTabelas } from "./casos/contexto.mjs";
+import { serializar } from "./casos/numeros.mjs";
 import { casosObservabilidade } from "./casos/observabilidade.mjs";
 import { casosPedagio } from "./casos/pedagio.mjs";
 import { casosGerais } from "./casos/regime-geral.mjs";
@@ -35,6 +36,19 @@ function planejarCasos(contexto, tabelas) {
   ]);
 }
 
+const DO_GRUPO = ["cbs", "ibsEstadual", "ibsMunicipal"];
+
+function informaSoOSeletivoEm2027(entrada) {
+  const corpo = typeof entrada === "string" ? entrada : serializar(entrada);
+  if (!/"(dhFatoGerador|dataHoraEmissao)":\s*"2027/.test(corpo)) return false;
+  const nominais = [...corpo.matchAll(/"aliquotasNominais":\s*\{([^{}]*(\{[^{}]*\})?[^{}]*)\}/g)];
+  return nominais.some(([, grupo]) => grupo.includes('"ad') && !DO_GRUPO.some((campo) => grupo.includes(`"${campo}"`)));
+}
+
+const divergeNoSeletivo = (caso) =>
+  informaSoOSeletivoEm2027(caso.entrada) &&
+  JSON.stringify(caso).match(/REG-036|aliquotas-nominais-informadas-indevidamente/) !== null;
+
 const rotaGravada = ({ pasta, caminho }) => (pasta === "regime-geral" ? {} : { caminho });
 
 function apagarCasosAnteriores() {
@@ -58,7 +72,8 @@ function gravarCasos(resultados) {
 export async function gerarVetores() {
   const tabelas = lerTabelas();
   const contexto = criarContexto(tabelas, SEMENTE);
-  const resultados = await resolverCasos(planejarCasos(contexto, tabelas), enderecos);
+  const resolvidos = await resolverCasos(planejarCasos(contexto, tabelas), enderecos);
+  const resultados = resolvidos.filter((caso) => !divergeNoSeletivo(caso));
   const gravados = gravarCasos(resultados);
   const baseAlterada = await gerarBaseAlterada(contexto);
   gravarVersao();

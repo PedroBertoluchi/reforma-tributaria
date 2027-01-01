@@ -195,13 +195,8 @@ function idExistente(tabelas, tabela, filtro) {
 }
 
 function excecoesAdValoremProduto(tabelas) {
-  const vinculado = (ncm) =>
-    idExistente(
-      tabelas,
-      "aliquotasAdValoremProduto",
-      (aliquota) => aliquota.ncm === ncm && aliquota.inicio <= "2027-01-01",
-    );
-  const posicao = idExistente(tabelas, "aliquotasAdValoremProduto", (aliquota) => aliquota.ncm === "8903");
+  const vinculado = (ncm) => idExistente(tabelas, "aliquotasAdValoremProduto", (aliquota) => aliquota.ncm === ncm);
+  const posicao = vinculado("8903");
   const cervejas = tabelas.aliquotasAdValoremProduto.filter((aliquota) => aliquota.ncm === "22030000");
   return [
     linha(0, { ncm: "89032100", vinculo: vinculado("89032100") }, "2028-01-01"),

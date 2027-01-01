@@ -5,7 +5,7 @@ import { lerJson, raiz } from "./arquivos.mjs";
 import { registros, vigente } from "./tabelas.mjs";
 import { erros, exigir, preenchido } from "./conferencia.mjs";
 
-const DATA = "2027-01-15";
+const DATA = "2027-03-15";
 const CONSUMO = "CBS";
 const SELETIVO = "IS";
 const TRIBUTACAO_INTEGRAL = "000001";
@@ -274,7 +274,6 @@ function simularVenda(calculadora, { tipo, codigo }, classificacao) {
     baseCalculo: "1000.00",
     quantidade: "1",
     unidade: "UN",
-    aliquotasNominais: { cbs: "10.4", ibsEstadual: "0.05", ibsMunicipal: "0.05" },
   };
   const calcular = (vendido) => {
     const venda = {

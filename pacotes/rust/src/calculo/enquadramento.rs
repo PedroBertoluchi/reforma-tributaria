@@ -1,6 +1,6 @@
 use super::documento::Documento;
 use super::enquadramento_seletivo::{SeletivoEnquadrado, enquadrar_seletivo};
-use super::nomenclatura::{informada, validar_nomenclatura};
+use super::nomenclatura::validar_nomenclatura;
 use super::sessao::Contexto;
 use crate::entrada::{ItemLido, SelecaoLida};
 use crate::erro::Resultado;
@@ -80,12 +80,9 @@ pub(super) fn verificar_cst(
     base: &Base,
     classificacao: &ClassificacaoVigente,
     cst: &str,
-    item: &ItemLido,
     tributo: Tributo,
 ) -> Resultado<()> {
-    let informada = informada(item);
-    let livre = tributo != Tributo::Seletivo && informada.ncm.is_none() && informada.nbs.is_none();
-    if livre || classificacao.situacao.cst == cst {
+    if classificacao.situacao.cst == cst {
         return Ok(());
     }
     let argumentos = [classificacao.linha.codigo.as_str(), cst, tributo.descricao()];
@@ -97,7 +94,7 @@ pub(super) fn enquadrar<'a>(
     item: &ItemLido,
     documento: Option<&Documento>,
 ) -> Resultado<Enquadramentos<'a>> {
-    let declarado = enquadrar_selecao(contexto, &item.selecao, item, documento)?;
+    let declarado = enquadrar_selecao(contexto, &item.selecao, documento)?;
     let (principal, desonerado) = match tributacao_regular(contexto, &declarado, item, documento)? {
         Some(regular) => (regular, Some(declarado)),
         None => (declarado, None),
@@ -110,11 +107,10 @@ pub(super) fn enquadrar<'a>(
 fn classificacao_vinculada<'a>(
     contexto: &Contexto<'a>,
     selecao: &SelecaoLida,
-    item: &ItemLido,
     documento: Option<&Documento>,
 ) -> Resultado<ClassificacaoVigente<'a>> {
     let declarada = classificacao(contexto.base, &selecao.classificacao, Tributo::Cbs, contexto.data)?;
-    verificar_cst(contexto.base, &declarada, &selecao.cst, item, Tributo::Cbs)?;
+    verificar_cst(contexto.base, &declarada, &selecao.cst, Tributo::Cbs)?;
     if let Some(documento) = documento {
         documento.exigir_vinculo(contexto, declarada.linha)?;
     }
@@ -124,10 +120,9 @@ fn classificacao_vinculada<'a>(
 fn enquadrar_selecao<'a>(
     contexto: &Contexto<'a>,
     selecao: &SelecaoLida,
-    item: &ItemLido,
     documento: Option<&Documento>,
 ) -> Resultado<Enquadramento<'a>> {
-    let classificacao = classificacao_vinculada(contexto, selecao, item, documento)?.linha;
+    let classificacao = classificacao_vinculada(contexto, selecao, documento)?.linha;
     let tratamento = tratamento(contexto.base, classificacao, contexto.data)?;
     Ok(Enquadramento { classificacao, tratamento })
 }
@@ -140,9 +135,8 @@ fn tributacao_regular<'a>(
 ) -> Resultado<Option<Enquadramento<'a>>> {
     let base = contexto.base;
     if !declarado.tratamento.exige_tributacao_regular {
-        if let (Some(regular), Some(documento)) = (&item.regular, documento) {
-            let nao_exigida = classificacao(base, &regular.classificacao, Tributo::Cbs, contexto.data)?;
-            documento.exigir_vinculo(contexto, nao_exigida.linha)?;
+        if let Some(regular) = &item.regular {
+            classificacao_vinculada(contexto, regular, documento)?;
         }
         return Ok(None);
     }
@@ -150,7 +144,7 @@ fn tributacao_regular<'a>(
         let argumentos = [item.selecao.classificacao.as_str(), &item.selecao.cst];
         return Err(base.recusa("TributacaoRegularNaoInformada", &argumentos));
     };
-    let enquadrado = enquadrar_selecao(contexto, regular, item, documento)?;
+    let enquadrado = enquadrar_selecao(contexto, regular, documento)?;
     if enquadrado.tratamento.incompativel_com_suspensao {
         return Err(base.recusa("IncompatibilidadeSuspensao", &[&regular.classificacao, &regular.cst]));
     }
