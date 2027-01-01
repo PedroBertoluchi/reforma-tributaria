@@ -222,6 +222,7 @@ await caso("modo completo: itens, desfazer, exportar e compra do governo", async
   assert.equal(baixado.suggestedFilename(), "entrada.json");
   await tela.calculadora.getByLabel("Compra governamental").selectOption("1");
   assert.match(await texto(tela), /Imposto nesta venda/);
+  assert.equal(await tela.calculadora.getByLabel("CBS", { exact: true }).isVisible(), false);
   await tela.contexto.close();
   const em2028 = await abrir(1280, "?modo=completo&codigo=10063021&valor=100.00&data=2028-03-01");
   await em2028.calculadora.getByLabel("CBS", { exact: true }).fill("12");
